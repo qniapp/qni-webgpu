@@ -9,6 +9,11 @@ umask 077
 : "${QNI_QISKIT_RUNNER:=qiskit-gpu}"
 : "${QNI_QISKIT_ALLOWED_RUNNERS:=qiskit-gpu}"
 : "${QNI_REQUIRE_BASIC_AUTH:=false}"
+: "${QNI_REQUIRE_FORWARDED_USER:=false}"
+case "${QNI_REQUIRE_FORWARDED_USER}" in
+  true|false) ;;
+  *) echo "QNI_REQUIRE_FORWARDED_USER must be true or false" >&2; exit 1 ;;
+esac
 : "${QNI_NGINX_TEMPLATE:=/etc/qni-webgpu/nginx.conf.template}"
 
 if [[ "${QNI_QISKIT_RUNNER}" != "qiskit-gpu" ]]; then
@@ -35,6 +40,23 @@ mkdir -p "${QNI_RUNTIME_DIR}" \
   "${QNI_RUNTIME_DIR}/scgi_temp"
 
 QNI_AUTH_SNIPPET="${QNI_RUNTIME_DIR}/qni-auth.conf"
+QNI_FORWARDED_USER_SNIPPET="${QNI_RUNTIME_DIR}/qni-forwarded-user.conf"
+: > "${QNI_FORWARDED_USER_SNIPPET}"
+if [[ "${QNI_REQUIRE_FORWARDED_USER}" == "true" ]]; then
+  process_user="$(id -un)"
+  if [[ -z "${process_user}" ]]; then
+    echo "Cannot determine the process user for forwarded user authentication" >&2
+    exit 1
+  fi
+  # Hex-encode every byte: neither regex metacharacters nor nginx config syntax
+  # (including variable references) can be injected by the account name.
+  python3 - "${process_user}" > "${QNI_FORWARDED_USER_SNIPPET}" <<'PY'
+import sys
+pattern = ''.join(r'\\x%02x' % byte for byte in sys.argv[1].encode())
+print(r'if ($http_x_forwarded_user !~ "\\A' + pattern + r'\\z") { return 403; }')
+PY
+fi
+chmod 600 "${QNI_FORWARDED_USER_SNIPPET}"
 HTPASSWD_FILE="${QNI_RUNTIME_DIR}/.htpasswd"
 BACKEND_TOKEN_FILE="${QNI_RUNTIME_DIR}/backend-token"
 SERVER_CONF="${QNI_RUNTIME_DIR}/server.conf"
@@ -101,8 +123,10 @@ fi
 printf '%s\n' "${QNI_BACKEND_PROXY_TOKEN}" > "${BACKEND_TOKEN_FILE}"
 chmod 600 "${BACKEND_TOKEN_FILE}"
 
-export QNI_HTTP_PORT QNI_WEB_ROOT QNI_QISKIT_BACKEND_HOST QNI_QISKIT_BACKEND_PORT QNI_AUTH_SNIPPET QNI_BACKEND_PROXY_TOKEN
-envsubst '${QNI_HTTP_PORT} ${QNI_WEB_ROOT} ${QNI_QISKIT_BACKEND_HOST} ${QNI_QISKIT_BACKEND_PORT} ${QNI_AUTH_SNIPPET} ${QNI_BACKEND_PROXY_TOKEN}' \
+export QNI_HTTP_PORT QNI_WEB_ROOT QNI_QISKIT_BACKEND_HOST QNI_QISKIT_BACKEND_PORT QNI_AUTH_SNIPPET QNI_FORWARDED_USER_SNIPPET QNI_BACKEND_PROXY_TOKEN
+# envsubst receives variable names literally, not their shell-expanded values.
+# shellcheck disable=SC2016
+envsubst '${QNI_HTTP_PORT} ${QNI_WEB_ROOT} ${QNI_QISKIT_BACKEND_HOST} ${QNI_QISKIT_BACKEND_PORT} ${QNI_AUTH_SNIPPET} ${QNI_FORWARDED_USER_SNIPPET} ${QNI_BACKEND_PROXY_TOKEN}' \
   < "${QNI_NGINX_TEMPLATE}" \
   > "${SERVER_CONF}"
 chmod 600 "${SERVER_CONF}"

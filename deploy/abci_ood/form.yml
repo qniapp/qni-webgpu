@@ -21,12 +21,13 @@ attributes:
 
   auth_mode:
     widget: "select"
-    label: "Basic Authentication"
+    label: "Authentication"
     options:
+      - ["OOD forwarded user (ABCI-Q)", "forwarded_user"]
       - ["Disabled", "disabled"]
       - ["Generate from username/password", "password"]
       - ["Use existing .htpasswd file", "htpasswd_file"]
-    value: "disabled"
+    value: "forwarded_user"
 
   auth_username:
     widget: "text_field"

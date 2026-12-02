@@ -114,4 +114,40 @@ else
   echo "skipped GPU /run check because QNI_SMOKE_RUN_GPU=false" >&2
 fi
 
+# Keep the Basic-auth checks above unchanged, then test the OOD-only mode in
+# a fresh container without Basic credentials. Use the container's real account.
+cleanup
+docker run -d --rm \
+  --name "${CONTAINER}" \
+  "${GPU_ARGS[@]}" \
+  -p "${HOST}:${PORT}:8000" \
+  -e QNI_REQUIRE_FORWARDED_USER=true \
+  "${IMAGE}" >/dev/null
+process_user="$(docker exec "${CONTAINER}" id -un)"
+for _ in $(seq 1 120); do
+  if curl -fsS -H "X-Forwarded-User: ${process_user}" "${health_url}" >/dev/null 2>&1; then
+    break
+  fi
+  sleep 1
+done
+
+for route in / /health /node/host/8000/ /node/host/8000/health; do
+  status=$(curl -sS -o /dev/null -w '%{http_code}' \
+    -H "X-Forwarded-User: ${process_user}" "http://${HOST}:${PORT}${route}")
+  if [[ "${status}" != "200" ]]; then
+    echo "expected matching forwarded user on ${route} to return 200, got ${status}" >&2
+    exit 1
+  fi
+done
+for route in / /health /run /node/host/8000/ /node/host/8000/health /node/host/8000/run; do
+  for header in "X-Forwarded-User:" "X-Forwarded-User: ${process_user}-mismatch"; do
+    status=$(curl -sS -o /dev/null -w '%{http_code}' \
+      -H "${header}" "http://${HOST}:${PORT}${route}")
+    if [[ "${status}" != "403" ]]; then
+      echo "expected missing or mismatched forwarded user on ${route} to return 403, got ${status}" >&2
+      exit 1
+    fi
+  done
+done
+
 echo "qni-webgpu ABCI container smoke test passed"

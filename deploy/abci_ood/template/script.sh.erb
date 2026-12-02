@@ -37,6 +37,8 @@ export SINGULARITYENV_QNI_QISKIT_ALLOWED_RUNNERS="qiskit-gpu"
 export APPTAINERENV_QNI_QISKIT_ALLOWED_RUNNERS="qiskit-gpu"
 
 <%- auth_mode = context.auth_mode.to_s -%>
+export SINGULARITYENV_QNI_REQUIRE_FORWARDED_USER="<%= auth_mode == "forwarded_user" ? "true" : "false" %>"
+export APPTAINERENV_QNI_REQUIRE_FORWARDED_USER="<%= auth_mode == "forwarded_user" ? "true" : "false" %>"
 <%- if auth_mode == "password" -%>
 <%- if context.auth_username.to_s.strip.empty? || context.auth_password.to_s.empty? -%>
 echo "Basic authentication mode requires both username and password." 1>&2

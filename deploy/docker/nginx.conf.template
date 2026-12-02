@@ -4,6 +4,9 @@ server {
   root ${QNI_WEB_ROOT};
   index index.html;
 
+  # Server rewrite phase guards all locations, including health and OOD paths.
+  include ${QNI_FORWARDED_USER_SNIPPET};
+
   access_log /dev/stdout;
   error_log /dev/stderr;
 
