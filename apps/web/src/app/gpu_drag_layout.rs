@@ -15,7 +15,7 @@ impl QniApp {
             return Cow::Borrowed(&self.placed_gates);
         };
         let mut gates = self.placed_gates.clone();
-        insert_gate_in(
+        let edit = insert_gate_in(
             &mut gates,
             drag.id,
             wire,
@@ -23,7 +23,14 @@ impl QniApp {
             drag.original_column,
             self.wire_capacity(),
         );
-        compact_gate_columns(&mut gates);
+        let mut blocks = self.circuit_blocks.clone();
+        if let Some(edit) = edit {
+            if let Some(removed) = edit.removed {
+                blocks.remove_columns(removed, edit.width);
+            }
+            blocks.insert_columns(edit.inserted, edit.width);
+        }
+        compact_gate_columns(&mut gates, &blocks);
         Cow::Owned(gates)
     }
 }

@@ -297,10 +297,9 @@ impl QniApp {
     }
 
     /// After a successful drop or off-circuit removal, collapse empty columns
-    /// and shift trailing gates left. Mirrors qni's
-    /// `QuantumCircuitElement.removeEmptySteps()`.
+    /// and shift trailing gates left, retaining separators between comment blocks.
     pub(crate) fn compact_empty_steps(&mut self) {
-        let occupied = compact_gate_columns(&mut self.placed_gates);
+        let occupied = compact_gate_columns(&mut self.placed_gates, &self.circuit_blocks);
         self.circuit_blocks.compact_to(&occupied);
     }
 
@@ -384,11 +383,15 @@ impl QniApp {
     }
 }
 
-/// Collapse empty columns. Returns the occupied pre-compaction columns (the
-/// columns that survive, in order) so callers can apply the same renumbering
-/// to circuit blocks, whose ranges may also cover empty columns.
-pub(super) fn compact_gate_columns(gates: &mut [PlacedGate]) -> BTreeSet<usize> {
-    let occupied: BTreeSet<usize> = gates
+/// Collapse empty columns except separators between surviving comment blocks.
+/// Returns the pre-compaction columns that survive, so blocks can use the same
+/// renumbering as gates. Empty columns inside blocks and outside their gaps
+/// still collapse.
+pub(super) fn compact_gate_columns(
+    gates: &mut [PlacedGate],
+    blocks: &CircuitBlocks,
+) -> BTreeSet<usize> {
+    let mut occupied: BTreeSet<usize> = gates
         .iter()
         .flat_map(|gate| {
             let start = gate.column.as_usize();
@@ -398,6 +401,21 @@ pub(super) fn compact_gate_columns(gates: &mut [PlacedGate]) -> BTreeSet<usize> 
                 .flat_map(move |end| start..end.as_usize())
         })
         .collect();
+    let surviving_blocks: Vec<_> = blocks
+        .iter()
+        .filter(|block| {
+            occupied
+                .range(block.start().as_usize()..block.end().as_usize())
+                .next()
+                .is_some()
+        })
+        .collect();
+    for pair in surviving_blocks.windows(2) {
+        occupied.extend(
+            (pair[0].end().as_usize()..pair[1].start().as_usize())
+                .filter(|&column| blocks.is_free(column, column + 1)),
+        );
+    }
     let already_compact = occupied
         .iter()
         .enumerate()
