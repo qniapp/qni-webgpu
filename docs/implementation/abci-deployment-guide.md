@@ -32,7 +32,20 @@ Open OnDemand の Sandbox Apps から QNI WebGPU を開き、次を入力する�
 - `Singularity / Apptainer Image Path`: `$HOME/qni-webgpu.sif` のような絶対パス。
 - `ABCI Resource Type`: 利用する GPU 資源種別。
 - `ABCI Group`: ABCI グループ名。
-- `Basic Authentication`: 認証なし、ユーザー名 / パスワード生成、既存 `.htpasswd` のいずれか。
+- `Authentication`: ABCI-Q では既定の `OOD forwarded user (ABCI-Q)` を使う。
+
+このモードはコンテナに `QNI_REQUIRE_FORWARDED_USER=true` を渡す。
+nginx は `/health`、`/run`、静的ファイル、`/node/...` を含む全要求で
+`X-Forwarded-User` と起動時の `id -un` を照合し、不一致やヘッダーなしを 403 で拒否する。
+OOD 4.1 以降は `Authorization` が転送されないため、既存の Basic 認証モードはこの経路では使えない。
+Basic 認証の処理自体は変更していない。コンテナで両方式を設定すると両方が必要になる。
+ただし `/health` と `/node/.../health` は転送ユーザー検査のみを行い、
+Basic 認証単独の場合は従来どおり公開する。
+転送ユーザー検査は他の OOD モードでは無効、通常の Docker 実行でも既定は無効で、
+ローカル開発や GitHub Pages の動作は変わらない。
+
+OOD が認証済みユーザー名でヘッダーを上書きし、アプリのポートへの接続を信頼できる
+OOD プロキシに限定することが前提となる。直接接続できる相手によるヘッダー偽装は防げない。
 
 ## 3. 接続を確認する
 
@@ -43,7 +56,8 @@ Open OnDemand の Sandbox Apps から QNI WebGPU を開き、次を入力する�
 /node/<host>/<port>/
 ```
 
-ヘルスチェックは同じ接続元の `/health` で確認する。
+ヘルスチェックは、ログイン済みの OOD セッションから同じ接続元の `/health` で確認する。
+次の例も有効な OOD セッションの認証情報が必要であり、認証なしの `curl` では確認できない。
 
 ```bash
 curl "https://<ood-host>/node/<host>/<port>/health"
@@ -65,6 +79,8 @@ scripts/smoke-abci-container.sh
 - Basic 認証なしの `/run` が拒否されること。
 - 認証付きでも `runner=mock` が拒否されること。
 - `runner` 省略時に `qiskit-gpu` で小さな回路が実行できること。
+- 別のコンテナで転送ユーザー検査を有効にし、一致時は 200、不一致・ヘッダーなしは 403 になること。
+  拒否は `/run` と `/node/...` 配下も確認する。
 
 Docker の GPU ランタイムだけを後で確認したい場合は、GPU 実行だけを一時的に飛ばせる。
 これは CPU 代替実行ではなく、起動・認証・ランナー制約だけを確認するモードである。
@@ -100,6 +116,7 @@ docker rm -f qni-webgpu-smoke
 | --- | --- | --- |
 | Web UI が開かない | Open OnDemand のジョブ標準出力、nginx 標準エラー | ポート、`/node/<host>/<port>/` の接続、静的ファイル配信。 |
 | `/health` が失敗する | Qiskit バックエンド標準出力、nginx 標準エラー | backend ポート、起動失敗、Python import エラー。 |
+| 403 が返る | OOD のヘッダー転送設定、nginx アクセスログ | `X-Forwarded-User` とコンテナの `id -un` の一致。 |
 | `/run` が 401 | nginx アクセスログ、認証設定 | `.htpasswd`、ユーザー名、パスワード。 |
 | `/run` が `runner is not allowed` | Qiskit バックエンド応答 | 本番で `mock` / `qiskit-cpu-dev` を要求していないか。 |
 | GPU 実行が失敗する | Qiskit バックエンド標準出力、CUDA / Qiskit Aer のエラー | `--nv` / `--gpus all`、CUDA ライブラリ、Qiskit Aer GPU ビルド。 |

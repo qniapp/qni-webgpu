@@ -5,6 +5,11 @@ const path = require('node:path')
 
 const rootDir = path.join(__dirname, '..')
 
+test('forwarded user guard is included at server scope before all nginx locations', async () => {
+  const nginx = await fs.readFile(path.join(rootDir, 'deploy/docker/nginx.conf.template'), 'utf8')
+  assert.match(nginx, /^server \{(?:(?!\n\s*location\s)[\s\S])*include \$\{QNI_FORWARDED_USER_SNIPPET\};/)
+})
+
 test('Docker deployment keeps GPU-only runner, auth, same-origin API, and Open OnDemand paths wired', async () => {
   const dockerfile = await fs.readFile(path.join(rootDir, 'Dockerfile'), 'utf8')
   const entrypoint = await fs.readFile(path.join(rootDir, 'deploy', 'docker', 'docker-entrypoint.sh'), 'utf8')
