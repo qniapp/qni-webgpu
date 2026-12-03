@@ -7,9 +7,9 @@ The circuit editor is written in Rust + egui and delivered as WebAssembly; state
 
 The official successor to [Qni](https://github.com/qniapp/qni) (the WebGL-based qni-gl), it has been redesigned to keep state simulation **entirely on the GPU**.
 
-![qni-webgpu Web UI showing a five-qubit Grover search circuit and the state vector after amplitude amplification](docs/assets/screenshot.png)
+![qni-webgpu Web UI showing the complete gate palette, a three-qubit quantum teleportation demo, and the resulting state vector](docs/assets/screenshot.png)
 
-> Example: a Grover search sample circuit. The state-vector display shows how the solution's probability amplitude grows while the others remain small.
+> Example: a quantum teleportation demo adapted from the sample circuit, with message rotations and receiver readouts. The Bloch spheres show the message before and after teleportation; the state-vector panel shows the final three-qubit state.
 
 ## Features
 
