@@ -722,6 +722,22 @@ fn gpu_insertion_plan_matches_normal_move_source_column_removal() {
 }
 
 #[test]
+fn gpu_insertion_plan_keeps_the_same_block_separators_as_the_drop() {
+    let (mut app, ctx, geometry) = inserted_copy(
+        r#"{"cols":[["{a"],["H"],["Z"],["}"],[1],[1],["{b"],["X"],["}"]]}"#,
+        0,
+    );
+    let preview = gpu_layout(&app);
+    let pos = egui::pos2(
+        (geometry.metrics.slot_centers[0] + geometry.metrics.slot_centers[1]) / 2.0,
+        geometry.metrics.line_ys[0],
+    );
+    drop_at(&mut app, &ctx, &geometry, pos);
+
+    assert_eq!(preview, layout(&app.placed_gates, app.dragging));
+}
+
+#[test]
 fn gpu_insertion_plan_matches_wide_gate_shift_and_compaction() {
     let (mut app, ctx, geometry) = fixture(r#"{"cols":[["Amps3"],[],["X"],["Z"]]}"#);
     start(&mut app, &ctx, &geometry, true);
@@ -1672,6 +1688,104 @@ fn removing_the_only_gate_drops_its_block() {
     drop_at(&mut app, &ctx, &geometry, off_circuit());
 
     assert_eq!(circuit_json(&app), r#"{"cols":[]}"#);
+}
+
+#[test]
+fn gate_drop_cleans_other_empty_columns_but_keeps_block_separators() {
+    let (mut app, ctx, geometry) = fixture(
+        r#"{"cols":[[1],["{a"],["H"],[1],["Z"],[1],["}"],[1],[1],["{b"],[1],["X"],[1],["}"],[1]]}"#,
+    );
+    start(&mut app, &ctx, &geometry, false);
+    drop_at(
+        &mut app,
+        &ctx,
+        &geometry,
+        egui::pos2(
+            geometry.metrics.slot_centers[1],
+            geometry.metrics.line_ys[0],
+        ),
+    );
+
+    assert_eq!(
+        circuit_json(&app),
+        r#"{"cols":[["{a"],["H"],["Z"],["}"],[1],[1],["{b"],["X"],["}"]]}"#
+    );
+}
+
+#[test]
+fn removing_a_middle_block_keeps_only_its_separator_columns() {
+    let (mut app, ctx, geometry) =
+        fixture(r#"{"cols":[["{a"],["H"],["}"],[1],["{b"],["X"],["}"],[1],["{c"],["Z"],["}"]]}"#);
+    app.placed_gates.swap(0, 1);
+    start(&mut app, &ctx, &geometry, false);
+    drop_at(&mut app, &ctx, &geometry, off_circuit());
+
+    assert_eq!(
+        circuit_json(&app),
+        r#"{"cols":[["{a"],["H"],["}"],[1],[1],["{c"],["Z"],["}"]]}"#
+    );
+}
+
+#[test]
+fn gate_drop_keeps_qft_comment_block_separators() {
+    let json = r#"{"cols":[["{QFT q0"],["H"],["T","•"],["}"],[1],["{QFT q1"],[1,"H"],[1,"T","•"],["}"],[1],[1],["{QFT q2"],[1,1,"H"],[1,1,"T","•"],["}"],[1],["{QFT q3"],[1,1,1,"H"],["}"]]}"#;
+    let (mut app, ctx, geometry) = fixture(json);
+    start(&mut app, &ctx, &geometry, false);
+    drop_at(
+        &mut app,
+        &ctx,
+        &geometry,
+        egui::pos2(
+            geometry.metrics.slot_centers[0],
+            geometry.metrics.line_ys[0],
+        ),
+    );
+
+    assert_eq!(circuit_json(&app), json);
+}
+
+#[test]
+fn moving_a_gate_in_the_qft4_sample_keeps_comment_block_separators() {
+    let json = qni_web_circuit_library_model::QFT4_DECOMPOSED_JSON;
+    let (mut app, ctx, geometry) = fixture(json);
+    app.duplicate_active_circuit(&ctx);
+    let copied_json = circuit_json(&app);
+    start(&mut app, &ctx, &geometry, false);
+    drop_at(
+        &mut app,
+        &ctx,
+        &geometry,
+        egui::pos2(
+            geometry.metrics.slot_centers[0],
+            geometry.metrics.line_ys[0],
+        ),
+    );
+
+    assert_eq!(
+        circuit_json(&app),
+        copied_json.replacen(r#"[1,"H","H","H"]"#, r#"["H",1,"H","H"]"#, 1)
+    );
+}
+
+#[test]
+fn moving_a_gate_keeps_comment_block_boundaries() {
+    let (mut app, ctx, geometry) =
+        fixture(r#"{"cols":[["{a"],["H"],["T","•"],["}"],[1],["{b"],[1,"H"],["}"]]}"#);
+    start(&mut app, &ctx, &geometry, false);
+    drop_at(
+        &mut app,
+        &ctx,
+        &geometry,
+        egui::pos2(
+            geometry.metrics.slot_centers[0],
+            geometry.metrics.line_ys[1],
+        ),
+    );
+
+    assert_eq!(
+        circuit_json(&app),
+        r#"{"cols":[["{a"],[1,"H"],["T","•"],["}"],[1],["{b"],[1,"H"],["}"]]}"#
+    );
 }
 
 #[test]

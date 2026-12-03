@@ -32,6 +32,37 @@ test('circuit block visual snapshot', async ({ page }) => {
   })
 })
 
+const QFT_BLOCKS_JSON = '{"cols":[["{QFT q0"],["H"],["T","•"],["}"],[1],["{QFT q1"],[1,"H"],[1,"T","•"],["}"],[1],[1],["{QFT q2"],[1,1,"H"],[1,1,"T","•"],["}"],[1],["{QFT q3"],[1,1,1,"H"],["}"]]}'
+const QFT_AFTER_DROP_JSON = QFT_BLOCKS_JSON.replace('["H"]', '[1,"H"]')
+
+const moveGateInsideQftBlocks = async (page: Page) => {
+  await openCircuit(page, QFT_BLOCKS_JSON)
+  const geometry = await waitForGeometry(page, (seen) => seen.blocks.length === 4, 'the QFT blocks were not laid out')
+  const body = geometry.blocks[0].body
+  const from = {
+    x: (body.left + body.right) / 2 - UI_CONSTANTS.SLOT_SPACING / 2,
+    y: (body.top + body.bottom) / 2 - 1.5 * UI_CONSTANTS.LINE_GAP,
+  }
+  await dragPointer(page, from, { x: from.x, y: from.y + UI_CONSTANTS.LINE_GAP }, 12)
+  await page.mouse.move(1000, 600)
+}
+
+test('gate drop preserves the empty columns separating QFT comment blocks', async ({ page }) => {
+  await moveGateInsideQftBlocks(page)
+
+  await expect.poll(() => hashJson(page)).toBe(QFT_AFTER_DROP_JSON)
+})
+
+test('QFT comment blocks remain visually separated after a gate drop', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 })
+  await moveGateInsideQftBlocks(page)
+  await waitForValue(async () => hashJson(page), (json) => json === QFT_AFTER_DROP_JSON, 'the gate drop was not committed')
+
+  await expect(page).toHaveScreenshot('circuit-block-qft-separators.png', {
+    clip: { x: 120, y: 228, width: 660, height: 360 },
+  })
+})
+
 // コメントブロックの編集。パレットの右下の項目 (通し番号 38) を回路へ運ぶ。
 const COMMENT_BLOCK_PALETTE_INDEX = 38
 const EGUI_PANEL_MARGIN = 8
