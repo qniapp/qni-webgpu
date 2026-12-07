@@ -17,9 +17,9 @@
   },
   "devDependencies": {
     "@cucumber/cucumber": "^13.3.0",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
-    "playwright": "^1.65.1",
+    "playwright": "^1.65.2",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3",
     "webgpu": "0.6.2"
