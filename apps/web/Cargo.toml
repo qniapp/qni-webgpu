@@ -16,7 +16,7 @@ pages = []
 
 [dependencies]
 ab_glyph = "0.2"
-epaint_default_fonts = "0.37.0"
+epaint_default_fonts = "0.38.0"
 qni-web-circuit-library-model = { path = "crates/circuit-library-model" }
 qni-web-external-gpu-model = { path = "crates/external-gpu-model" }
 bytemuck = { version = "1.14", features = ["derive"] }
