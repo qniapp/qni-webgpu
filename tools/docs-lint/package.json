@@ -10,7 +10,7 @@
     "lint": "pnpm run lint:textlint && pnpm run lint:html && pnpm run lint:md"
   },
   "devDependencies": {
-    "html-validate": "^11.25.0",
+    "html-validate": "^11.28.0",
     "markdownlint-cli2": "^0.24.2",
     "textlint": "^16.1.4",
     "textlint-plugin-html": "^1.0.1",
