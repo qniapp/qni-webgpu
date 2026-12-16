@@ -25,4 +25,4 @@ pub(crate) use gate_body::{
 pub(crate) use gate_glyphs::draw_sampled_measurement_icon;
 pub(crate) use sdf_icon::set_target_format as set_sdf_target_format;
 pub(crate) use span_resize::draw_span_resize_handle;
-pub(crate) use svg_icon::{digit_sdf_rle, DIGIT_SDF_PX_RANGE, DIGIT_SDF_SIZE};
+pub(crate) use svg_icon::{digit_sdf_bytes, DIGIT_SDF_PX_RANGE, DIGIT_SDF_SIZE};

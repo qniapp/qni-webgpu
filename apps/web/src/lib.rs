@@ -6,6 +6,7 @@ mod gates;
 mod gpu;
 mod grid_cell;
 mod icons;
+mod japanese_font;
 mod layout;
 mod qubit_bit;
 mod qubit_count;
@@ -234,6 +235,12 @@ async fn initialize_shared_gpu() -> SharedGpuResult {
         queue,
     };
     Ok(existing)
+}
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen]
+pub fn set_japanese_font_url(url: String) {
+    japanese_font::set_asset_url(url);
 }
 
 #[cfg(target_arch = "wasm32")]

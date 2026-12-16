@@ -17,7 +17,7 @@ concurrency:
 env:
   GH_REPO: ${{ github.repository }}
   TAG: embed-${{ github.sha }}
-  RELEASE_ASSETS: 'qni-web.js qni-web_bg.wasm qni-embed.mjs qni-embed-error.mjs h.svg design-system.css h-gate.js LICENSE manifest.json manifest.json.sha256'
+  RELEASE_ASSETS: 'qni-web.js qni-web_bg.wasm qni-embed.mjs qni-embed-error.mjs QniJapaneseFallback-Regular.otf h.svg design-system.css h-gate.js LICENSE manifest.json manifest.json.sha256'
 
 jobs:
   check:

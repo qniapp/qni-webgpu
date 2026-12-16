@@ -16,5 +16,6 @@ if [[ ! "$source_commit" =~ ^[[:xdigit:]]{40}$ ]]; then
 fi
 sed "s/__QNI_SOURCE_COMMIT__/$source_commit/g" "$web_dir/embed.mjs" > "$output/qni-embed.mjs"
 cp "$web_dir/qni-embed-error.mjs" "$output/"
+cp "$web_dir/assets/QniJapaneseFallback-Regular.otf" "$output/"
 printf 'Embed bundle: %s\n' "$output"
-wc -c "$output/qni-embed-error.mjs" "$output/qni-embed.mjs" "$output/qni-web.js" "$output/qni-web_bg.wasm"
+wc -c "$output/qni-embed-error.mjs" "$output/qni-embed.mjs" "$output/qni-web.js" "$output/qni-web_bg.wasm" "$output/QniJapaneseFallback-Regular.otf"

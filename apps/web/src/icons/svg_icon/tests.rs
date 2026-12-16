@@ -1,4 +1,4 @@
-use super::{texture_id, GateGlyph};
+use super::{build_sdf_bytes, texture_id, GateGlyph, RASTER_SIZE};
 use eframe::egui;
 
 #[test]
@@ -32,4 +32,29 @@ fn each_editor_allocates_its_own_glyph_texture() {
         .set
         .iter()
         .any(|(uploaded, _)| *uploaded == id));
+}
+
+#[test]
+fn runtime_sdf_has_expected_dimensions() {
+    let sdf = build_sdf_bytes(GateGlyph::H);
+    assert_eq!(sdf.len(), RASTER_SIZE * RASTER_SIZE);
+}
+
+#[test]
+fn runtime_sdf_contains_interior_values() {
+    let sdf = build_sdf_bytes(GateGlyph::H);
+    assert!(sdf.iter().any(|&v| v > 160));
+}
+
+#[test]
+fn runtime_sdf_contains_exterior_values() {
+    let sdf = build_sdf_bytes(GateGlyph::H);
+    assert!(sdf.iter().any(|&v| v < 55));
+}
+
+#[test]
+fn every_glyph_mask_decodes_to_full_raster_size() {
+    assert!(GateGlyph::ALL
+        .iter()
+        .all(|&glyph| build_sdf_bytes(glyph).len() == RASTER_SIZE * RASTER_SIZE));
 }

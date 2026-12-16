@@ -22,6 +22,7 @@ async function fixture(t, headers = { 'content-type': 'application/wasm' }, fail
       ${options.compileError ? "throw new WebAssembly.CompileError('bad wasm');" : ''}
     }
     export const starts = { args: [] };
+    export function set_japanese_font_url(url) { starts.japaneseFontUrl = url; }
     export async function start_embed(canvas, circuit, showStatePanel, palette, maxWireCount, showRestartButton, onRestart) {
       starts.args.push({ showStatePanel, palette, maxWireCount, showRestartButton, onRestart });
       await new Promise(resolve => setTimeout(resolve, 1));

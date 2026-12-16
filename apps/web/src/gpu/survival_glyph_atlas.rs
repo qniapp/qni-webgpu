@@ -6,9 +6,10 @@ pub(super) const SURVIVAL_GLYPH_ATLAS_WIDTH: u32 = CELL_WIDTH * GLYPHS.len() as 
 pub(super) const SURVIVAL_GLYPH_ATLAS_HEIGHT: u32 = crate::tailwind::LEADING_5 as u32;
 
 pub(super) fn rasterize_survival_glyph_atlas() -> Vec<u8> {
-    let font =
-        ab_glyph::FontRef::try_from_slice(include_bytes!("../../assets/GeistMono-Regular.ttf"))
-            .expect("Geist Mono Regular bytes should parse as a TTF");
+    let font = ab_glyph::FontRef::try_from_slice(include_bytes!(
+        "../../assets/subsets/GeistMono-Regular.ttf"
+    ))
+    .expect("Geist Mono Regular bytes should parse as a TTF");
     let scale = ab_glyph::PxScale::from(crate::tailwind::TEXT_SM * 1.2);
     let scaled = font.as_scaled(scale);
     let mut atlas = vec![0; (SURVIVAL_GLYPH_ATLAS_WIDTH * SURVIVAL_GLYPH_ATLAS_HEIGHT) as usize];

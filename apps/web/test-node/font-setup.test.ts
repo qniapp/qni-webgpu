@@ -4,10 +4,12 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const root = path.resolve(__dirname, '..')
-const appSource = fs.readFileSync(path.join(root, 'src/app.rs'), 'utf8')
+const fontSource = fs.readFileSync(path.join(root, 'src/japanese_font.rs'), 'utf8')
 const popupAtlasSource = fs.readFileSync(path.join(root, 'src/gpu/popup_glyph_atlas.rs'), 'utf8')
-const geistMonoPath = path.join(root, 'assets/GeistMono-Regular.ttf')
+const geistMonoPath = path.join(root, 'assets/subsets/GeistMono-Regular.ttf')
 const geistMonoBytes = fs.readFileSync(geistMonoPath)
+const symbolFallbackPath = path.join(root, 'assets/subsets/QniSymbolFallback-Regular.ttf')
+const symbolFallbackBytes = fs.readFileSync(symbolFallbackPath)
 const japaneseFallbackPath = path.join(root, 'assets/QniJapaneseFallback-Regular.otf')
 const japaneseFallbackBytes = fs.readFileSync(japaneseFallbackPath)
 
@@ -91,46 +93,58 @@ const fontHasCodePoint = (bytes: Buffer, codePoint: number): boolean => {
   return false
 }
 
-test('egui font setup makes Geist the primary UI voice with Japanese and Hack fallbacks', () => {
+test('egui font setup makes Geist subsets primary with on-demand Japanese and symbol fallbacks', () => {
   assert.deepEqual({
-    usesEmptyDefinitions: /FontDefinitions::empty\(\)/.test(appSource),
-    proportionalFallbackOrder: /"geist_regular"\.to_owned\(\),\s*"qni_japanese_fallback"\.to_owned\(\),\s*"hack_fallback"\.to_owned\(\)/s.test(appSource),
-    monoFallbackOrder: /"geist_mono"\.to_owned\(\),\s*"qni_japanese_fallback"\.to_owned\(\),\s*"hack_fallback"\.to_owned\(\)/s.test(appSource),
-    noDefaultFamilyLoop: !/for family in \[egui::FontFamily::Proportional, egui::FontFamily::Monospace\]/.test(appSource),
+    usesEmptyDefinitions: /FontDefinitions::empty\(\)/.test(fontSource),
+    usesGeistSubsets: /assets\/subsets\/Geist-Regular\.ttf/.test(fontSource),
+    usesSymbolSubset: /assets\/subsets\/QniSymbolFallback-Regular\.ttf/.test(fontSource),
+    avoidsBundledHack: !/HACK_REGULAR/.test(fontSource),
+    wasmOmitsStaticJapanese: /#\[cfg\(not\(target_arch = "wasm32"\)\)\]\s*pub\(crate\) fn initial_fonts/s.test(fontSource),
   }, {
     usesEmptyDefinitions: true,
-    proportionalFallbackOrder: true,
-    monoFallbackOrder: true,
-    noDefaultFamilyLoop: true,
+    usesGeistSubsets: true,
+    usesSymbolSubset: true,
+    avoidsBundledHack: true,
+    wasmOmitsStaticJapanese: true,
   })
 })
 
 // QNI Japanese fallback is a CP932/JIS subset generated from Noto Sans CJK JP
-// Regular: keeps wasm size bounded while covering Japanese circuit names typed
-// into the Rename field.
+// Regular: served alongside wasm and fetched on demand when Japanese text is present.
 test('Japanese fallback asset covers circuit names', () => {
   const glyphs = ['日', '本', '語', '量', '子', '回', '路', '髙', '﨑', 'あ', 'ア', 'ー']
   assert.deepEqual({
     assetIsSubsetSize: japaneseFallbackBytes.length > 3_000_000,
-    appIncludesAsset: /QniJapaneseFallback-Regular\.otf/.test(appSource),
+    sourceReferencesAsset: /QniJapaneseFallback-Regular\.otf/.test(fontSource),
     missingGlyphs: glyphs.filter((glyph) => !fontHasCodePoint(japaneseFallbackBytes, glyph.codePointAt(0)!)),
   }, {
     assetIsSubsetSize: true,
-    appIncludesAsset: true,
+    sourceReferencesAsset: true,
     missingGlyphs: [],
   })
 })
 
-test('Geist Mono asset is checked in and used for the popup glyph atlas', () => {
+test('symbol fallback subset covers angle brackets and Greek/UI glyphs missing from Geist', () => {
+  const glyphs = ['⟨', '⟩', 'Φ', 'θ', 'φ', '▾', '◦']
   assert.deepEqual({
-    assetIsPresent: geistMonoBytes.length > 100_000,
+    isSmallSubset: symbolFallbackBytes.length < 16_000,
+    missingGlyphs: glyphs.filter((glyph) => !fontHasCodePoint(symbolFallbackBytes, glyph.codePointAt(0)!)),
+  }, {
+    isSmallSubset: true,
+    missingGlyphs: [],
+  })
+})
+
+test('Geist Mono subset is checked in and used for the popup glyph atlas', () => {
+  assert.deepEqual({
+    isSmallSubset: geistMonoBytes.length < 32_000,
     ttfHeader: [...geistMonoBytes.subarray(0, 4)],
-    atlasIncludesAsset: /GeistMono-Regular\.ttf/.test(popupAtlasSource),
+    atlasIncludesSubset: /assets\/subsets\/GeistMono-Regular\.ttf/.test(popupAtlasSource),
     atlasAvoidsHackFallback: !/HACK_REGULAR/.test(popupAtlasSource),
   }, {
-    assetIsPresent: true,
+    isSmallSubset: true,
     ttfHeader: [0, 1, 0, 0],
-    atlasIncludesAsset: true,
+    atlasIncludesSubset: true,
     atlasAvoidsHackFallback: true,
   })
 })

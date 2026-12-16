@@ -52,10 +52,11 @@ GitHub Pages の単体アプリや短期保存の CI 成果物とは別の配布
 2. `qni-web_bg.wasm`
 3. `qni-embed.mjs`
 4. `qni-embed-error.mjs`
-5. `h.svg` (`apps/web/assets/icons/h.svg`)
-6. `design-system.css` (`docs/design-system/design-system.css`)
-7. `h-gate.js` (`docs/design-system/components/h-gate.js`)
-8. `LICENSE` (リポジトリ直下の MIT ライセンス)
+5. `QniJapaneseFallback-Regular.otf` (`apps/web/assets/QniJapaneseFallback-Regular.otf`、日本語表示時の遅延読み込み用)
+6. `h.svg` (`apps/web/assets/icons/h.svg`)
+7. `design-system.css` (`docs/design-system/design-system.css`)
+8. `h-gate.js` (`docs/design-system/components/h-gate.js`)
+9. `LICENSE` (リポジトリ直下の MIT ライセンス)
 
 さらに `manifest.json` と `manifest.json.sha256` を配布する。
 `h-gate.js` はローカルファイルを読み込まず、SVG も内包するため、ほかのゲート部品は不要である。
@@ -75,11 +76,11 @@ CSS の Google Fonts への `@import` は外部依存として残る。フォン
 | `embed_api_version` | ビルド済み `qni-embed.mjs` の `EMBED_API_VERSION` から取得する正の整数 |
 | `built_at` | UTC の ISO 8601 日時 |
 | `toolchain` | `rustc`、`wasm-bindgen`、`wasm-opt`、`trunk`、`node`、`pnpm` の版を表す文字列 |
-| `files` | 上記 8 ファイルの配列。マニフェスト自身とそのチェックサムは含まない |
+| `files` | 上記 9 ファイルの配列。マニフェスト自身とそのチェックサムは含まない |
 | `files[].name` | ディレクトリを含まない一意なファイル名 |
 | `files[].sha256` | ファイル内容の SHA-256。小文字の 64 桁の 16 進数 |
 | `files[].size` | バイト数の整数 |
-| `files[].content_type` | `text/javascript`、`application/wasm`、`image/svg+xml`、`text/css`、`text/plain` のいずれか |
+| `files[].content_type` | `text/javascript`、`application/wasm`、`font/otf`、`image/svg+xml`、`text/css`、`text/plain` のいずれか |
 
 `manifest.json.sha256` は `sha256sum` 形式の 1 行
 (`<SHA-256>  manifest.json` と末尾の改行) とする。

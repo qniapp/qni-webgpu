@@ -4,7 +4,9 @@ use std::collections::HashMap;
 #[cfg(test)]
 mod tests;
 
-include!(concat!(env!("OUT_DIR"), "/gate_icon_alpha.rs"));
+include!(concat!(env!("OUT_DIR"), "/gate_icon_mask.rs"));
+
+const INF_DISTANCE: f32 = 1.0e20;
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 pub(super) enum GateGlyph {
@@ -52,56 +54,139 @@ impl GateGlyph {
     ];
 }
 
-fn alpha_rle(glyph: GateGlyph) -> &'static [(u16, u8)] {
+fn mask_rle(glyph: GateGlyph) -> &'static [u16] {
     match glyph {
-        GateGlyph::H => H_ALPHA_RLE,
-        GateGlyph::Y => Y_ALPHA_RLE,
-        GateGlyph::Z => Z_ALPHA_RLE,
-        GateGlyph::Plus => PLUS_ALPHA_RLE,
-        GateGlyph::SqrtX => SQRTX_ALPHA_RLE,
-        GateGlyph::S => S_ALPHA_RLE,
-        GateGlyph::SDagger => SDAGGER_ALPHA_RLE,
-        GateGlyph::T => T_ALPHA_RLE,
-        GateGlyph::TDagger => TDAGGER_ALPHA_RLE,
-        GateGlyph::Phase => P_ALPHA_RLE,
-        GateGlyph::Rx => RX_ALPHA_RLE,
-        GateGlyph::Ry => RY_ALPHA_RLE,
-        GateGlyph::Rz => RZ_ALPHA_RLE,
-        GateGlyph::Qft => QFT_ALPHA_RLE,
-        GateGlyph::QftDagger => QFTDAGGER_ALPHA_RLE,
-        GateGlyph::Digit0 => DIGIT0_ALPHA_RLE,
-        GateGlyph::Digit1 => DIGIT1_ALPHA_RLE,
+        GateGlyph::H => H_MASK_RLE,
+        GateGlyph::Y => Y_MASK_RLE,
+        GateGlyph::Z => Z_MASK_RLE,
+        GateGlyph::Plus => PLUS_MASK_RLE,
+        GateGlyph::SqrtX => SQRTX_MASK_RLE,
+        GateGlyph::S => S_MASK_RLE,
+        GateGlyph::SDagger => SDAGGER_MASK_RLE,
+        GateGlyph::T => T_MASK_RLE,
+        GateGlyph::TDagger => TDAGGER_MASK_RLE,
+        GateGlyph::Phase => P_MASK_RLE,
+        GateGlyph::Rx => RX_MASK_RLE,
+        GateGlyph::Ry => RY_MASK_RLE,
+        GateGlyph::Rz => RZ_MASK_RLE,
+        GateGlyph::Qft => QFT_MASK_RLE,
+        GateGlyph::QftDagger => QFTDAGGER_MASK_RLE,
+        GateGlyph::Digit0 => DIGIT0_MASK_RLE,
+        GateGlyph::Digit1 => DIGIT1_MASK_RLE,
     }
 }
 
-pub(super) fn sdf_rle(glyph: GateGlyph) -> &'static [(u16, u8)] {
-    match glyph {
-        GateGlyph::H => H_SDF_RLE,
-        GateGlyph::Y => Y_SDF_RLE,
-        GateGlyph::Z => Z_SDF_RLE,
-        GateGlyph::Plus => PLUS_SDF_RLE,
-        GateGlyph::SqrtX => SQRTX_SDF_RLE,
-        GateGlyph::S => S_SDF_RLE,
-        GateGlyph::SDagger => SDAGGER_SDF_RLE,
-        GateGlyph::T => T_SDF_RLE,
-        GateGlyph::TDagger => TDAGGER_SDF_RLE,
-        GateGlyph::Phase => P_SDF_RLE,
-        GateGlyph::Rx => RX_SDF_RLE,
-        GateGlyph::Ry => RY_SDF_RLE,
-        GateGlyph::Rz => RZ_SDF_RLE,
-        GateGlyph::Qft => QFT_SDF_RLE,
-        GateGlyph::QftDagger => QFTDAGGER_SDF_RLE,
-        GateGlyph::Digit0 => DIGIT0_SDF_RLE,
-        GateGlyph::Digit1 => DIGIT1_SDF_RLE,
+fn decode_mask(runs: &[u16]) -> Vec<bool> {
+    let mut mask = Vec::with_capacity(RASTER_SIZE * RASTER_SIZE);
+    let mut value = false;
+    for &run in runs {
+        mask.extend(std::iter::repeat_n(value, run as usize));
+        value = !value;
     }
+    debug_assert_eq!(mask.len(), RASTER_SIZE * RASTER_SIZE);
+    mask
 }
 
-pub(crate) fn digit_sdf_rle(digit: u32) -> &'static [(u16, u8)] {
+/// Builds the 256×256 R8Unorm signed distance field from a glyph's compact
+/// binary mask using the Felzenszwalb-Huttenlocher exact Euclidean distance
+/// transform. Called once per glyph on first upload to the GPU.
+pub(super) fn build_sdf_bytes(glyph: GateGlyph) -> Vec<u8> {
+    let inside = decode_mask(mask_rle(glyph));
+    build_sdf_from_mask(&inside, RASTER_SIZE, SDF_PX_RANGE)
+}
+
+pub(crate) fn digit_sdf_bytes(digit: u32) -> Vec<u8> {
     match digit {
-        0 => DIGIT0_SDF_RLE,
-        1 => DIGIT1_SDF_RLE,
+        0 => build_sdf_bytes(GateGlyph::Digit0),
+        1 => build_sdf_bytes(GateGlyph::Digit1),
         _ => panic!("digit SDF only supports 0 and 1"),
     }
+}
+
+fn build_sdf_from_mask(inside: &[bool], size: usize, px_range: f32) -> Vec<u8> {
+    let inside_distance = distance_to_feature(inside, size, true);
+    let outside_distance = distance_to_feature(inside, size, false);
+    inside
+        .iter()
+        .enumerate()
+        .map(|(index, is_inside)| {
+            let signed = if *is_inside {
+                outside_distance[index].sqrt() - 0.5
+            } else {
+                0.5 - inside_distance[index].sqrt()
+            };
+            let normalized = (0.5 + signed / px_range).clamp(0.0, 1.0);
+            (normalized * 255.0).round() as u8
+        })
+        .collect()
+}
+
+fn distance_to_feature(mask: &[bool], size: usize, feature_value: bool) -> Vec<f32> {
+    let mut grid = vec![0.0; size * size];
+    for (index, value) in mask.iter().enumerate() {
+        grid[index] = if *value == feature_value {
+            0.0
+        } else {
+            INF_DISTANCE
+        };
+    }
+
+    let mut column = vec![0.0; size];
+    let mut distances = vec![0.0; size];
+    for x in 0..size {
+        for y in 0..size {
+            column[y] = grid[y * size + x];
+        }
+        edt_1d(&column, &mut distances);
+        for y in 0..size {
+            grid[y * size + x] = distances[y];
+        }
+    }
+
+    let mut row = vec![0.0; size];
+    for y in 0..size {
+        let row_start = y * size;
+        row.copy_from_slice(&grid[row_start..row_start + size]);
+        edt_1d(&row, &mut distances);
+        grid[row_start..row_start + size].copy_from_slice(&distances);
+    }
+    grid
+}
+
+fn edt_1d(input: &[f32], output: &mut [f32]) {
+    let n = input.len();
+    let mut v = vec![0usize; n];
+    let mut z = vec![0.0f32; n + 1];
+    let mut k = 0usize;
+    v[0] = 0;
+    z[0] = f32::NEG_INFINITY;
+    z[1] = f32::INFINITY;
+
+    for q in 1..n {
+        let mut s = intersection(input, q, v[k]);
+        while s <= z[k] {
+            k -= 1;
+            s = intersection(input, q, v[k]);
+        }
+        k += 1;
+        v[k] = q;
+        z[k] = s;
+        z[k + 1] = f32::INFINITY;
+    }
+
+    k = 0;
+    for (q, value) in output.iter_mut().enumerate() {
+        while z[k + 1] < q as f32 {
+            k += 1;
+        }
+        let dx = q as f32 - v[k] as f32;
+        *value = dx * dx + input[v[k]];
+    }
+}
+
+fn intersection(input: &[f32], q: usize, vk: usize) -> f32 {
+    ((input[q] + (q * q) as f32) - (input[vk] + (vk * vk) as f32))
+        / (2.0 * q as f32 - 2.0 * vk as f32)
 }
 
 fn texture_name(glyph: GateGlyph) -> &'static str {
@@ -139,7 +224,7 @@ fn texture_id(ctx: &egui::Context, glyph: GateGlyph) -> egui::TextureId {
     // load_texture also locks the context, so allocate outside data_mut.
     let texture = ctx.load_texture(
         texture_name(glyph),
-        color_image_from_alpha(alpha_rle(glyph)),
+        color_image_from_mask(mask_rle(glyph)),
         egui::TextureOptions::LINEAR,
     );
     ctx.data_mut(|data| {
@@ -150,15 +235,11 @@ fn texture_id(ctx: &egui::Context, glyph: GateGlyph) -> egui::TextureId {
     })
 }
 
-fn color_image_from_alpha(alpha_rle: &[(u16, u8)]) -> egui::ColorImage {
-    let mut pixels = Vec::with_capacity(RASTER_SIZE * RASTER_SIZE);
-    for &(run, alpha) in alpha_rle {
-        pixels.extend(std::iter::repeat_n(
-            egui::Color32::from_white_alpha(alpha),
-            run as usize,
-        ));
-    }
-    debug_assert_eq!(pixels.len(), RASTER_SIZE * RASTER_SIZE);
+fn color_image_from_mask(runs: &[u16]) -> egui::ColorImage {
+    let pixels = decode_mask(runs)
+        .into_iter()
+        .map(|inside| egui::Color32::from_white_alpha(if inside { 255 } else { 0 }))
+        .collect();
     egui::ColorImage::new([RASTER_SIZE, RASTER_SIZE], pixels)
 }
 

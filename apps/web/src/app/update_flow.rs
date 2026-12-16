@@ -34,6 +34,7 @@ impl QniApp {
         ui: &mut egui::Ui,
     ) {
         let screen_rect = ui.max_rect();
+        self.maybe_load_japanese_font(ctx);
         self.update_orientation(ctx);
         let colors = self.colors();
         let target_format = frame.wgpu_render_state().map(|state| state.target_format);

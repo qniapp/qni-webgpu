@@ -151,14 +151,8 @@ pub(crate) struct QniApp {
     /// total CPU time — useful for "is the state panel scaling badly?"
     /// diagnostics.
     fps_hud_svp_history: VecDeque<f32>,
+    japanese_font_installed: bool,
 }
-
-/// Lifts Japanese fallback glyphs onto the Geist baseline, in ems. Geist
-/// (all faces) has hhea ascent / descent 1005 / -295 and the Noto CJK
-/// subset 1160 / -288 (units per em 1000). epaint centres the fallback in
-/// the Geist row, putting its baseline at 1.160 - (1.448 - 1.300) / 2 =
-/// 1.086 em below the row top instead of Geist's 1.005 em.
-const JAPANESE_FALLBACK_BASELINE_SHIFT: f32 = -0.081;
 
 impl QniApp {
     pub(crate) fn new(cc: &eframe::CreationContext<'_>) -> Self {
@@ -183,86 +177,7 @@ impl QniApp {
         cc.egui_ctx.global_style_mut(|style| {
             style.spacing.window_margin = egui::Margin::same(0);
         });
-        // Font setup:
-        // Start from `empty` so egui doesn't parse unused bundled fonts
-        // (Ubuntu / Noto Emoji / default Hack) after we replace both
-        // public font families.
-        // 1. Register a CP932/JIS Japanese subset of Noto Sans CJK JP
-        //    Regular as the UI fallback, so circuit names entered during
-        //    Rename render Japanese text instead of tofu. Noto CJK is SIL
-        //    OFL 1.1; the subset covers hiragana, katakana, common kanji,
-        //    full-width forms, and Windows Japanese name variants.
-        //    Browsers set fallback glyphs on the primary font's baseline,
-        //    but epaint centres a fallback face in the primary row, which
-        //    drops Japanese glyphs below Geist's baseline; the tweak lifts
-        //    them back (see `JAPANESE_FALLBACK_BASELINE_SHIFT`).
-        // 2. Register Hack only as the final fallback so mathematical
-        //    angle brackets `⟨` `⟩` (U+27E8 / U+27E9) used in ket labels
-        //    render instead of falling back to tofu if Geist lacks them.
-        // 3. Register Geist Sans for proportional UI text and Geist Medium
-        //    for the aspect-popup label. Gate glyphs use SVG/SDF assets
-        //    generated from Geist, so no runtime gate-label font family is
-        //    needed. Register Geist Mono for monospace UI text (state
-        //    headers, popups, phase labels, FPS HUD, toggle). Geist is SIL
-        //    OFL 1.1 (vercel/geist-font) and embedded via `include_bytes!`.
-        let mut fonts = egui::FontDefinitions::empty();
-        fonts.font_data.insert(
-            "hack_fallback".to_owned(),
-            std::sync::Arc::new(egui::FontData::from_static(
-                epaint_default_fonts::HACK_REGULAR,
-            )),
-        );
-        fonts.font_data.insert(
-            "geist_regular".to_owned(),
-            std::sync::Arc::new(egui::FontData::from_static(include_bytes!(
-                "../assets/Geist-Regular.ttf"
-            ))),
-        );
-        fonts.font_data.insert(
-            "geist_medium".to_owned(),
-            std::sync::Arc::new(egui::FontData::from_static(include_bytes!(
-                "../assets/Geist-Medium.ttf"
-            ))),
-        );
-        fonts.font_data.insert(
-            "geist_mono".to_owned(),
-            std::sync::Arc::new(egui::FontData::from_static(include_bytes!(
-                "../assets/GeistMono-Regular.ttf"
-            ))),
-        );
-        fonts.font_data.insert(
-            "qni_japanese_fallback".to_owned(),
-            std::sync::Arc::new(
-                egui::FontData::from_static(include_bytes!(
-                    "../assets/QniJapaneseFallback-Regular.otf"
-                ))
-                .tweak(egui::FontTweak {
-                    y_offset_factor: JAPANESE_FALLBACK_BASELINE_SHIFT,
-                    ..Default::default()
-                }),
-            ),
-        );
-        fonts.families.insert(
-            egui::FontFamily::Proportional,
-            vec![
-                "geist_regular".to_owned(),
-                "qni_japanese_fallback".to_owned(),
-                "hack_fallback".to_owned(),
-            ],
-        );
-        fonts.families.insert(
-            egui::FontFamily::Monospace,
-            vec![
-                "geist_mono".to_owned(),
-                "qni_japanese_fallback".to_owned(),
-                "hack_fallback".to_owned(),
-            ],
-        );
-        fonts.families.insert(
-            egui::FontFamily::Name("geist-medium".into()),
-            vec!["geist_medium".to_owned()],
-        );
-        cc.egui_ctx.set_fonts(fonts);
+        cc.egui_ctx.set_fonts(crate::japanese_font::initial_fonts());
         if mode.uses_browser_state() {
             Self::wire_test_hooks(&cc.egui_ctx);
         }
@@ -400,9 +315,41 @@ impl QniApp {
             fps_hud_history: VecDeque::with_capacity(120),
             fps_hud_cpu_history: VecDeque::with_capacity(120),
             fps_hud_svp_history: VecDeque::with_capacity(120),
+            japanese_font_installed: cfg!(not(target_arch = "wasm32")),
         };
         app.breakpoint_step = app.initial_breakpoint_step(app.step_count());
+        app.maybe_load_japanese_font(&cc.egui_ctx);
         app
+    }
+
+    pub(crate) fn needs_japanese_font(&self) -> bool {
+        use crate::japanese_font::text_needs_japanese_fallback;
+        // Built-in Japanese UI copy: the empty circuit-block editor placeholder
+        // ("コメントを入力") and the embed restart button tooltip ("量子回路を実行").
+        self.circuit_block_editor.is_some()
+            || self.on_restart.is_some()
+            || self
+                .circuit_blocks
+                .iter()
+                .any(|block| text_needs_japanese_fallback(block.label()))
+            || self
+                .library
+                .entries
+                .iter()
+                .any(|entry| text_needs_japanese_fallback(&entry.name))
+            || matches!(
+                &self.picker,
+                PickerState::Open {
+                    renaming: Some(rename),
+                    ..
+                } if text_needs_japanese_fallback(&rename.draft)
+            )
+    }
+
+    pub(crate) fn maybe_load_japanese_font(&mut self, ctx: &egui::Context) {
+        if !self.japanese_font_installed && self.needs_japanese_font() {
+            self.japanese_font_installed = crate::japanese_font::ensure_loaded(ctx);
+        }
     }
 
     /// Projection from circuit space to the screen for a circuit content

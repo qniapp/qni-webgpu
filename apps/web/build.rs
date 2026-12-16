@@ -26,14 +26,13 @@ const ICONS: [(&str, &str); 17] = [
 ];
 const RASTER_SIZE: u32 = 256;
 const SDF_PX_RANGE: f32 = 32.0;
-const INF_DISTANCE: f32 = 1.0e20;
 const EDGE_ALPHA: u8 = 128;
 
 fn main() {
     let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("manifest dir"));
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("out dir"));
     arithmetic_codegen::generate(&manifest_dir, &out_dir);
-    let out_path = out_dir.join("gate_icon_alpha.rs");
+    let out_path = out_dir.join("gate_icon_mask.rs");
     let mut generated = String::new();
     generated.push_str(&format!(
         "pub(super) const RASTER_SIZE: usize = {RASTER_SIZE};\n"
@@ -46,27 +45,26 @@ fn main() {
         let path = manifest_dir.join("assets/icons").join(file_name);
         println!("cargo:rerun-if-changed={}", path.display());
         let alpha = read_png_alpha(&path);
-        let alpha_rle = encode_rle(&alpha);
-        generated.push_str(&format!(
-            "pub(super) const {symbol}_ALPHA_RLE: &[(u16, u8)] = &["
-        ));
-        for (run, value) in alpha_rle {
-            generated.push_str(&format!("({run},{value}),"));
-        }
-        generated.push_str("];\n");
-
-        let sdf = build_sdf(&alpha, RASTER_SIZE as usize, SDF_PX_RANGE);
-        let sdf_rle = encode_rle(&sdf);
-        generated.push_str(&format!(
-            "pub(super) const {symbol}_SDF_RLE: &[(u16, u8)] = &["
-        ));
-        for (run, value) in &sdf_rle {
-            generated.push_str(&format!("({run},{value}),"));
+        let inside: Vec<bool> = alpha.iter().map(|&value| value >= EDGE_ALPHA).collect();
+        assert!(
+            inside.iter().any(|&v| v),
+            "{} must have interior pixels",
+            path.display()
+        );
+        assert!(
+            inside.iter().any(|&v| !v),
+            "{} must have exterior pixels",
+            path.display()
+        );
+        let mask_rle = encode_binary_rle(&inside);
+        generated.push_str(&format!("pub(super) const {symbol}_MASK_RLE: &[u16] = &["));
+        for run in mask_rle {
+            generated.push_str(&format!("{run},"));
         }
         generated.push_str("];\n");
     }
 
-    fs::write(out_path, generated).expect("write generated icon alpha data");
+    fs::write(out_path, generated).expect("write generated icon mask data");
 }
 
 fn read_png_alpha(path: &Path) -> Vec<u8> {
@@ -106,121 +104,24 @@ fn read_png_alpha(path: &Path) -> Vec<u8> {
     alpha
 }
 
-fn encode_rle(alpha: &[u8]) -> Vec<(u16, u8)> {
-    let mut encoded = Vec::new();
-    let mut iter = alpha.iter().copied();
-    let Some(mut value) = iter.next() else {
-        return encoded;
-    };
-    let mut run: u16 = 1;
-    for next in iter {
-        if next == value && run < u16::MAX {
-            run += 1;
+/// Alternating run-length encoding of a binary mask, always starting with a
+/// `false` (exterior) run length. Because each 256×256 icon is asserted to have
+/// both interior and exterior pixels, every run fits in `u16` (<= 65,535).
+fn encode_binary_rle(mask: &[bool]) -> Vec<u16> {
+    let mut runs = Vec::new();
+    let mut current = false;
+    let mut count: usize = 0;
+    for &pixel in mask {
+        if pixel == current {
+            count += 1;
         } else {
-            encoded.push((run, value));
-            value = next;
-            run = 1;
+            runs.push(u16::try_from(count).expect("run length fits in u16"));
+            current = pixel;
+            count = 1;
         }
     }
-    encoded.push((run, value));
-    encoded
-}
-
-fn build_sdf(alpha: &[u8], size: usize, px_range: f32) -> Vec<u8> {
-    let inside = alpha
-        .iter()
-        .map(|value| *value >= EDGE_ALPHA)
-        .collect::<Vec<_>>();
-    assert!(
-        inside.iter().any(|value| *value),
-        "glyph must have interior pixels"
-    );
-    assert!(
-        inside.iter().any(|value| !*value),
-        "glyph must have exterior pixels"
-    );
-
-    let inside_distance = distance_to_feature(&inside, size, true);
-    let outside_distance = distance_to_feature(&inside, size, false);
-    inside
-        .iter()
-        .enumerate()
-        .map(|(index, is_inside)| {
-            let signed = if *is_inside {
-                outside_distance[index].sqrt() - 0.5
-            } else {
-                0.5 - inside_distance[index].sqrt()
-            };
-            let normalized = (0.5 + signed / px_range).clamp(0.0, 1.0);
-            (normalized * 255.0).round() as u8
-        })
-        .collect()
-}
-
-fn distance_to_feature(mask: &[bool], size: usize, feature_value: bool) -> Vec<f32> {
-    let mut grid = vec![0.0; size * size];
-    for (index, value) in mask.iter().enumerate() {
-        grid[index] = if *value == feature_value {
-            0.0
-        } else {
-            INF_DISTANCE
-        };
+    if count > 0 {
+        runs.push(u16::try_from(count).expect("run length fits in u16"));
     }
-
-    let mut column = vec![0.0; size];
-    let mut distances = vec![0.0; size];
-    for x in 0..size {
-        for y in 0..size {
-            column[y] = grid[y * size + x];
-        }
-        edt_1d(&column, &mut distances);
-        for y in 0..size {
-            grid[y * size + x] = distances[y];
-        }
-    }
-
-    let mut row = vec![0.0; size];
-    for y in 0..size {
-        let row_start = y * size;
-        row.copy_from_slice(&grid[row_start..row_start + size]);
-        edt_1d(&row, &mut distances);
-        grid[row_start..row_start + size].copy_from_slice(&distances);
-    }
-    grid
-}
-
-fn edt_1d(input: &[f32], output: &mut [f32]) {
-    let n = input.len();
-    let mut v = vec![0usize; n];
-    let mut z = vec![0.0f32; n + 1];
-    let mut k = 0usize;
-    v[0] = 0;
-    z[0] = f32::NEG_INFINITY;
-    z[1] = f32::INFINITY;
-
-    for q in 1..n {
-        let mut s = intersection(input, q, v[k]);
-        while s <= z[k] {
-            k -= 1;
-            s = intersection(input, q, v[k]);
-        }
-        k += 1;
-        v[k] = q;
-        z[k] = s;
-        z[k + 1] = f32::INFINITY;
-    }
-
-    k = 0;
-    for (q, value) in output.iter_mut().enumerate() {
-        while z[k + 1] < q as f32 {
-            k += 1;
-        }
-        let dx = q as f32 - v[k] as f32;
-        *value = dx * dx + input[v[k]];
-    }
-}
-
-fn intersection(input: &[f32], q: usize, vk: usize) -> f32 {
-    ((input[q] + (q * q) as f32) - (input[vk] + (vk * vk) as f32))
-        / (2.0 * q as f32 - 2.0 * vk as f32)
+    runs
 }

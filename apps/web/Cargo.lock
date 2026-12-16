@@ -607,7 +607,7 @@ dependencies = [
  "bytemuck",
  "ecolor",
  "emath",
- "epaint_default_fonts 0.35.0",
+ "epaint_default_fonts",
  "font-types",
  "harfrust",
  "log",
@@ -627,12 +627,6 @@ name = "epaint_default_fonts"
 version = "0.35.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "13ee4e1f553a3584c301f3a56ff1a775f1384781396cea301c8d952e9b93f560"
-
-[[package]]
-name = "epaint_default_fonts"
-version = "0.38.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d0ae6efb3ef44405ea764cb736c6886414b9b9dc4cc0ffb6fb0fb68dbc42da64"
 
 [[package]]
 name = "equivalent"
@@ -2005,7 +1999,6 @@ dependencies = [
  "ab_glyph",
  "bytemuck",
  "eframe",
- "epaint_default_fonts 0.38.0",
  "futures-channel",
  "insta",
  "js-sys",

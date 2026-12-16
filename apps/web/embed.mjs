@@ -55,6 +55,7 @@ async function initialize() {
     const wasm = await import('./qni-web.js')
     start_embed = wasm.start_embed
     value = await wasm.default({ module_or_path: input })
+    wasm.set_japanese_font_url(new URL('./QniJapaneseFallback-Regular.otf', import.meta.url).href)
   } catch (error) {
     if (error instanceof WebAssembly.CompileError || error instanceof WebAssembly.LinkError) {
       throw new QniStartupError('load-failed', `Wasm compile failed: ${error.message}`, { cause: error })

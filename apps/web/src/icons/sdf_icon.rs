@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use wgpu::util::DeviceExt;
 
-use super::svg_icon::{sdf_rle, GateGlyph, RASTER_SIZE, SDF_PX_RANGE};
+use super::svg_icon::{build_sdf_bytes, GateGlyph, RASTER_SIZE, SDF_PX_RANGE};
 
 const SDF_ICON_SHADER: &str = r#"
 struct IconParams {
@@ -132,15 +132,6 @@ fn sdf_texture_name(glyph: GateGlyph) -> &'static str {
 fn color_key(color: egui::Color32) -> u32 {
     let [r, g, b, a] = color.to_array();
     u32::from_be_bytes([r, g, b, a])
-}
-
-fn bytes_from_rle(rle: &[(u16, u8)]) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(RASTER_SIZE * RASTER_SIZE);
-    for &(run, value) in rle {
-        bytes.extend(std::iter::repeat_n(value, run as usize));
-    }
-    debug_assert_eq!(bytes.len(), RASTER_SIZE * RASTER_SIZE);
-    bytes
 }
 
 impl SdfIconResources {
@@ -336,7 +327,7 @@ fn build_sdf_pipeline(
 }
 
 fn create_sdf_texture(device: &wgpu::Device, queue: &wgpu::Queue, glyph: GateGlyph) -> SdfTexture {
-    let data = bytes_from_rle(sdf_rle(glyph));
+    let data = build_sdf_bytes(glyph);
     let texture = wgpu::util::DeviceExt::create_texture_with_data(
         device,
         queue,

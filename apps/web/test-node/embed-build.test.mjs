@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
@@ -52,4 +52,13 @@ test('source archive builds without git use unknown provenance', async t => {
 
 test('build cannot inject executable text through an invalid SHA', async t => {
   assert.equal(await EmbedBuild.sourceCommit(t, { QNI_SOURCE_COMMIT: "';throw Error('injected');//" }), 'unknown')
+})
+
+test('embed release workflow asset list matches EmbedRelease.assets', async () => {
+  const { EmbedRelease } = await import(fileURLToPath(new URL('../scripts/embed-release.mjs', import.meta.url)))
+  const workflow = await readFile(fileURLToPath(new URL('../../../.github/workflows/embed-release.yml', import.meta.url)), 'utf8')
+  const match = workflow.match(/^\s*RELEASE_ASSETS:\s*'([^']+)'/m)
+  const workflowAssets = (match?.[1] ?? '').split(/\s+/).filter(Boolean)
+  const expectedAssets = [...EmbedRelease.assets.map(([name]) => name), 'manifest.json', 'manifest.json.sha256']
+  assert.deepEqual(workflowAssets, expectedAssets)
 })

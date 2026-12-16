@@ -13,6 +13,7 @@ export class EmbedRelease {
     ['qni-web_bg.wasm', null, 'application/wasm'],
     ['qni-embed.mjs', null, 'text/javascript'],
     ['qni-embed-error.mjs', null, 'text/javascript'],
+    ['QniJapaneseFallback-Regular.otf', 'apps/web/assets/QniJapaneseFallback-Regular.otf', 'font/otf'],
     ['h.svg', 'apps/web/assets/icons/h.svg', 'image/svg+xml'],
     ['design-system.css', 'docs/design-system/design-system.css', 'text/css'],
     ['h-gate.js', 'docs/design-system/components/h-gate.js', 'text/javascript'],

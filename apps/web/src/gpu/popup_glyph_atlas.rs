@@ -14,9 +14,10 @@ pub(super) const POPUP_GLYPHS: [char; 20] = [
 const POPUP_GLYPH_PX_SCALE: f32 = 14.4;
 
 pub(super) fn rasterize_popup_glyph_atlas() -> Vec<u8> {
-    let font =
-        ab_glyph::FontRef::try_from_slice(include_bytes!("../../assets/GeistMono-Regular.ttf"))
-            .expect("Geist Mono Regular bytes should parse as a TTF");
+    let font = ab_glyph::FontRef::try_from_slice(include_bytes!(
+        "../../assets/subsets/GeistMono-Regular.ttf"
+    ))
+    .expect("Geist Mono Regular bytes should parse as a TTF");
     let scale = ab_glyph::PxScale::from(POPUP_GLYPH_PX_SCALE);
     let scaled = font.as_scaled(scale);
 
