@@ -5,7 +5,7 @@ const path = require('node:path')
 
 const root = path.resolve(__dirname, '..')
 const fontSource = fs.readFileSync(path.join(root, 'src/japanese_font.rs'), 'utf8')
-const popupAtlasSource = fs.readFileSync(path.join(root, 'src/gpu/popup_glyph_atlas.rs'), 'utf8')
+const popupAtlasSource = fs.readFileSync(path.join(root, 'build_support/glyph_atlases.rs'), 'utf8')
 const geistMonoPath = path.join(root, 'assets/subsets/GeistMono-Regular.ttf')
 const geistMonoBytes = fs.readFileSync(geistMonoPath)
 const symbolFallbackPath = path.join(root, 'assets/subsets/QniSymbolFallback-Regular.ttf')
@@ -152,6 +152,12 @@ test('Geist Mono subset is checked in and used for the popup glyph atlas', () =>
 test('Geist Mono covers every shader-formatted popup value glyph', () => {
   const glyphs = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '+', '−', 'i', '%', '°', 'd', 'B', '∞']
   assert.deepEqual(glyphs.filter((glyph) => !fontHasCodePoint(geistMonoBytes, glyph.codePointAt(0)!)), [])
+})
+
+test('ab_glyph stays in build-dependencies and out of runtime dependencies', () => {
+  const cargo = fs.readFileSync(path.join(root, 'Cargo.toml'), 'utf8')
+  const runtimeDeps = cargo.split('[dependencies]')[1]?.split(/^\[/m)[0] ?? ''
+  assert.equal(/\bab_glyph\b/.test(runtimeDeps), false)
 })
 
 export {}

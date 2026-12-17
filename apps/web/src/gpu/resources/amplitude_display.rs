@@ -444,7 +444,7 @@ fn create_glyph_atlas(device: &wgpu::Device, queue: &wgpu::Queue) -> GlyphAtlas 
             view_formats: &[],
         },
         wgpu::util::TextureDataOrder::default(),
-        &atlas_data,
+        atlas_data,
     );
     let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
     GlyphAtlas { view }

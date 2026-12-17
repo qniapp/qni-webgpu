@@ -219,7 +219,7 @@ impl PostselectionResources {
                 view_formats: &[],
             },
             wgpu::util::TextureDataOrder::default(),
-            &rasterize_survival_glyph_atlas(),
+            rasterize_survival_glyph_atlas(),
         );
         let view = texture.create_view(&Default::default());
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {

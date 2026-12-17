@@ -32,7 +32,7 @@ pub(in crate::gpu::resources) fn create_popup_glyph_atlas(
             view_formats: &[],
         },
         wgpu::util::TextureDataOrder::default(),
-        &atlas_data,
+        atlas_data,
     );
     let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
     let sampler = device.create_sampler(&wgpu::SamplerDescriptor {

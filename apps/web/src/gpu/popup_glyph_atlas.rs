@@ -1,54 +1,24 @@
-use ab_glyph::{Font as _, ScaleFont as _};
-
 pub(crate) const POPUP_GLYPH_CELL_W: u32 = 9;
 pub(crate) const POPUP_GLYPH_CELL_H: u32 = 16;
 pub(super) const POPUP_GLYPH_COUNT: u32 = 20;
 pub(super) const POPUP_GLYPH_ATLAS_WIDTH: u32 = POPUP_GLYPH_CELL_W * POPUP_GLYPH_COUNT;
 pub(super) const POPUP_GLYPH_ATLAS_HEIGHT: u32 = POPUP_GLYPH_CELL_H;
 
+#[cfg(test)]
 pub(super) const POPUP_GLYPHS: [char; 20] = [
     '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '+', '−', 'i', '%', '°', 'd', 'B', '∞',
     '—',
 ];
 
-const POPUP_GLYPH_PX_SCALE: f32 = 14.4;
+const POPUP_GLYPH_ATLAS_BYTES: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/popup_glyph_atlas.bin"));
 
-pub(super) fn rasterize_popup_glyph_atlas() -> Vec<u8> {
-    let font = ab_glyph::FontRef::try_from_slice(include_bytes!(
-        "../../assets/subsets/GeistMono-Regular.ttf"
-    ))
-    .expect("Geist Mono Regular bytes should parse as a TTF");
-    let scale = ab_glyph::PxScale::from(POPUP_GLYPH_PX_SCALE);
-    let scaled = font.as_scaled(scale);
+const _: () = assert!(
+    POPUP_GLYPH_ATLAS_BYTES.len() == (POPUP_GLYPH_ATLAS_WIDTH * POPUP_GLYPH_ATLAS_HEIGHT) as usize
+);
 
-    let mut atlas = vec![0u8; (POPUP_GLYPH_ATLAS_WIDTH * POPUP_GLYPH_ATLAS_HEIGHT) as usize];
-    for (cell_index, ch) in POPUP_GLYPHS.iter().enumerate() {
-        let glyph_id = font.glyph_id(*ch);
-        let glyph = glyph_id.with_scale_and_position(
-            scale,
-            ab_glyph::Point {
-                x: 0.0,
-                y: scaled.ascent(),
-            },
-        );
-        let Some(outlined) = font.outline_glyph(glyph) else {
-            continue;
-        };
-        let bounds = outlined.px_bounds();
-        let glyph_w = bounds.width().ceil() as u32;
-        let cell_origin_x =
-            cell_index as u32 * POPUP_GLYPH_CELL_W + POPUP_GLYPH_CELL_W.saturating_sub(glyph_w) / 2;
-        let cell_origin_y = bounds.min.y.max(0.0) as u32;
-        outlined.draw(|gx, gy, alpha| {
-            let px = cell_origin_x + gx;
-            let py = cell_origin_y + gy;
-            if px < POPUP_GLYPH_ATLAS_WIDTH && py < POPUP_GLYPH_ATLAS_HEIGHT {
-                atlas[(py * POPUP_GLYPH_ATLAS_WIDTH + px) as usize] =
-                    (alpha.clamp(0.0, 1.0) * 255.0) as u8;
-            }
-        });
-    }
-    atlas
+pub(super) fn rasterize_popup_glyph_atlas() -> &'static [u8] {
+    POPUP_GLYPH_ATLAS_BYTES
 }
 
 #[cfg(test)]

@@ -1,5 +1,7 @@
 #[path = "build_support/arithmetic_codegen.rs"]
 mod arithmetic_codegen;
+#[path = "build_support/glyph_atlases.rs"]
+mod glyph_atlases;
 
 use std::fs;
 use std::io::BufReader;
@@ -32,6 +34,7 @@ fn main() {
     let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("manifest dir"));
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("out dir"));
     arithmetic_codegen::generate(&manifest_dir, &out_dir);
+    glyph_atlases::generate(&manifest_dir, &out_dir);
     let out_path = out_dir.join("gate_icon_mask.rs");
     let mut generated = String::new();
     generated.push_str(&format!(
