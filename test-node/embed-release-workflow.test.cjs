@@ -7,7 +7,7 @@ const { spawnSync } = require('node:child_process')
 
 const workflowPath = path.join(__dirname, '..', '.github/workflows/embed-release.yml')
 const workflow = () => fs.readFileSync(workflowPath, 'utf8')
-const assets = ['qni-web.js', 'qni-web_bg.wasm', 'qni-embed.mjs', 'qni-embed-error.mjs', 'h.svg', 'design-system.css', 'h-gate.js', 'LICENSE', 'manifest.json', 'manifest.json.sha256']
+const assets = ['qni-web.js', 'qni-web_bg.wasm', 'qni-embed.mjs', 'qni-embed-error.mjs', 'QniJapaneseFallback-Regular.otf', 'h.svg', 'design-system.css', 'h-gate.js', 'LICENSE', 'manifest.json', 'manifest.json.sha256']
 const contracts = [
   ['only master push and manual triggers', /on:\n  push:\n    branches: \[master\]\n  workflow_dispatch:\n\npermissions:/],
   ['write permissions', /permissions:\n  contents: write\n  id-token: write\n  attestations: write/],
@@ -91,7 +91,7 @@ for (const [name, change] of [
   })
 }
 
-const payloadTypes = ['text/javascript; charset=utf-8', 'application/wasm', 'text/javascript; charset=utf-8', 'text/javascript; charset=utf-8', 'image/svg+xml', 'text/css; charset=utf-8', 'text/javascript; charset=utf-8', 'text/plain; charset=utf-8']
+const payloadTypes = ['text/javascript; charset=utf-8', 'application/wasm', 'text/javascript; charset=utf-8', 'text/javascript; charset=utf-8', 'font/otf', 'image/svg+xml', 'text/css; charset=utf-8', 'text/javascript; charset=utf-8', 'text/plain; charset=utf-8']
 const uploadTypes = [...payloadTypes, 'application/json', 'text/plain; charset=utf-8']
 const stagedManifest = () => ({ files: assets.slice(0, -2).map((name, index) => ({ name, content_type: payloadTypes[index] })) })
 

@@ -137,7 +137,7 @@ test('symbol fallback subset covers angle brackets and Greek/UI glyphs missing f
 
 test('Geist Mono subset is checked in and used for the popup glyph atlas', () => {
   assert.deepEqual({
-    isSmallSubset: geistMonoBytes.length < 32_000,
+    isSmallSubset: geistMonoBytes.length < 40_000,
     ttfHeader: [...geistMonoBytes.subarray(0, 4)],
     atlasIncludesSubset: /assets\/subsets\/GeistMono-Regular\.ttf/.test(popupAtlasSource),
     atlasAvoidsHackFallback: !/HACK_REGULAR/.test(popupAtlasSource),

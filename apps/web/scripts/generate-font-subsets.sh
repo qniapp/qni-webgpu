@@ -16,7 +16,6 @@ for font in Geist-Regular.ttf Geist-Medium.ttf GeistMono-Regular.ttf; do
   pyftsubset "$assets_dir/$font" \
     --unicodes="$GEIST_UNICODES" \
     --output-file="$out_dir/$font" \
-    --no-hinting \
     --layout-features="kern" \
     --drop-tables+=DSIG
 done
@@ -34,7 +33,6 @@ SYMBOL_UNICODES="U+0391-03A9,U+03B1-03C9,U+2295,U+2297,U+25B2-25C6,U+25E6,U+27E8
 pyftsubset "$hack_ttf" \
   --unicodes="$SYMBOL_UNICODES" \
   --output-file="$out_dir/QniSymbolFallback-Regular.ttf" \
-  --no-hinting \
   --layout-features="" \
   --drop-tables+=DSIG
 

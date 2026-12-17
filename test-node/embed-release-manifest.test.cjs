@@ -8,7 +8,7 @@ const { createHash } = require('node:crypto')
 const root = path.join(__dirname, '..')
 const sha = 'a'.repeat(40)
 const versions = { rustc: 'rustc test', 'wasm-bindgen': '0.2.129', 'wasm-opt': 'version_123', trunk: 'trunk test', node: 'v22.0.0', pnpm: '9.15.9' }
-const names = ['qni-web.js', 'qni-web_bg.wasm', 'qni-embed.mjs', 'qni-embed-error.mjs', 'h.svg', 'design-system.css', 'h-gate.js', 'LICENSE']
+const names = ['qni-web.js', 'qni-web_bg.wasm', 'qni-embed.mjs', 'qni-embed-error.mjs', 'QniJapaneseFallback-Regular.otf', 'h.svg', 'design-system.css', 'h-gate.js', 'LICENSE']
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 
 class Fixture {
@@ -116,7 +116,7 @@ test('manifest records hashes and sizes of every asset', async t => {
 
 test('manifest records MIME types', async t => {
   const fixture = await Fixture.create(t)
-  assert.deepEqual((await fixture.stage()).files.map(file => file.content_type), ['text/javascript', 'application/wasm', 'text/javascript', 'text/javascript', 'image/svg+xml', 'text/css', 'text/javascript', 'text/plain'])
+  assert.deepEqual((await fixture.stage()).files.map(file => file.content_type), ['text/javascript', 'application/wasm', 'text/javascript', 'text/javascript', 'font/otf', 'image/svg+xml', 'text/css', 'text/javascript', 'text/plain'])
 })
 
 test('manifest checksum uses sha256sum format', async t => {
