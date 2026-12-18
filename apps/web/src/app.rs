@@ -404,6 +404,11 @@ impl QniApp {
             .iter()
             .any(|block| text_needs_japanese_fallback(block.label()))
             || self
+                .placed_gates
+                .iter()
+                .filter_map(|gate| gate.flag.as_ref())
+                .any(|flag| text_needs_japanese_fallback(&flag.label_text()))
+            || self
                 .circuit_block_editor
                 .as_ref()
                 .is_some_and(|editor| text_needs_japanese_fallback(&editor.draft))

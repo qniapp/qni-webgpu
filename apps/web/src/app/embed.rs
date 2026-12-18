@@ -619,6 +619,20 @@ mod tests {
     }
 
     #[test]
+    fn japanese_measurement_flag_requires_japanese_font() {
+        let (mut app, ctx) = fixture(false);
+        app.load_circuit_json_into_editor(r#"{"cols":[["Measure>結果"]]}"#, &ctx);
+        assert!(app.needs_japanese_font());
+    }
+
+    #[test]
+    fn japanese_condition_flag_requires_japanese_font() {
+        let (mut app, ctx) = fixture(false);
+        app.load_circuit_json_into_editor(r#"{"cols":[["Measure>result"],["X<結果"]]}"#, &ctx);
+        assert!(app.needs_japanese_font());
+    }
+
+    #[test]
     fn restart_hit_does_not_overlap_dimensions() {
         let (mut app, ctx) = fixture(true);
         app.on_restart = Some(Box::new(|| {}));
