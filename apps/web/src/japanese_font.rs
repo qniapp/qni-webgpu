@@ -57,6 +57,13 @@ pub(crate) fn text_needs_japanese_fallback(text: &str) -> bool {
     text.chars().any(|ch| !is_in_embedded_subsets(ch))
 }
 
+#[cfg(any(target_arch = "wasm32", test))]
+fn validate_font_bytes(bytes: &[u8]) -> Result<(), String> {
+    skrifa::FontRef::from_index(bytes, 0)
+        .map(|_| ())
+        .map_err(|error| format!("invalid TTF/OTF font: {error}"))
+}
+
 fn tweak_cjk_font(font: egui::FontData) -> Arc<egui::FontData> {
     Arc::new(font.tweak(egui::FontTweak {
         y_offset_factor: JAPANESE_FALLBACK_BASELINE_SHIFT,
@@ -179,7 +186,7 @@ mod wasm {
     use wasm_bindgen::JsCast;
     use wasm_bindgen_futures::JsFuture;
 
-    use super::{build_fonts, tweak_cjk_font, JAPANESE_FALLBACK_ASSET_NAME};
+    use super::{build_fonts, tweak_cjk_font, validate_font_bytes, JAPANESE_FALLBACK_ASSET_NAME};
     use crate::locale::Locale;
 
     enum SharedJapaneseFont {
@@ -288,7 +295,9 @@ mod wasm {
         let buf = JsFuture::from(buf_promise)
             .await
             .map_err(|err| format!("{err:?}"))?;
-        Ok(js_sys::Uint8Array::new(&buf).to_vec())
+        let bytes = js_sys::Uint8Array::new(&buf).to_vec();
+        validate_font_bytes(&bytes)?;
+        Ok(bytes)
     }
 }
 
@@ -298,6 +307,17 @@ pub(crate) use wasm::{ensure_loaded, initial_fonts, set_asset_url};
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn html_response_is_not_a_font() {
+        assert!(validate_font_bytes(b"<!doctype html><title>QNI</title>").is_err());
+    }
+
+    #[test]
+    fn bundled_japanese_fallback_is_a_font() {
+        let bytes = include_bytes!("../assets/QniJapaneseFallback-Regular.otf");
+        assert!(validate_font_bytes(bytes).is_ok());
+    }
 
     #[test]
     fn ascii_and_math_symbols_do_not_require_japanese_fallback() {

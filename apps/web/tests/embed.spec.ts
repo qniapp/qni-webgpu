@@ -14,7 +14,7 @@ type EmbedHost = {
 async function hostEmbed(page: Page, circuit = '{"cols":[["H"]]}', {
   settings = { showStatePanel: true }, width = 960, height = 640, articleHeight = 0, fragment = '#host-fragment', resizeBackingStore = false,
 }: EmbedHost = {}) {
-  await page.route(`${assetOrigin}*`, async route => {
+  await page.context().route(`${assetOrigin}*`, async route => {
     const file = new URL(route.request().url()).pathname.split('/').pop()!
     await route.fulfill({
       body: await readFile(path.resolve(__dirname, '../embed-dist', file)),
@@ -823,6 +823,25 @@ test('embed angle editor accepts typed text through the text agent', async ({ pa
 
 const COMMENT_BLOCK = '{"cols":[["|0>","|0>"],["{量子もつれ"],["H"],["}"],["•","X"]]}'
 const COMMENT_LABEL = { x: 226, y: 202 }
+
+test('embed runner responds after the Japanese font request returns HTML', async ({ page }) => {
+  await page.route('**/QniJapaneseFallback-Regular.otf', route => route.fulfill({
+    status: 200,
+    contentType: 'text/html',
+    body: '<!doctype html><title>QNI</title>',
+    headers: { 'Access-Control-Allow-Origin': '*' },
+  }))
+  const handled = page.waitForEvent('console', message =>
+    /Failed to load Japanese fallback font|Error parsing .*font file/.test(message.text()))
+  await hostEmbed(page, COMMENT_BLOCK)
+  await handled
+  const selected = await page.evaluate(() => {
+    const runner = (window as any).runner
+    runner.selectStep(2)
+    return runner.selectedStep()
+  })
+  expect(selected).toBe(2)
+})
 
 const textAgentFocused = (page: Page) => page.evaluate(() => {
   const root = document.querySelector('qni-webgpu-test')!.shadowRoot!
