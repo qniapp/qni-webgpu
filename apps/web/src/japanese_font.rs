@@ -1,8 +1,8 @@
 //! Font registration and on-demand Japanese fallback loading.
 //!
 //! On wasm32, `QniJapaneseFallback-Regular.otf` (~3.6 MB) is kept outside the
-//! `.wasm` binary and fetched asynchronously only when a circuit block label,
-//! circuit name, or text input actually contains CJK/Japanese characters.
+//! `.wasm` binary and fetched asynchronously when the app needs glyphs
+//! supplied by the Japanese fallback.
 //! Native builds keep the font bundled synchronously for deterministic tests.
 
 use std::sync::Arc;
@@ -27,7 +27,9 @@ fn is_in_embedded_subsets(ch: char) -> bool {
         '\u{0000}'..='\u{00FF}'
             | '\u{0391}'..='\u{03A9}'
             | '\u{03B1}'..='\u{03C9}'
-            | '\u{2013}'..='\u{2026}'
+            | '\u{2013}'..='\u{2014}'
+            | '\u{2017}'..='\u{2024}'
+            | '\u{2026}'
             | '\u{2039}'..='\u{203A}'
             | '\u{2190}'..='\u{2194}'
             | '\u{2212}'
@@ -258,6 +260,21 @@ mod tests {
         assert!(!text_needs_japanese_fallback(
             "Bell pair |0⟩⟨0| QFT† π/2 −1 × ÷ ° ∞ …"
         ));
+    }
+
+    #[test]
+    fn horizontal_bar_requires_japanese_fallback() {
+        assert!(text_needs_japanese_fallback("―"));
+    }
+
+    #[test]
+    fn double_vertical_line_requires_japanese_fallback() {
+        assert!(text_needs_japanese_fallback("‖"));
+    }
+
+    #[test]
+    fn two_dot_leader_requires_japanese_fallback() {
+        assert!(text_needs_japanese_fallback("‥"));
     }
 
     #[test]

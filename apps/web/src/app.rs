@@ -327,7 +327,12 @@ impl QniApp {
         // Built-in Japanese UI copy: the empty circuit-block editor placeholder
         // ("コメントを入力") and the embed restart button tooltip ("量子回路を実行").
         self.circuit_block_editor.is_some()
-            || self.on_restart.is_some()
+            || (self.on_restart.is_some() && self.state_panel_visible())
+            || self
+                .placed_gates
+                .iter()
+                .filter_map(|gate| gate.flag.as_ref())
+                .any(|flag| text_needs_japanese_fallback(flag.name().as_str()))
             || self
                 .circuit_blocks
                 .iter()
