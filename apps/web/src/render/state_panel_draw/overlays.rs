@@ -102,6 +102,7 @@ fn paint_cell_popup(
             grid_origin,
             screen_rect,
             cell,
+            app.locale,
         );
     }
 }

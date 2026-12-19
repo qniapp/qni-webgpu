@@ -8,17 +8,7 @@ mod text;
 use crate::app::QniApp;
 use crate::colors::Colors;
 use crate::constants::{PALETTE_ROW_Y, PALETTE_SIZE};
-use crate::gates::GateInfo;
 use crate::layout::{palette_start_x, PaletteItem};
-
-const CIRCUIT_BLOCK_INFO: GateInfo = GateInfo {
-    name: "Comment Block",
-    paragraphs: &[
-        "Wraps circuit steps and labels them with a comment.",
-        "Does not change the state.",
-    ],
-    transitions: &[],
-};
 
 impl QniApp {
     /// Hover tooltip painted over the palette: a card with the
@@ -58,8 +48,8 @@ impl QniApp {
         );
 
         let (info, gate) = match item {
-            PaletteItem::Gate(entry) => (entry.kind.info(), Some(entry.kind)),
-            PaletteItem::CircuitBlock => (CIRCUIT_BLOCK_INFO, None),
+            PaletteItem::Gate(entry) => (entry.kind.localized_info(self.locale), Some(entry.kind)),
+            PaletteItem::CircuitBlock => (self.locale.comment_block_info(), None),
         };
         let text = text::layout_tooltip_text(painter, &info, colors);
         let diagram_metrics = diagram::DiagramMetrics::for_transition_count(info.transitions.len());

@@ -36,7 +36,68 @@ pyftsubset "$hack_ttf" \
   --layout-features="" \
   --drop-tables+=DSIG
 
+# Minimal CJK UI subsets (Japanese + Simplified Chinese) extracted from
+# Noto Sans CJK Regular (SIL OFL 1.1) covering every non-ASCII UI string
+# literal in the Rust sources so hover popups render with zero latency or tofu.
+noto_cjk_ttc="${NOTO_CJK_TTC:-/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc}"
+if [[ ! -f "$noto_cjk_ttc" ]]; then
+  echo "error: NotoSansCJK-Regular.ttc not found; set NOTO_CJK_TTC=/path/to/NotoSansCJK-Regular.ttc" >&2
+  exit 1
+fi
+
+# Extract Japanese-only and Chinese-only UI characters separately so neither
+# subset carries glyphs unused by its own locale.
+read -r UI_JA_TEXT UI_ZH_TEXT < <(python3 - "$web_dir" << 'PY'
+import os, re, sys
+web_dir = sys.argv[1]
+
+def extract_cjk(text):
+    chars = set()
+    for line in text.splitlines():
+        code = line.split("//")[0]
+        for ch in code:
+            if ord(ch) >= 0x3000:
+                chars.add(ch)
+    return chars
+
+ja = set()
+zh = set()
+
+# Built-in Japanese-only UI copy (placeholder, restart tooltip)
+for rel in ("src/render/circuit_blocks.rs", "src/render/restart_button.rs"):
+    ja |= extract_cjk(open(os.path.join(web_dir, rel), encoding="utf-8").read())
+
+# Locale::Ja vs Locale::Zh arms in info.rs and locale.rs
+for rel in ("src/gates/info.rs", "src/locale.rs"):
+    text = open(os.path.join(web_dir, rel), encoding="utf-8").read()
+    # Split out #[cfg(test)] so test fixtures do not pollute production subsets.
+    prod = text.split("#[cfg(test)]")[0]
+    for m in re.finditer(r'(Locale::Ja|Self::Ja)\s*=>([\s\S]*?)(?=(?:Locale::Zh|Self::Zh)\s*=>|\Z)', prod):
+        ja |= extract_cjk(m.group(2))
+    for m in re.finditer(r'(Locale::Zh|Self::Zh)\s*=>([\s\S]*?)(?=\n\s*\}\n|\n\s*pub\(crate\)|\Z)', prod):
+        zh |= extract_cjk(m.group(2))
+
+print("".join(sorted(ja)), "".join(sorted(zh)))
+PY
+)
+
+# Extract Japanese UI subset directly from the checked-in
+# QniJapaneseFallback-Regular.otf so metrics match the full fallback identically,
+# and Simplified Chinese UI subset from Noto Sans CJK SC (index 2).
+pyftsubset "$assets_dir/QniJapaneseFallback-Regular.otf" \
+  --text="$UI_JA_TEXT" \
+  --output-file="$out_dir/QniUiJa-Regular.otf" \
+  --layout-features="" \
+  --drop-tables+=DSIG
+
+pyftsubset "$noto_cjk_ttc" \
+  --font-number=2 \
+  --text="$UI_ZH_TEXT" \
+  --output-file="$out_dir/QniUiZh-Regular.otf" \
+  --layout-features="" \
+  --drop-tables+=DSIG
+
 ls -lh "$out_dir"
-for f in "$out_dir"/*.ttf; do
+for f in "$out_dir"/*.ttf "$out_dir"/*.otf; do
   printf '%s: raw=%d gzip=%d\n' "$(basename "$f")" "$(wc -c < "$f")" "$(gzip -c "$f" | wc -c)"
 done

@@ -1,19 +1,23 @@
-//! Font registration and on-demand Japanese fallback loading.
+//! Font registration and on-demand full Japanese fallback loading.
 //!
-//! On wasm32, `QniJapaneseFallback-Regular.otf` (~3.6 MB) is kept outside the
-//! `.wasm` binary and fetched asynchronously only when a circuit block label,
-//! circuit name, or text input actually contains CJK/Japanese characters.
-//! Native builds keep the font bundled synchronously for deterministic tests.
+//! Compact UI CJK subsets (`QniUiJa-Regular.otf`, `QniUiZh-Regular.otf`) are
+//! embedded directly so localized hover popups and built-in UI copy render with
+//! zero network latency or tofu flicker. On wasm32, the full CP932/JIS fallback
+//! (`QniJapaneseFallback-Regular.otf`, ~3.6 MB) stays outside `.wasm` and is
+//! fetched asynchronously only when user-authored text (comment blocks, circuit
+//! names, rename/edit buffers) contains characters beyond the embedded subsets.
 
 use std::sync::Arc;
 
 use eframe::egui;
 
-/// Lifts Japanese fallback glyphs onto the Geist baseline, in ems. Geist
-/// (all faces) has hhea ascent / descent 1005 / -295 and the Noto CJK
-/// subset 1160 / -288 (units per em 1000). epaint centres the fallback in
-/// the Geist row, putting its baseline at 1.160 - (1.448 - 1.300) / 2 =
-/// 1.086 em below the row top instead of Geist's 1.005 em.
+use crate::locale::Locale;
+
+/// Lifts Noto CJK glyphs onto the Geist baseline, in ems. Geist (all faces)
+/// has hhea ascent / descent 1005 / -295 and Noto CJK 1160 / -288 (units per
+/// em 1000). epaint centres the fallback in the Geist row, putting its
+/// baseline at 1.160 - (1.448 - 1.300) / 2 = 1.086 em below the row top
+/// instead of Geist's 1.005 em.
 const JAPANESE_FALLBACK_BASELINE_SHIFT: f32 = -0.081;
 
 #[cfg(target_arch = "wasm32")]
@@ -53,14 +57,17 @@ pub(crate) fn text_needs_japanese_fallback(text: &str) -> bool {
     text.chars().any(|ch| !is_in_embedded_subsets(ch))
 }
 
-fn tweak_japanese_font(font: egui::FontData) -> Arc<egui::FontData> {
+fn tweak_cjk_font(font: egui::FontData) -> Arc<egui::FontData> {
     Arc::new(font.tweak(egui::FontTweak {
         y_offset_factor: JAPANESE_FALLBACK_BASELINE_SHIFT,
         ..Default::default()
     }))
 }
 
-fn build_fonts(japanese_fallback: Option<Arc<egui::FontData>>) -> egui::FontDefinitions {
+fn build_fonts(
+    locale: Locale,
+    japanese_fallback: Option<Arc<egui::FontData>>,
+) -> egui::FontDefinitions {
     let mut fonts = egui::FontDefinitions::empty();
     fonts.font_data.insert(
         "symbol_fallback".to_owned(),
@@ -86,18 +93,56 @@ fn build_fonts(japanese_fallback: Option<Arc<egui::FontData>>) -> egui::FontDefi
             "../assets/subsets/GeistMono-Regular.ttf"
         ))),
     );
+    fonts.font_data.insert(
+        "qni_ui_ja".to_owned(),
+        tweak_cjk_font(egui::FontData::from_static(include_bytes!(
+            "../assets/subsets/QniUiJa-Regular.otf"
+        ))),
+    );
+    fonts.font_data.insert(
+        "qni_ui_zh".to_owned(),
+        tweak_cjk_font(egui::FontData::from_static(include_bytes!(
+            "../assets/subsets/QniUiZh-Regular.otf"
+        ))),
+    );
 
     let mut proportional = vec!["geist_regular".to_owned()];
     let mut monospace = vec!["geist_mono".to_owned()];
+    let push_both = |prop: &mut Vec<String>, mono: &mut Vec<String>, name: &str| {
+        prop.push(name.to_owned());
+        mono.push(name.to_owned());
+    };
     if let Some(jp) = japanese_fallback {
         fonts
             .font_data
             .insert("qni_japanese_fallback".to_owned(), jp);
-        proportional.push("qni_japanese_fallback".to_owned());
-        monospace.push("qni_japanese_fallback".to_owned());
+        match locale {
+            Locale::Zh => {
+                push_both(&mut proportional, &mut monospace, "qni_ui_zh");
+                push_both(&mut proportional, &mut monospace, "qni_ui_ja");
+                push_both(&mut proportional, &mut monospace, "qni_japanese_fallback");
+            }
+            Locale::En | Locale::Ja => {
+                // Keep the full JP fallback ahead of the SC subset so Japanese
+                // user text never falls back to Simplified Chinese glyph forms.
+                push_both(&mut proportional, &mut monospace, "qni_ui_ja");
+                push_both(&mut proportional, &mut monospace, "qni_japanese_fallback");
+                push_both(&mut proportional, &mut monospace, "qni_ui_zh");
+            }
+        }
+    } else {
+        match locale {
+            Locale::Zh => {
+                push_both(&mut proportional, &mut monospace, "qni_ui_zh");
+                push_both(&mut proportional, &mut monospace, "qni_ui_ja");
+            }
+            Locale::En | Locale::Ja => {
+                push_both(&mut proportional, &mut monospace, "qni_ui_ja");
+                push_both(&mut proportional, &mut monospace, "qni_ui_zh");
+            }
+        }
     }
-    proportional.push("symbol_fallback".to_owned());
-    monospace.push("symbol_fallback".to_owned());
+    push_both(&mut proportional, &mut monospace, "symbol_fallback");
 
     fonts
         .families
@@ -113,15 +158,15 @@ fn build_fonts(japanese_fallback: Option<Arc<egui::FontData>>) -> egui::FontDefi
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn initial_fonts() -> egui::FontDefinitions {
-    let jp = tweak_japanese_font(egui::FontData::from_static(include_bytes!(
+pub(crate) fn initial_fonts(locale: Locale) -> egui::FontDefinitions {
+    let jp = tweak_cjk_font(egui::FontData::from_static(include_bytes!(
         "../assets/QniJapaneseFallback-Regular.otf"
     )));
-    build_fonts(Some(jp))
+    build_fonts(locale, Some(jp))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn ensure_loaded(_ctx: &egui::Context) -> bool {
+pub(crate) fn ensure_loaded(_ctx: &egui::Context, _locale: Locale) -> bool {
     true
 }
 
@@ -134,11 +179,12 @@ mod wasm {
     use wasm_bindgen::JsCast;
     use wasm_bindgen_futures::JsFuture;
 
-    use super::{build_fonts, tweak_japanese_font, JAPANESE_FALLBACK_ASSET_NAME};
+    use super::{build_fonts, tweak_cjk_font, JAPANESE_FALLBACK_ASSET_NAME};
+    use crate::locale::Locale;
 
     enum SharedJapaneseFont {
         Idle,
-        Loading(Vec<egui::Context>),
+        Loading(Vec<(egui::Context, Locale)>),
         Loaded(Arc<egui::FontData>),
         Failed,
     }
@@ -164,32 +210,32 @@ mod wasm {
         })
     }
 
-    pub(crate) fn initial_fonts() -> egui::FontDefinitions {
+    pub(crate) fn initial_fonts(locale: Locale) -> egui::FontDefinitions {
         let cached = FONT_STATE.with(|slot| match &*slot.borrow() {
             SharedJapaneseFont::Loaded(font) => Some(Arc::clone(font)),
             _ => None,
         });
-        build_fonts(cached)
+        build_fonts(locale, cached)
     }
 
-    pub(crate) fn ensure_loaded(ctx: &egui::Context) -> bool {
+    pub(crate) fn ensure_loaded(ctx: &egui::Context, locale: Locale) -> bool {
         let should_spawn = FONT_STATE.with(|slot| {
             let mut state = slot.borrow_mut();
             match &mut *state {
                 SharedJapaneseFont::Loaded(font) => {
-                    ctx.set_fonts(build_fonts(Some(Arc::clone(font))));
+                    ctx.set_fonts(build_fonts(locale, Some(Arc::clone(font))));
                     ctx.request_repaint();
                     Some(true)
                 }
                 SharedJapaneseFont::Failed => Some(true),
                 SharedJapaneseFont::Loading(waiters) => {
-                    if !waiters.iter().any(|existing| existing == ctx) {
-                        waiters.push(ctx.clone());
+                    if !waiters.iter().any(|(existing, _)| existing == ctx) {
+                        waiters.push((ctx.clone(), locale));
                     }
                     Some(false)
                 }
                 SharedJapaneseFont::Idle => {
-                    *state = SharedJapaneseFont::Loading(vec![ctx.clone()]);
+                    *state = SharedJapaneseFont::Loading(vec![(ctx.clone(), locale)]);
                     None
                 }
             }
@@ -201,7 +247,7 @@ mod wasm {
         wasm_bindgen_futures::spawn_local(async move {
             match fetch_font_bytes(&url).await {
                 Ok(bytes) => {
-                    let font = tweak_japanese_font(egui::FontData::from_owned(bytes));
+                    let font = tweak_cjk_font(egui::FontData::from_owned(bytes));
                     let waiters = FONT_STATE.with(|slot| {
                         let prev = slot.replace(SharedJapaneseFont::Loaded(Arc::clone(&font)));
                         match prev {
@@ -209,8 +255,8 @@ mod wasm {
                             _ => Vec::new(),
                         }
                     });
-                    for waiter in waiters {
-                        waiter.set_fonts(build_fonts(Some(Arc::clone(&font))));
+                    for (waiter, waiter_locale) in waiters {
+                        waiter.set_fonts(build_fonts(waiter_locale, Some(Arc::clone(&font))));
                         waiter.request_repaint();
                     }
                 }
@@ -282,33 +328,49 @@ mod tests {
 
     #[test]
     fn base_fonts_omit_japanese_fallback_when_absent() {
-        let fonts = build_fonts(None);
+        let fonts = build_fonts(Locale::Ja, None);
         assert!(!fonts.font_data.contains_key("qni_japanese_fallback"));
     }
 
     #[test]
-    fn fonts_with_japanese_place_fallback_between_geist_and_symbols() {
-        let jp = tweak_japanese_font(egui::FontData::from_static(&[]));
-        let fonts = build_fonts(Some(jp));
+    fn japanese_locale_prefers_japanese_ui_subset_before_chinese() {
+        let fonts = build_fonts(Locale::Ja, None);
         assert_eq!(
             fonts.families.get(&egui::FontFamily::Proportional),
             Some(&vec![
                 "geist_regular".to_owned(),
-                "qni_japanese_fallback".to_owned(),
+                "qni_ui_ja".to_owned(),
+                "qni_ui_zh".to_owned(),
                 "symbol_fallback".to_owned(),
             ])
         );
     }
 
     #[test]
-    fn monospace_fonts_with_japanese_place_fallback_between_geist_mono_and_symbols() {
-        let jp = tweak_japanese_font(egui::FontData::from_static(&[]));
-        let fonts = build_fonts(Some(jp));
+    fn chinese_locale_prefers_chinese_ui_subset_before_japanese() {
+        let fonts = build_fonts(Locale::Zh, None);
+        assert_eq!(
+            fonts.families.get(&egui::FontFamily::Proportional),
+            Some(&vec![
+                "geist_regular".to_owned(),
+                "qni_ui_zh".to_owned(),
+                "qni_ui_ja".to_owned(),
+                "symbol_fallback".to_owned(),
+            ])
+        );
+    }
+
+    #[test]
+    fn monospace_fonts_with_japanese_place_full_fallback_ahead_of_chinese_subset() {
+        let jp = tweak_cjk_font(egui::FontData::from_static(&[]));
+        let fonts = build_fonts(Locale::Ja, Some(jp));
         assert_eq!(
             fonts.families.get(&egui::FontFamily::Monospace),
             Some(&vec![
                 "geist_mono".to_owned(),
+                "qni_ui_ja".to_owned(),
                 "qni_japanese_fallback".to_owned(),
+                "qni_ui_zh".to_owned(),
                 "symbol_fallback".to_owned(),
             ])
         );

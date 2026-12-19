@@ -69,17 +69,20 @@ fn probability_hover_popup_ket(outcome: u32, span: usize) -> String {
     format!("|{outcome:0width$b}⟩")
 }
 
+#[cfg(test)]
 fn probability_hover_popup_subtitle(outcome: u32) -> String {
-    format!("Probability if measured · k = {outcome}")
+    crate::locale::Locale::En.probability_subtitle(outcome)
 }
 
+#[cfg(test)]
 fn amplitude_hover_popup_header(outcome: u32, span: usize) -> String {
     let width = span.clamp(1, 16);
-    format!("|{outcome:0width$b}⟩ decimal {outcome}")
+    crate::locale::Locale::En.ket_decimal_header(&format!("{outcome:0width$b}"), outcome)
 }
 
+#[cfg(test)]
 fn bloch_hover_popup_title() -> &'static str {
-    "Bloch sphere representation of local state"
+    crate::locale::Locale::En.bloch_popup_title()
 }
 
 pub(super) fn insert_preview_right_clip(
@@ -970,7 +973,7 @@ impl QniApp {
         let title_font = egui::FontId::proportional(crate::tailwind::TEXT_SM);
         let label_font = egui::FontId::monospace(crate::tailwind::TEXT_XS);
         let title_galley = painter.layout_no_wrap(
-            bloch_hover_popup_title().to_owned(),
+            self.locale.bloch_popup_title().to_owned(),
             title_font,
             colors.text_strong,
         );
@@ -1089,7 +1092,9 @@ impl QniApp {
             return;
         };
 
-        let header = amplitude_hover_popup_header(outcome, span);
+        let width = span.clamp(1, 16);
+        let ket_binary = format!("{outcome:0width$b}");
+        let header = self.locale.ket_decimal_header(&ket_binary, outcome);
         let header_font = egui::FontId::monospace(crate::tailwind::TEXT_SM);
         let body_font = egui::FontId::monospace(crate::tailwind::TEXT_XS);
         let height = amplitude_popover::height();
@@ -1114,7 +1119,7 @@ impl QniApp {
 
         let icon_accent = colors.popup_icon;
         let icon_chrome = colors.popup_icon_chrome;
-        let labels = ["Amplitude:", "Probability:", "Phase:"];
+        let labels = self.locale.metric_labels();
         for (row, label) in labels.iter().enumerate() {
             let icon_rect = amplitude_popover::icon_rect(rect, row);
             match row {
@@ -1182,7 +1187,7 @@ impl QniApp {
         let row_h = gate_rect.height() / row_count as f32;
         let row_top = gate_rect.top() + row_h * outcome as f32;
         let ket = probability_hover_popup_ket(outcome, span);
-        let subtitle = probability_hover_popup_subtitle(outcome);
+        let subtitle = self.locale.probability_subtitle(outcome);
         let Some(slot) = self.probability_display_slot(gate.id) else {
             return;
         };

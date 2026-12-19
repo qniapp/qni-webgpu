@@ -12,6 +12,10 @@ const symbolFallbackPath = path.join(root, 'assets/subsets/QniSymbolFallback-Reg
 const symbolFallbackBytes = fs.readFileSync(symbolFallbackPath)
 const japaneseFallbackPath = path.join(root, 'assets/QniJapaneseFallback-Regular.otf')
 const japaneseFallbackBytes = fs.readFileSync(japaneseFallbackPath)
+const uiJaPath = path.join(root, 'assets/subsets/QniUiJa-Regular.otf')
+const uiJaBytes = fs.readFileSync(uiJaPath)
+const uiZhPath = path.join(root, 'assets/subsets/QniUiZh-Regular.otf')
+const uiZhBytes = fs.readFileSync(uiZhPath)
 
 type TableMap = Map<string, { offset: number; length: number }>
 
@@ -158,6 +162,38 @@ test('ab_glyph stays in build-dependencies and out of runtime dependencies', () 
   const cargo = fs.readFileSync(path.join(root, 'Cargo.toml'), 'utf8')
   const runtimeDeps = cargo.split('[dependencies]')[1]?.split(/^\[/m)[0] ?? ''
   assert.equal(/\bab_glyph\b/.test(runtimeDeps), false)
+})
+
+const collectAllProdCjkChars = (dir: string, acc = new Set<string>()): Set<string> => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      collectAllProdCjkChars(full, acc)
+    } else if (entry.name.endsWith('.rs') && !entry.name.endsWith('tests.rs')) {
+      const prod = fs.readFileSync(full, 'utf8').split(/#\[cfg\([^)]*\btest\b/)[0] ?? ''
+      for (const line of prod.split(/\r?\n/)) {
+        const code = line.split('//')[0] ?? ''
+        for (const ch of code) {
+          if ((ch.codePointAt(0) ?? 0) >= 0x3000) acc.add(ch)
+        }
+      }
+    }
+  }
+  return acc
+}
+
+test('embedded CJK UI subsets cover every production CJK glyph across src/', () => {
+  const missing = [...collectAllProdCjkChars(path.join(root, 'src'))]
+    .sort()
+    .filter((glyph) => {
+      const cp = glyph.codePointAt(0)!
+      return !fontHasCodePoint(uiJaBytes, cp) && !fontHasCodePoint(uiZhBytes, cp)
+    })
+  assert.deepEqual(missing, [])
+})
+
+test('embedded CJK UI subsets stay compact', () => {
+  assert.equal(uiJaBytes.length < 64_000 && uiZhBytes.length < 64_000, true)
 })
 
 export {}

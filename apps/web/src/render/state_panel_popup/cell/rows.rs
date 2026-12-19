@@ -3,6 +3,7 @@ use eframe::egui;
 use super::super::icons::{draw_amplitude_icon, draw_phase_icon, draw_probability_icon};
 use super::geometry::PopupGeometry;
 use crate::colors::Colors;
+use crate::locale::Locale;
 
 pub(super) fn paint_popup_rows(
     painter: &egui::Painter,
@@ -10,9 +11,10 @@ pub(super) fn paint_popup_rows(
     popup: &PopupGeometry,
     display_index: u32,
     qubits: u32,
+    locale: Locale,
 ) {
-    paint_header(painter, colors, popup, display_index, qubits);
-    paint_metric_rows(painter, colors, popup);
+    paint_header(painter, colors, popup, display_index, qubits, locale);
+    paint_metric_rows(painter, colors, popup, locale);
 }
 
 fn paint_header(
@@ -21,6 +23,7 @@ fn paint_header(
     popup: &PopupGeometry,
     display_index: u32,
     qubits: u32,
+    locale: Locale,
 ) {
     // Label uses the cell's *display position* (= `display_index`). With the
     // q0=LSB (little-endian) convention this is also the state-vector index, so
@@ -30,7 +33,7 @@ fn paint_header(
     // fragment shader reads `state[display_index]` directly (no bit-reverse), so
     // the displayed numbers stay consistent with the cell the user points at.
     let ket_binary = format!("{:0width$b}", display_index, width = qubits as usize);
-    let header = format!("|{}⟩ decimal {}", ket_binary, display_index);
+    let header = locale.ket_decimal_header(&ket_binary, display_index);
     let header_font = egui::FontId::monospace(crate::tailwind::TEXT_SM);
     painter.text(
         popup.header_pos(),
@@ -41,13 +44,18 @@ fn paint_header(
     );
 }
 
-fn paint_metric_rows(painter: &egui::Painter, colors: &Colors, popup: &PopupGeometry) {
+fn paint_metric_rows(
+    painter: &egui::Painter,
+    colors: &Colors,
+    popup: &PopupGeometry,
+    locale: Locale,
+) {
     let body_font = egui::FontId::monospace(crate::tailwind::TEXT_XS);
     let label_color = colors.state_outline;
 
     let icon_accent = colors.popup_icon;
     let icon_chrome = colors.popup_icon_chrome;
-    let labels = ["Amplitude:", "Probability:", "Phase:"];
+    let labels = locale.metric_labels();
     for (i, label) in labels.iter().enumerate() {
         let icon_rect = popup.icon_rect(i);
         match i {

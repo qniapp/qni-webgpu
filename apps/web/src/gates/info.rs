@@ -1,4 +1,5 @@
 use super::GateKind;
+use crate::locale::Locale;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct GateInfo {
@@ -459,5 +460,426 @@ impl GateKind {
                 transitions: &[],
             },
         }
+    }
+
+    pub(crate) fn localized_info(self, locale: Locale) -> GateInfo {
+        let base = self.info();
+        let (name, paragraphs): (&'static str, &'static [&'static str]) = match locale {
+            Locale::En => return base,
+            Locale::Ja => match self {
+                GateKind::H => (
+                    "アダマールゲート",
+                    &["シンプルな重ね合わせ状態を作ります。"],
+                ),
+                GateKind::X => (
+                    "NOT ゲート (パウリ X ゲート)",
+                    &["量子ビットの |0⟩ と |1⟩ を入れ替えます。"],
+                ),
+                GateKind::Y => (
+                    "パウリ Y ゲート",
+                    &["X ゲートと Z ゲートを組み合わせた操作です。"],
+                ),
+                GateKind::Z => (
+                    "パウリ Z ゲート",
+                    &["量子ビットが |1⟩ のとき位相を反転します。"],
+                ),
+                GateKind::SqrtX => (
+                    "√X ゲート (NOT の平方根)",
+                    &["X 軸まわりに π/2 回転します。"],
+                ),
+                GateKind::S => (
+                    "S ゲート",
+                    &[
+                        "π/2 の位相ゲートの省略形です。",
+                        "|1⟩ 状態に e^(iπ/2) の位相を掛けます。",
+                    ],
+                ),
+                GateKind::SDagger => (
+                    "S† ゲート",
+                    &[
+                        "-π/2 の位相ゲートの省略形です。",
+                        "|1⟩ 状態に e^(-iπ/2) の位相を掛けます。",
+                    ],
+                ),
+                GateKind::T => (
+                    "T ゲート",
+                    &[
+                        "π/4 の位相ゲートの省略形です。",
+                        "|1⟩ 状態に e^(iπ/4) の位相を掛けます。",
+                    ],
+                ),
+                GateKind::TDagger => (
+                    "T† ゲート",
+                    &[
+                        "-π/4 の位相ゲートの省略形です。",
+                        "|1⟩ 状態に e^(-iπ/4) の位相を掛けます。",
+                    ],
+                ),
+                GateKind::Phase => (
+                    "位相ゲート",
+                    &[
+                        "|1⟩ 状態に e^(iφ) の位相を掛けます。",
+                        "初期値は φ = π/2 です。",
+                    ],
+                ),
+                GateKind::Rx => (
+                    "Rx ゲート",
+                    &[
+                        "X 軸まわりに角度 θ だけ回転します。",
+                        "初期値は θ = π/2 です。",
+                    ],
+                ),
+                GateKind::Ry => (
+                    "Ry ゲート",
+                    &[
+                        "Y 軸まわりに角度 θ だけ回転します。",
+                        "初期値は θ = π/2 です。",
+                    ],
+                ),
+                GateKind::Rz => (
+                    "Rz ゲート",
+                    &[
+                        "Z 軸まわりに角度 θ だけ回転します。",
+                        "初期値は θ = π/2 です。",
+                    ],
+                ),
+                GateKind::QftGate => (
+                    "量子フーリエ変換ゲート",
+                    &["位相の周波数空間へ変換します。"],
+                ),
+                GateKind::QftDaggerGate => (
+                    "逆量子フーリエ変換ゲート",
+                    &["位相の周波数空間から逆変換します。"],
+                ),
+                GateKind::Increment => (
+                    "インクリメントゲート",
+                    &[
+                        "範囲内のレジスタに 2^n を法として 1 を加算します。",
+                        "一番上のワイヤが最下位ビットです。1〜16 本に伸縮できます。",
+                    ],
+                ),
+                GateKind::Decrement => (
+                    "デクリメントゲート",
+                    &[
+                        "範囲内のレジスタから 2^n を法として 1 を減算します。",
+                        "一番上のワイヤが最下位ビットです。1〜16 本に伸縮できます。",
+                    ],
+                ),
+                GateKind::Swap => (
+                    "スワップゲート",
+                    &[
+                        "2 つの量子ビットの状態を入れ替えます。",
+                        "(同じ列に 2 つ配置します。)",
+                    ],
+                ),
+                GateKind::Control => (
+                    "制御ゲート",
+                    &[
+                        "量子ビットが |1⟩ のときを条件にします。",
+                        "同じ列のゲートは条件を満たす状態にだけ作用します。",
+                    ],
+                ),
+                GateKind::AntiControl => (
+                    "反制御ゲート",
+                    &[
+                        "量子ビットが |0⟩ のときを条件にします。",
+                        "同じ列のゲートは条件を満たす状態にだけ作用します。",
+                    ],
+                ),
+                GateKind::ZParityControl => (
+                    "Z パリティ制御",
+                    &[
+                        "条件を満たすパリティ制御が奇数個のとき列の操作を適用します。",
+                        "Zpar は Z 基底、Xpar は X 基底を使います。通常の制御とは AND で結合されます。",
+                    ],
+                ),
+                GateKind::XParityControl => (
+                    "X パリティ制御",
+                    &[
+                        "条件を満たすパリティ制御が奇数個のとき列の操作を適用します。",
+                        "Zpar は Z 基底、Xpar は X 基底を使います。通常の制御とは AND で結合されます。",
+                    ],
+                ),
+                GateKind::SampleDisplay => (
+                    "サンプル表示ブロック",
+                    &[
+                        "状態を変えたり収縮させたりせず、1 つのビット列をサンプリングして表示します。",
+                        "制御と組み合わせると条件付きサンプルが見られます。1〜8 本に伸縮できます。",
+                    ],
+                ),
+                GateKind::BlochDisplay => (
+                    "ブロッホ球表示ブロック",
+                    &["ワイヤの局所状態をブロッホ球上の点として表示します。"],
+                ),
+                GateKind::Write0 => (
+                    "|0⟩ 初期化操作",
+                    &["量子ビットを |0⟩ 状態に初期化します。"],
+                ),
+                GateKind::Write1 => (
+                    "|1⟩ 初期化操作",
+                    &["量子ビットを |1⟩ 状態に初期化します。"],
+                ),
+                GateKind::ZDetectControlReset => (
+                    "Z 検出・制御・リセット",
+                    &[
+                        "列の先頭で Z 基底を標本測定します。",
+                        "結果が 1 のとき同じ列の操作を制御し、列の終端で |0⟩ にリセットします。",
+                        "測定ゲートは制御を無視します。表示ブロックは条件付き結果を表示します。",
+                    ],
+                ),
+                GateKind::PostSelectOff => (
+                    "|0⟩ 事後選択",
+                    &["|0⟩ の結果だけを残し、生存状態を正規化します。"],
+                ),
+                GateKind::PostSelectOn => (
+                    "|1⟩ 事後選択",
+                    &["|1⟩ の結果だけを残し、生存状態を正規化します。"],
+                ),
+                GateKind::PostSelectAntiX => (
+                    "|+⟩ 事後選択",
+                    &["|+⟩ の結果だけを残し、生存状態を正規化します。"],
+                ),
+                GateKind::PostSelectX => (
+                    "|−⟩ 事後選択",
+                    &["|−⟩ の結果だけを残し、生存状態を正規化します。"],
+                ),
+                GateKind::XDetector => (
+                    "X 軸検出器",
+                    &[
+                        "X の負の固有状態、または列の制御との結合部分空間を標本測定します。",
+                        "0 = 不検出、1 = 検出。制御なしでは固有値 +1 と -1 に対応します。",
+                        "制御なしでは H → 測定 → H と等価です。",
+                    ],
+                ),
+                GateKind::YDetector => (
+                    "Y 軸検出器",
+                    &[
+                        "Y の負の固有状態、または列の制御との結合部分空間を標本測定します。",
+                        "0 = 不検出、1 = 検出。制御なしでは固有値 +1 と -1 に対応します。",
+                        "制御なしでは S† → H → 測定 → H → S と等価です。",
+                    ],
+                ),
+                GateKind::Measurement => (
+                    "測定ゲート",
+                    &["量子ビットが |1⟩ か |0⟩ かを測定します。"],
+                ),
+                GateKind::ProbabilityDisplay => (
+                    "確率表示ブロック",
+                    &[
+                        "測定したときに各結果が得られる確率を表示します。",
+                        "制御と組み合わせると条件付き確率を表示します。",
+                    ],
+                ),
+                GateKind::AmplitudeDisplay => (
+                    "振幅表示ブロック",
+                    &[
+                        "範囲内の量子ビットの複素振幅を表示します。",
+                        "制御と組み合わせると条件付き振幅を表示します。",
+                    ],
+                ),
+                GateKind::DensityMatrixDisplay => (
+                    "密度行列表示ブロック",
+                    &[
+                        "範囲内の量子ビットの縮約密度行列を表示します。",
+                        "制御と組み合わせると条件付きの局所混合状態を表示します。",
+                    ],
+                ),
+                GateKind::Spacer => (
+                    "スペーサーゲート",
+                    &["状態に影響しない空きゲートです。"],
+                ),
+            },
+            Locale::Zh => match self {
+                GateKind::H => ("阿达玛门", &["创建简单的叠加态。"]),
+                GateKind::X => (
+                    "非门 (泡利 X 门)",
+                    &["交换量子比特的 |0⟩ 和 |1⟩ 分量。"],
+                ),
+                GateKind::Y => ("泡利 Y 门", &["X 门与 Z 门的组合。"]),
+                GateKind::Z => ("泡利 Z 门", &["当量子比特为 |1⟩ 时翻转相位。"]),
+                GateKind::SqrtX => ("√X 门 (非门平方根)", &["绕 X 轴旋转 π/2。"]),
+                GateKind::S => (
+                    "S 门",
+                    &["π/2 相位门的简写。", "对 |1⟩ 态施加 e^(iπ/2) 的相位。"],
+                ),
+                GateKind::SDagger => (
+                    "S† 门",
+                    &["-π/2 相位门的简写。", "对 |1⟩ 态施加 e^(-iπ/2) 的相位。"],
+                ),
+                GateKind::T => (
+                    "T 门",
+                    &["π/4 相位门的简写。", "对 |1⟩ 态施加 e^(iπ/4) 的相位。"],
+                ),
+                GateKind::TDagger => (
+                    "T† 门",
+                    &["-π/4 相位门的简写。", "对 |1⟩ 态施加 e^(-iπ/4) 的相位。"],
+                ),
+                GateKind::Phase => (
+                    "相位门",
+                    &["对 |1⟩ 态施加 e^(iφ) 的相位。", "默认 φ = π/2。"],
+                ),
+                GateKind::Rx => ("Rx 门", &["绕 X 轴旋转角度 θ。", "默认 θ = π/2。"]),
+                GateKind::Ry => ("Ry 门", &["绕 Y 轴旋转角度 θ。", "默认 θ = π/2。"]),
+                GateKind::Rz => ("Rz 门", &["绕 Z 轴旋转角度 θ。", "默认 θ = π/2。"]),
+                GateKind::QftGate => ("量子傅里叶变换门", &["转换到相位频率空间。"]),
+                GateKind::QftDaggerGate => ("逆量子傅里叶变换门", &["从相位频率空间逆变换。"]),
+                GateKind::Increment => (
+                    "递增门",
+                    &[
+                        "对所覆盖的寄存器按模 2^n 加 1。",
+                        "最上方量子线为最低有效位。可调整覆盖 1–16 条线。",
+                    ],
+                ),
+                GateKind::Decrement => (
+                    "递减门",
+                    &[
+                        "对所覆盖的寄存器按模 2^n 减 1。",
+                        "最上方量子线为最低有效位。可调整覆盖 1–16 条线。",
+                    ],
+                ),
+                GateKind::Swap => (
+                    "交换门",
+                    &["交换两个量子比特的值。", "(在同一列中放置两个。)"],
+                ),
+                GateKind::Control => (
+                    "控制门",
+                    &[
+                        "以量子比特为 |1⟩ 作为条件。",
+                        "同一列中的门仅作用于满足条件的状态。",
+                    ],
+                ),
+                GateKind::AntiControl => (
+                    "反控制门",
+                    &[
+                        "以量子比特为 |0⟩ 作为条件。",
+                        "同一列中的门仅作用于满足条件的状态。",
+                    ],
+                ),
+                GateKind::ZParityControl => (
+                    "Z 奇偶控制",
+                    &[
+                        "当满足条件的奇偶控制为奇数个时应用该列操作。",
+                        "Zpar 使用 Z 基，Xpar 使用 X 基。普通控制按逻辑与组合。",
+                    ],
+                ),
+                GateKind::XParityControl => (
+                    "X 奇偶控制",
+                    &[
+                        "当满足条件的奇偶控制为奇数个时应用该列操作。",
+                        "Zpar 使用 Z 基，Xpar 使用 X 基。普通控制按逻辑与组合。",
+                    ],
+                ),
+                GateKind::SampleDisplay => (
+                    "采样显示",
+                    &[
+                        "在不改变或坍缩状态的情况下显示一个采样比特串。",
+                        "配合控制门可查看条件采样。可调整覆盖 1–8 条线。",
+                    ],
+                ),
+                GateKind::BlochDisplay => (
+                    "布洛赫球显示",
+                    &["将单条量子线的局部态显示为布洛赫球上的点。"],
+                ),
+                GateKind::Write0 => ("|0⟩ 初始化操作", &["将量子比特(重新)置为 |0⟩ 态。"]),
+                GateKind::Write1 => ("|1⟩ 初始化操作", &["将量子比特(重新)置为 |1⟩ 态。"]),
+                GateKind::ZDetectControlReset => (
+                    "Z 检测-控制-重置",
+                    &[
+                        "在该列开始时按 Z 基采样。",
+                        "结果为 1 时控制同列操作，并在列末尾重置为 |0⟩。",
+                        "测量门会忽略控制。显示块会展示条件结果。",
+                    ],
+                ),
+                GateKind::PostSelectOff => (
+                    "|0⟩ 后选择",
+                    &["仅保留 |0⟩ 结果并对存活态重新归一化。"],
+                ),
+                GateKind::PostSelectOn => (
+                    "|1⟩ 后选择",
+                    &["仅保留 |1⟩ 结果并对存活态重新归一化。"],
+                ),
+                GateKind::PostSelectAntiX => (
+                    "|+⟩ 后选择",
+                    &["仅保留 |+⟩ 结果并对存活态重新归一化。"],
+                ),
+                GateKind::PostSelectX => (
+                    "|−⟩ 后选择",
+                    &["仅保留 |−⟩ 结果并对存活态重新归一化。"],
+                ),
+                GateKind::XDetector => (
+                    "X 轴检测器",
+                    &[
+                        "对 X 负本征态或其与同列控制的联合子空间进行采样测量。",
+                        "0 = 未触发，1 = 触发。无控制时对应本征值 +1 与 -1。",
+                        "无控制时等价于 H → 测量 → H。",
+                    ],
+                ),
+                GateKind::YDetector => (
+                    "Y 轴检测器",
+                    &[
+                        "对 Y 负本征态或其与同列控制的联合子空间进行采样测量。",
+                        "0 = 未触发，1 = 触发。无控制时对应本征值 +1 与 -1。",
+                        "无控制时等价于 S† → H → 测量 → H → S。",
+                    ],
+                ),
+                GateKind::Measurement => ("测量门", &["测量量子比特为 |1⟩ 还是 |0⟩。"]),
+                GateKind::ProbabilityDisplay => (
+                    "概率显示",
+                    &[
+                        "显示执行测量后各结果的概率。",
+                        "配合控制门可查看条件概率。",
+                    ],
+                ),
+                GateKind::AmplitudeDisplay => (
+                    "振幅显示",
+                    &[
+                        "显示所覆盖量子比特的复数振幅。",
+                        "配合控制门可查看条件振幅。",
+                    ],
+                ),
+                GateKind::DensityMatrixDisplay => (
+                    "密度矩阵显示",
+                    &[
+                        "显示所覆盖量子比特的约化密度矩阵。",
+                        "配合控制门可查看条件局部混合态。",
+                    ],
+                ),
+                GateKind::Spacer => ("占位门", &["不产生任何效果的空门。"]),
+            },
+        };
+        GateInfo {
+            name,
+            paragraphs,
+            transitions: base.transitions,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn japanese_localized_info_differs_from_english_for_hadamard() {
+        assert_ne!(
+            GateKind::H.localized_info(Locale::Ja).name,
+            GateKind::H.localized_info(Locale::En).name
+        );
+    }
+
+    #[test]
+    fn chinese_localized_info_differs_from_english_for_hadamard() {
+        assert_ne!(
+            GateKind::H.localized_info(Locale::Zh).name,
+            GateKind::H.localized_info(Locale::En).name
+        );
+    }
+
+    #[test]
+    fn localized_info_preserves_transitions_across_locales() {
+        assert_eq!(
+            GateKind::H.localized_info(Locale::Ja).transitions.len(),
+            GateKind::H.info().transitions.len()
+        );
     }
 }

@@ -151,6 +151,7 @@ pub(crate) struct QniApp {
     /// total CPU time — useful for "is the state panel scaling badly?"
     /// diagnostics.
     fps_hud_svp_history: VecDeque<f32>,
+    pub(crate) locale: crate::locale::Locale,
     japanese_font_installed: bool,
 }
 
@@ -177,7 +178,9 @@ impl QniApp {
         cc.egui_ctx.global_style_mut(|style| {
             style.spacing.window_margin = egui::Margin::same(0);
         });
-        cc.egui_ctx.set_fonts(crate::japanese_font::initial_fonts());
+        let locale = crate::locale::Locale::detect(!mode.uses_browser_state());
+        cc.egui_ctx
+            .set_fonts(crate::japanese_font::initial_fonts(locale));
         if mode.uses_browser_state() {
             Self::wire_test_hooks(&cc.egui_ctx);
         }
@@ -315,6 +318,7 @@ impl QniApp {
             fps_hud_history: VecDeque::with_capacity(120),
             fps_hud_cpu_history: VecDeque::with_capacity(120),
             fps_hud_svp_history: VecDeque::with_capacity(120),
+            locale,
             japanese_font_installed: cfg!(not(target_arch = "wasm32")),
         };
         app.breakpoint_step = app.initial_breakpoint_step(app.step_count());
@@ -324,14 +328,16 @@ impl QniApp {
 
     pub(crate) fn needs_japanese_font(&self) -> bool {
         use crate::japanese_font::text_needs_japanese_fallback;
-        // Built-in Japanese UI copy: the empty circuit-block editor placeholder
-        // ("コメントを入力") and the embed restart button tooltip ("量子回路を実行").
-        self.circuit_block_editor.is_some()
-            || self.on_restart.is_some()
+        // Built-in Japanese/Chinese UI copy (hover popups, comment-block
+        // placeholder, restart tooltip) is covered by the embedded UI subsets;
+        // only arbitrary user-authored text triggers the full 3.6 MB fallback.
+        self.circuit_blocks
+            .iter()
+            .any(|block| text_needs_japanese_fallback(block.label()))
             || self
-                .circuit_blocks
-                .iter()
-                .any(|block| text_needs_japanese_fallback(block.label()))
+                .circuit_block_editor
+                .as_ref()
+                .is_some_and(|editor| text_needs_japanese_fallback(&editor.draft))
             || self
                 .library
                 .entries
@@ -348,7 +354,7 @@ impl QniApp {
 
     pub(crate) fn maybe_load_japanese_font(&mut self, ctx: &egui::Context) {
         if !self.japanese_font_installed && self.needs_japanese_font() {
-            self.japanese_font_installed = crate::japanese_font::ensure_loaded(ctx);
+            self.japanese_font_installed = crate::japanese_font::ensure_loaded(ctx, self.locale);
         }
     }
 

@@ -8,6 +8,7 @@ mod grid_cell;
 mod icons;
 mod japanese_font;
 mod layout;
+mod locale;
 mod qubit_bit;
 mod qubit_count;
 mod render;
