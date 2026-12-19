@@ -123,10 +123,10 @@ fn build_fonts(
                 push_both(&mut proportional, &mut monospace, "qni_japanese_fallback");
             }
             Locale::En | Locale::Ja => {
-                // Keep the full JP fallback ahead of the SC subset so Japanese
-                // user text never falls back to Simplified Chinese glyph forms.
-                push_both(&mut proportional, &mut monospace, "qni_ui_ja");
+                // Once the full JP fallback is loaded, place it first so every
+                // Japanese glyph uses the exact original OTF tables and metrics.
                 push_both(&mut proportional, &mut monospace, "qni_japanese_fallback");
+                push_both(&mut proportional, &mut monospace, "qni_ui_ja");
                 push_both(&mut proportional, &mut monospace, "qni_ui_zh");
             }
         }
@@ -368,8 +368,8 @@ mod tests {
             fonts.families.get(&egui::FontFamily::Monospace),
             Some(&vec![
                 "geist_mono".to_owned(),
-                "qni_ui_ja".to_owned(),
                 "qni_japanese_fallback".to_owned(),
+                "qni_ui_ja".to_owned(),
                 "qni_ui_zh".to_owned(),
                 "symbol_fallback".to_owned(),
             ])
