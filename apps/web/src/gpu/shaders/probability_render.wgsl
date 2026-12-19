@@ -152,8 +152,12 @@ fn probability_text_color(local: vec2<f32>, rect_size: vec2<f32>, row: u32, row_
     let char_w = probability_glyph_width(glyph);
     if (char_w > 0.0 && p.x >= cursor && p.x < cursor + char_w) {
       let cell_uv = vec2<f32>((p.x - cursor) / char_w, p.y / PROBABILITY_TEXT_CHAR_H);
-      let atlas_u = (f32(glyph) + cell_uv.x) / f32(GLYPH_COUNT);
-      let alpha = textureSampleLevel(atlas, atlas_sampler, vec2<f32>(atlas_u, cell_uv.y), 0.0).r;
+      let safe_u = clamp(cell_uv.x, 0.5 / 36.0, 1.0 - 0.5 / 36.0);
+      let atlas_u = (f32(glyph) + safe_u) / f32(GLYPH_COUNT);
+      let distance = textureSampleLevel(atlas, atlas_sampler, vec2<f32>(atlas_u, cell_uv.y), 0.0).r;
+      // Probability bar text is rendered at ~1x logical pixel pitch (char_w x 16).
+      let screen_px_range = max(0.5 * dot(vec2<f32>(8.0) / vec2<f32>(36.0, 64.0), vec2<f32>(char_w, PROBABILITY_TEXT_CHAR_H)), 1.0);
+      let alpha = clamp(screen_px_range * (distance - 0.5) + 0.5, 0.0, 1.0);
       if (alpha < 0.001) { return base; }
       return over(vec4<f32>(params.text_color.rgb * alpha, alpha), base);
     }

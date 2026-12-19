@@ -168,6 +168,7 @@ fn vs_main(
 
 @fragment
 fn fs_main(input: VsOut) -> @location(0) vec4<f32> {
+  let uv_delta = max(fwidth(input.cell_uv), vec2<f32>(1.0e-6));
   let char_index = u32(floor(input.cell_uv.x));
   let cell_local = vec2<f32>(fract(input.cell_uv.x), input.cell_uv.y);
   let bloch = bloch_data[params.slot].xyz;
@@ -177,8 +178,11 @@ fn fs_main(input: VsOut) -> @location(0) vec4<f32> {
   }
   if (glyph == GLYPH_BLANK) { discard; }
 
-  let atlas_u = (f32(glyph) + cell_local.x) / f32(GLYPH_COUNT);
-  let alpha = textureSampleLevel(atlas, atlas_sampler, vec2<f32>(atlas_u, cell_local.y), 0.0).r;
+  let safe_u = clamp(cell_local.x, 0.5 / 36.0, 1.0 - 0.5 / 36.0);
+  let atlas_u = (f32(glyph) + safe_u) / f32(GLYPH_COUNT);
+  let distance = textureSampleLevel(atlas, atlas_sampler, vec2<f32>(atlas_u, cell_local.y), 0.0).r;
+  let screen_px_range = max(0.5 * dot(vec2<f32>(8.0) / vec2<f32>(36.0, 64.0), vec2<f32>(1.0) / uv_delta), 1.0);
+  let alpha = clamp(screen_px_range * (distance - 0.5) + 0.5, 0.0, 1.0);
   if (alpha < 0.001) { discard; }
   return vec4<f32>(params.text_color.rgb * alpha, alpha);
 }

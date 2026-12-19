@@ -1,7 +1,9 @@
 const GLYPHS: &[u8] = b"0123456789%<>omitsgankep:";
-const CELL_WIDTH: u32 = 10;
+const SURVIVAL_GLYPH_ATLAS_SCALE: u32 = 2;
+const CELL_WIDTH: u32 = 10 * SURVIVAL_GLYPH_ATLAS_SCALE;
 pub(super) const SURVIVAL_GLYPH_ATLAS_WIDTH: u32 = CELL_WIDTH * GLYPHS.len() as u32;
-pub(super) const SURVIVAL_GLYPH_ATLAS_HEIGHT: u32 = crate::tailwind::LEADING_5 as u32;
+pub(super) const SURVIVAL_GLYPH_ATLAS_HEIGHT: u32 =
+    crate::tailwind::LEADING_5 as u32 * SURVIVAL_GLYPH_ATLAS_SCALE;
 
 const SURVIVAL_GLYPH_ATLAS_BYTES: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/survival_glyph_atlas.bin"));

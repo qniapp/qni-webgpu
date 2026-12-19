@@ -2,8 +2,8 @@
 const MAX_OUTCOMES: u32 = 65536u;
 const VALUES_PER_SLOT: u32 = MAX_OUTCOMES * 3u;
 const GLYPH_COUNT: u32 = 20u;
-const GLYPH_CELL_W: u32 = 9u;
-const GLYPH_CELL_H: u32 = 16u;
+const GLYPH_CELL_W: u32 = 36u;
+const GLYPH_CELL_H: u32 = 64u;
 const GLYPH_BLANK: u32 = 0xFFFFu;
 const ROW_AMP_CHARS: u32 = 17u;
 const ROW_PROB_CHARS: u32 = 10u;
@@ -162,6 +162,7 @@ fn vs_main(
 
 @fragment
 fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
+    let uv_delta = max(fwidth(in.cell_uv), vec2<f32>(1.0e-6));
     let char_index = u32(floor(in.cell_uv.x));
     let cell_local = vec2<f32>(fract(in.cell_uv.x), in.cell_uv.y);
 
@@ -194,11 +195,22 @@ fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
         discard;
     }
 
-    let atlas_col = min(u32(floor(cell_local.x * f32(GLYPH_CELL_W))), GLYPH_CELL_W - 1u);
-    let atlas_row = min(u32(floor(cell_local.y * f32(GLYPH_CELL_H))), GLYPH_CELL_H - 1u);
-    let atlas_x = glyph * GLYPH_CELL_W + atlas_col;
-    let sampled_alpha = textureLoad(glyph_tex, vec2<i32>(i32(atlas_x), i32(atlas_row)), 0).r;
-    let alpha = smoothstep(0.14, 0.86, sampled_alpha);
+    let fx = clamp(cell_local.x * f32(GLYPH_CELL_W) - 0.5, 0.0, f32(GLYPH_CELL_W) - 1.0);
+    let fy = clamp(cell_local.y * f32(GLYPH_CELL_H) - 0.5, 0.0, f32(GLYPH_CELL_H) - 1.0);
+    let x0 = u32(floor(fx));
+    let y0 = u32(floor(fy));
+    let x1 = min(x0 + 1u, GLYPH_CELL_W - 1u);
+    let y1 = min(y0 + 1u, GLYPH_CELL_H - 1u);
+    let tx = fract(fx);
+    let ty = fract(fy);
+    let base_x = glyph * GLYPH_CELL_W;
+    let d00 = textureLoad(glyph_tex, vec2<i32>(i32(base_x + x0), i32(y0)), 0).r;
+    let d10 = textureLoad(glyph_tex, vec2<i32>(i32(base_x + x1), i32(y0)), 0).r;
+    let d01 = textureLoad(glyph_tex, vec2<i32>(i32(base_x + x0), i32(y1)), 0).r;
+    let d11 = textureLoad(glyph_tex, vec2<i32>(i32(base_x + x1), i32(y1)), 0).r;
+    let distance = mix(mix(d00, d10, tx), mix(d01, d11, tx), ty);
+    let screen_px_range = max(0.5 * dot(vec2<f32>(8.0) / vec2<f32>(f32(GLYPH_CELL_W), f32(GLYPH_CELL_H)), vec2<f32>(1.0) / uv_delta), 1.0);
+    let alpha = clamp(screen_px_range * (distance - 0.5) + 0.5, 0.0, 1.0);
     if (alpha <= 0.001) {
         discard;
     }
