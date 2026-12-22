@@ -8,7 +8,15 @@
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <script>
-      // Trunk の module script の失敗は bootstrap が監視を始める前にも発生する。
+      // Trunk の module script の完了・失敗は bootstrap が監視を始める前にも発生する。
+      // Trunk 0.22.3 以降は await init() 完了前に window.wasmBindings を設定するため、
+      // TrunkApplicationStarted イベントで初期化完了を記録する。
+      window.addEventListener('TrunkApplicationStarted', () => {
+        window.__qniTrunkStarted = true
+      }, { once: true })
+      window.addEventListener('TrunkApplicationStartupFailed', (event) => {
+        window.__qniTrunkInitError = event.detail?.error || new Error('Trunk application startup failed')
+      }, { once: true })
       window.addEventListener('error', (event) => {
         if (event instanceof ErrorEvent &&
             (event.filename === location.href || event.filename === new URL('qni-web.js', location.href).href)) {

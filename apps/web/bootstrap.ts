@@ -19,6 +19,7 @@ declare global {
   interface Window {
     __eguiError?: unknown
     wasmBindings?: QniWebModule
+    __qniTrunkStarted?: boolean
     __qniTrunkInitError?: Error
     __eguiReady?: boolean
     __eguiReadStateVector?: () => unknown[] | Promise<unknown[]>
@@ -56,7 +57,7 @@ const wasmModulePath = new URL('qni-web.js', bootstrapScriptUrl()).toString()
 const loadQniWeb = async (): Promise<QniWebModule> => import(wasmModulePath) as Promise<QniWebModule>
 
 const waitForTrunkInit = async (): Promise<void> => {
-  if (window.wasmBindings) return
+  if (window.__qniTrunkStarted) return
   if (window.__qniTrunkInitError) throw window.__qniTrunkInitError
   // bootstrap から init() を呼ぶと wasm が二重に生成され、後発の instance が glue の wasm を上書きする。
   // 起動中の app の callback が別 instance を参照し、"FnOnce called more than once" で起動が固まる。
@@ -67,6 +68,7 @@ const waitForTrunkInit = async (): Promise<void> => {
     const cleanup = (): void => {
       clearTimeout(timer)
       window.removeEventListener('TrunkApplicationStarted', onStarted)
+      window.removeEventListener('TrunkApplicationStartupFailed', onStartupFailed)
       window.removeEventListener('error', onError, true)
     }
     const onStarted = (): void => {
@@ -76,6 +78,11 @@ const waitForTrunkInit = async (): Promise<void> => {
         hideStatus()
       }
       resolve()
+    }
+    const onStartupFailed = (event: Event): void => {
+      cleanup()
+      const detailError = (event as CustomEvent<{ error?: unknown }>).detail?.error
+      reject(detailError instanceof Error ? detailError : new Error(String(detailError ?? 'Trunk application startup failed')))
     }
     const onError = (event: ErrorEvent): void => {
       // Trunk の inline module script や wasm glue の未処理エラーは文面によらず初期化失敗。
@@ -89,6 +96,7 @@ const waitForTrunkInit = async (): Promise<void> => {
       window.removeEventListener('error', onError, true)
     }, timeoutMs)
     window.addEventListener('TrunkApplicationStarted', onStarted, { once: true })
+    window.addEventListener('TrunkApplicationStartupFailed', onStartupFailed, { once: true })
     window.addEventListener('error', onError, true)
   })
 }
