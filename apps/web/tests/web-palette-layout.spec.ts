@@ -46,8 +46,8 @@ const EMPTY_AFTER = { '4x2': [39], '3x3': [25, 39], '2x4': [25] } as const
 
 for (const { rightGrid, ...viewport } of [
   { width: 1280, height: 800, rightGrid: '4x2' },
-  { width: 1000, height: 800, rightGrid: '4x2' },
-  { width: 960, height: 800, rightGrid: '3x3' },
+  { width: 1000, height: 800, rightGrid: '3x3' },
+  { width: 960, height: 800, rightGrid: '4x2' },
   { width: 640, height: 600, rightGrid: '2x4' },
   { width: 600, height: 580, rightGrid: '2x4' },
   { width: 900, height: 800, rightGrid: '4x2' },
