@@ -26,9 +26,13 @@ pub(crate) fn parse_circuit_from_url() -> DecodedCircuit {
             return circuit;
         }
     }
-    // 2. Last path segment (qni-compatible — JSON percent-encoded in
-    //    the URL path, e.g. `/%7B%22cols%22:...%7D`).
+    // 2. Full path (qni-compatible root deployment, including unencoded `/`
+    //    inside gate names such as `P(π/2)`), then last path segment (subpath
+    //    deployments like `/qni-webgpu/%7B%22cols%22:...%7D`).
     if let Ok(pathname) = location.pathname() {
+        if let Some(circuit) = try_decode(pathname.trim_start_matches('/')) {
+            return circuit;
+        }
         if let Some(last) = pathname.rsplit('/').next() {
             if let Some(circuit) = try_decode(last) {
                 return circuit;
@@ -55,6 +59,9 @@ pub(crate) fn current_url_has_circuit_payload() -> bool {
         }
     }
     if let Ok(pathname) = location.pathname() {
+        if try_decode(pathname.trim_start_matches('/')).is_some() {
+            return true;
+        }
         if let Some(last) = pathname.rsplit('/').next() {
             return try_decode(last).is_some();
         }
