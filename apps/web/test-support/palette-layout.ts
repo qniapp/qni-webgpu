@@ -14,12 +14,12 @@ type FullPaletteGrid = {
   rows: number
 }
 
-const ROW1_INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 36, 37]
+const ROW1_INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 38, 36, 37]
 const ROW1_COUNT = ROW1_INDICES.length
 const ROW2_INDICES = [13, 14, 15, 31, 32, 17, 18, 19, 26, 34, 35, 22, 23, 27, 28, 29, 30]
 // 表示と、見た目のための指示（注釈や空きマス）。
 const DISPLAY_INDICES = [16, 20, 33, 24, 25]
-const INSTRUCTION_INDICES = [21, 38]
+const INSTRUCTION_INDICES = [21, 39]
 const PANEL_MARGIN = 8
 const DISPLAY_GRID_CHOICES = [
   { columns: UI_CONSTANTS.PALETTE_DISPLAY_COLUMNS, rows: UI_CONSTANTS.PALETTE_DISPLAY_ROWS },

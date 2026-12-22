@@ -153,6 +153,7 @@ def apply_column_to_qiskit(
     controls: list[int] = []
     anti_controls: list[int] = []
     swap_wires: list[int] = []
+    rzz_targets: list[tuple[int, float]] = []
     measurement_wires: list[int] = []
     detector_targets: list[tuple[int, str]] = []
     detect_control_reset_wires: list[int] = []
@@ -184,6 +185,12 @@ def apply_column_to_qiskit(
             continue
         if token == "Swap":
             swap_wires.append(wire)
+            continue
+        base_token, angle_expr = split_parametric(token)
+        if base_token == "Rzz":
+            if wire >= qubits:
+                raise CircuitBuildError("Rzz references a wire beyond qubits")
+            rzz_targets.append((wire, parse_angle(angle_expr)))
             continue
         if token == "…":
             continue
@@ -228,6 +235,7 @@ def apply_column_to_qiskit(
             qc.sdg(wire)
         qc.h(wire)
     apply_swap(qc, swap_wires, controls, anti_controls, basis)
+    apply_rzz_groups(qc, rzz_targets, controls, anti_controls, qubits, basis)
     operations = group_same_angle_phases(deferred)
     # Resizable gates follow ordinary targets, in stable row order shared by
     # QFT and arithmetic. Internal controls can make this order observable.
@@ -255,6 +263,7 @@ def apply_column_to_qiskit(
             deferred
             or parity_targets
             or swap_wires
+            or rzz_targets
             or measurement_wires
             or detector_targets
             or detect_control_reset_wires
@@ -573,6 +582,29 @@ def apply_controlled_swap(
     apply_controlled_x(qc, second, controls + [first], anti_controls)
     apply_controlled_x(qc, first, controls + [second], anti_controls)
     apply_controlled_x(qc, second, controls + [first], anti_controls)
+
+
+def apply_rzz_groups(
+    qc: Any,
+    rzz_targets: list[tuple[int, float]],
+    controls: list[int],
+    anti_controls: list[int],
+    qubits: int,
+    basis: BasisTracker,
+) -> None:
+    groups: dict[float, list[int]] = {}
+    for wire, angle in rzz_targets:
+        groups.setdefault(angle, []).append(wire)
+    for angle, wires in groups.items():
+        if len(wires) < 2:
+            continue
+        anchor = wires[-1]
+        others = wires[:-1]
+        for wire in others:
+            qc.cx(wire, anchor)
+        apply_gate(qc, anchor, f"Rz({angle!r})", controls, anti_controls, qubits, basis[:])
+        for wire in reversed(others):
+            qc.cx(wire, anchor)
 
 
 def apply_qft_swaps(

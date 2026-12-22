@@ -153,7 +153,7 @@ fn gate_matrix(kind: GateKind) -> GateMatrix {
             m10: [0.0, 0.0],
             m11: [cos_half, sin_half],
         },
-        GateKind::Swap => GateMatrix {
+        GateKind::Rzz | GateKind::Swap => GateMatrix {
             m00: [1.0, 0.0],
             m01: [0.0, 0.0],
             m10: [0.0, 0.0],

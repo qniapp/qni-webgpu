@@ -236,51 +236,56 @@ mod tests {
     }
 
     #[test]
-    fn fourth_page_is_rz_increment_decrement_swap() {
+    fn fourth_page_is_rz_rzz_increment_decrement() {
         assert_eq!(
             page_kinds(3),
             vec![
                 GateKind::Rz,
+                GateKind::Rzz,
                 GateKind::Increment,
-                GateKind::Decrement,
-                GateKind::Swap
+                GateKind::Decrement
             ]
         );
     }
 
     #[test]
-    fn eighth_page_is_postselections() {
+    fn eighth_page_is_qftdagger_and_postselections() {
         assert_eq!(
             page_kinds(7),
             vec![
+                GateKind::QftDaggerGate,
                 GateKind::PostSelectOff,
                 GateKind::PostSelectOn,
-                GateKind::PostSelectAntiX,
-                GateKind::PostSelectX
+                GateKind::PostSelectAntiX
             ]
         );
     }
 
     #[test]
-    fn ninth_page_is_first_four_displays() {
+    fn ninth_page_is_postselect_x_and_first_three_displays() {
         assert_eq!(
             page_kinds(8),
             vec![
+                GateKind::PostSelectX,
                 GateKind::BlochDisplay,
                 GateKind::ProbabilityDisplay,
-                GateKind::SampleDisplay,
-                GateKind::AmplitudeDisplay
+                GateKind::SampleDisplay
             ]
         );
     }
 
     #[test]
-    fn tenth_page_is_density_spacer_and_comment() {
+    fn tenth_page_is_amplitude_density_spacer_and_comment() {
         assert_eq!(
             (0..CAROUSEL_GATES_PER_PAGE)
                 .map(|slot| Palette::Full.carousel_entry(9 * CAROUSEL_GATES_PER_PAGE + slot))
                 .collect::<Vec<_>>(),
-            vec![Some(25), Some(21), Some(PALETTE_CIRCUIT_BLOCK_INDEX), None]
+            vec![
+                Some(24),
+                Some(25),
+                Some(21),
+                Some(PALETTE_CIRCUIT_BLOCK_INDEX)
+            ]
         );
     }
 
@@ -325,22 +330,22 @@ mod tests {
     }
 
     #[test]
-    fn page3_slot1_hits_increment() {
+    fn page3_slot1_hits_rzz() {
         let carousel = carousel();
 
         assert_eq!(
             carousel.hit_test(&Palette::Full, 3, carousel.slot_rect(1).center()),
-            Some(CarouselHit::Gate(36))
+            Some(CarouselHit::Gate(38))
         );
     }
 
     #[test]
-    fn page3_slot2_hits_decrement() {
+    fn page3_slot2_hits_increment() {
         let carousel = carousel();
 
         assert_eq!(
             carousel.hit_test(&Palette::Full, 3, carousel.slot_rect(2).center()),
-            Some(CarouselHit::Gate(37))
+            Some(CarouselHit::Gate(36))
         );
     }
 
@@ -418,7 +423,7 @@ mod tests {
         let carousel = carousel();
 
         assert_eq!(
-            carousel.hit_test(&Palette::Full, 9, carousel.slot_rect(2).center()),
+            carousel.hit_test(&Palette::Full, 9, carousel.slot_rect(3).center()),
             Some(CarouselHit::Gate(PALETTE_CIRCUIT_BLOCK_INDEX))
         );
     }

@@ -15,7 +15,7 @@ mod op;
 
 pub(crate) use capacity::{validate_simulation_plan_capacity, SimulationPlanLimits};
 pub(crate) use column_analysis::{
-    external_parity_controls, AnalyzedColumn, ColumnAnalysis, PhaseGroupKey,
+    external_parity_controls, AnalyzedColumn, ColumnAnalysis, PhaseGroupKey, RzzGroupKey,
     SimulationColumnAnalysis,
 };
 pub(crate) use flag_sources::{FlagSource, FlagSources};

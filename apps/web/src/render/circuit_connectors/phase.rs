@@ -6,7 +6,7 @@ use crate::colors::Colors;
 use crate::constants::GATE_SIZE;
 use crate::gates::{GateKind, ParametricAngle};
 use crate::layout::{CircuitProjection, LayoutMetrics};
-use crate::simulation_plan::{AnalyzedColumn, ColumnAnalysis, PhaseGroupKey};
+use crate::simulation_plan::{AnalyzedColumn, ColumnAnalysis, PhaseGroupKey, RzzGroupKey};
 
 use super::super::circuit::gate_slot_index_for_render;
 use super::{along_wires, draw_wire_connector, screen_time};
@@ -215,6 +215,30 @@ fn draw_phase_phase_connectors(
             groups.entry(key).or_default().push(center);
         }
         for points in groups.values() {
+            if points.len() < 2 {
+                continue;
+            }
+            let mut min_y = f32::INFINITY;
+            let mut max_y = f32::NEG_INFINITY;
+            for &point in points {
+                min_y = min_y.min(along_wires(projection, point));
+                max_y = max_y.max(along_wires(projection, point));
+            }
+            let time = screen_time(projection, metrics.slot_centers[column.slot]);
+            draw_wire_connector(painter, projection, time, min_y, max_y, colors.box_fill);
+        }
+        let mut rzz_groups: HashMap<RzzGroupKey<'_>, Vec<egui::Pos2>> = HashMap::new();
+        for gate in column.gates() {
+            let Some(key) = RzzGroupKey::of(gate) else {
+                continue;
+            };
+            let center = crate::render::circuit::gate_square_center(
+                projection,
+                crate::render::circuit::gate_draw_pos(gate, drag),
+            );
+            rzz_groups.entry(key).or_default().push(center);
+        }
+        for points in rzz_groups.values() {
             if points.len() < 2 {
                 continue;
             }
@@ -447,7 +471,7 @@ fn phase_render_column<'columns, 'gates>(
 fn parametric_angle(gate: &PlacedGate) -> Option<ParametricAngle> {
     if !matches!(
         gate.kind,
-        GateKind::Phase | GateKind::Rx | GateKind::Ry | GateKind::Rz
+        GateKind::Phase | GateKind::Rx | GateKind::Ry | GateKind::Rz | GateKind::Rzz
     ) {
         return None;
     }
@@ -466,15 +490,23 @@ fn angle_label_connection_sides(column: &AnalyzedColumn<'_>, gate: &PlacedGate) 
 }
 
 fn phase_phase_connection_sides(column: &AnalyzedColumn<'_>, gate: &PlacedGate) -> ConnectionSides {
-    let Some(key) = PhaseGroupKey::of(gate) else {
-        return ConnectionSides::default();
-    };
     let mut sides = ConnectionSides::default();
-    for other in column.gates() {
-        if other.id == gate.id || PhaseGroupKey::of(other) != Some(key) {
-            continue;
+    if let Some(key) = PhaseGroupKey::of(gate) {
+        for other in column.gates() {
+            if other.id == gate.id || PhaseGroupKey::of(other) != Some(key) {
+                continue;
+            }
+            sides.include_wire(gate.wire, other.wire);
         }
-        sides.include_wire(gate.wire, other.wire);
+        return sides;
+    }
+    if let Some(key) = RzzGroupKey::of(gate) {
+        for other in column.gates() {
+            if other.id == gate.id || RzzGroupKey::of(other) != Some(key) {
+                continue;
+            }
+            sides.include_wire(gate.wire, other.wire);
+        }
     }
     sides
 }

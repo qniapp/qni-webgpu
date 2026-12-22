@@ -342,6 +342,7 @@ fn svg_glyph_for(kind: GateKind) -> Option<super::svg_icon::GateGlyph> {
         GateKind::Rx => GateGlyph::Rx,
         GateKind::Ry => GateGlyph::Ry,
         GateKind::Rz => GateGlyph::Rz,
+        GateKind::Rzz => GateGlyph::Rzz,
         GateKind::QftGate => GateGlyph::Qft,
         GateKind::QftDaggerGate => GateGlyph::QftDagger,
         // X ゲートの本体は qni の慣例で "+" (CNOT ターゲットと同じ)。

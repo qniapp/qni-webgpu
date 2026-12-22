@@ -637,12 +637,12 @@ mod tests {
     }
 
     #[test]
-    fn nine_hundred_fifty_six_pixel_canvas_uses_three_by_three_right_grid() {
+    fn nine_hundred_fifty_six_pixel_canvas_uses_four_by_two_right_grid() {
         let layout = Palette::Full.layout(940.0);
         let PaletteGrid::Full(grid) = layout.grid else {
             panic!("expected full palette");
         };
-        assert_eq!((grid.right_columns, grid.right_rows()), (3, 3));
+        assert_eq!((grid.right_columns, grid.right_rows()), (4, 2));
     }
 
     #[test]
@@ -656,7 +656,7 @@ mod tests {
 
     #[test]
     fn comment_keeps_stable_id() {
-        assert_eq!(PALETTE_CIRCUIT_BLOCK_INDEX, 38);
+        assert_eq!(PALETTE_CIRCUIT_BLOCK_INDEX, 39);
     }
 
     #[test]
@@ -690,26 +690,27 @@ mod tests {
     }
 
     #[test]
-    fn desktop_arithmetic_gates_follow_rz() {
+    fn desktop_arithmetic_gates_follow_rzz() {
         let layout = Palette::Full.layout(DESKTOP);
-        let positions = [12, 36, 37].map(|index| Palette::Full.local_pos(index, &layout));
+        let positions = [12, 38, 36, 37].map(|index| Palette::Full.local_pos(index, &layout));
 
         assert_eq!(
             positions,
-            [12.0, 13.0, 14.0].map(|column| Some(cell_pos(column as usize, 0)))
+            [12.0, 13.0, 14.0, 15.0].map(|column| Some(cell_pos(column as usize, 0)))
         );
     }
 
     #[test]
-    fn small_window_arithmetic_gates_wrap_after_rz() {
+    fn small_window_arithmetic_gates_wrap_after_rzz() {
         let layout = Palette::Full.layout(SMALL);
 
         assert_eq!(
-            [12, 36, 37].map(|index| Palette::Full.local_pos(index, &layout)),
+            [12, 38, 36, 37].map(|index| Palette::Full.local_pos(index, &layout)),
             [
                 Some(cell_pos(4, 1)),
                 Some(cell_pos(5, 1)),
-                Some(cell_pos(6, 1))
+                Some(cell_pos(6, 1)),
+                Some(cell_pos(7, 1))
             ]
         );
     }
@@ -735,10 +736,10 @@ mod tests {
     }
 
     #[test]
-    fn laptop_separator_spans_two_rows() {
+    fn laptop_separator_spans_three_rows() {
         assert_eq!(
             Palette::Full.layout(LAPTOP).separator.unwrap().height(),
-            2.0 * PALETTE_SIZE + PALETTE_ROW_GAP
+            3.0 * PALETTE_SIZE + 2.0 * PALETTE_ROW_GAP
         );
     }
 
