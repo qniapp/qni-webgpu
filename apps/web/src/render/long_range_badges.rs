@@ -3,9 +3,11 @@ use std::collections::{BTreeSet, HashMap};
 
 use crate::app::{GateId, QniApp, WireIndex};
 use crate::colors::Colors;
-use crate::constants::{GATE_SIZE, PALETTE_PADDING_Y, PALETTE_ROW_Y};
+use crate::constants::{
+    GATE_SIZE, PALETTE_PADDING_X, PALETTE_PADDING_Y, PALETTE_ROW_Y, TOOLBAR_HEIGHT,
+};
 use crate::gates::GateKind;
-use crate::layout::LayoutMetrics;
+use crate::layout::{palette_start_x, LayoutMetrics};
 use crate::simulation_plan::{ColumnAnalysis, PhaseGroupKey, RzzGroupKey};
 
 use super::circuit::{gate_draw_pos, gate_slot_index_for_render, gate_square_center};
@@ -107,18 +109,55 @@ pub(crate) fn step_smooth_scroll(current_y: f32, target_y: f32, dt: f32) -> (f32
 }
 
 impl QniApp {
-    /// Top Y coordinate of the unobstructed horizontal circuit area (below the
-    /// floating palette when visible).
-    pub(crate) fn visible_circuit_top(&self, viewport_rect: egui::Rect) -> f32 {
+    /// Floating palette panel rect in horizontal layout, if visible.
+    fn floating_palette_rect(&self, viewport_rect: egui::Rect) -> Option<egui::Rect> {
         if self.library.active_locked()
             || self.palette.is_hidden()
             || self.orientation.is_vertical()
         {
-            return viewport_rect.min.y;
+            return None;
         }
         let layout = self.palette.layout(viewport_rect.width());
-        (viewport_rect.min.y + PALETTE_ROW_Y + layout.total_height + PALETTE_PADDING_Y + 4.0)
-            .min(viewport_rect.max.y - BADGE_HEIGHT * 2.0)
+        let start_x = palette_start_x(viewport_rect.width(), &layout);
+        Some(egui::Rect::from_min_size(
+            viewport_rect.min
+                + egui::vec2(
+                    start_x - PALETTE_PADDING_X,
+                    PALETTE_ROW_Y - PALETTE_PADDING_Y,
+                ),
+            egui::vec2(
+                layout.total_width + PALETTE_PADDING_X * 2.0,
+                layout.total_height + PALETTE_PADDING_Y * 2.0,
+            ),
+        ))
+    }
+
+    /// Top Y coordinate of the unobstructed horizontal circuit area at a given
+    /// screen X coordinate (only drops below the floating palette for columns
+    /// that horizontally overlap the palette).
+    pub(crate) fn visible_circuit_top_at_x(&self, viewport_rect: egui::Rect, screen_x: f32) -> f32 {
+        let base_top = viewport_rect.min.y.max(TOOLBAR_HEIGHT);
+        if let Some(pr) = self.floating_palette_rect(viewport_rect) {
+            if screen_x >= pr.min.x - GATE_SIZE * 0.5 && screen_x <= pr.max.x + GATE_SIZE * 0.5 {
+                return (pr.max.y + 4.0)
+                    .max(base_top)
+                    .min(viewport_rect.max.y - BADGE_HEIGHT * 2.0);
+            }
+        }
+        base_top
+    }
+
+    /// Top Y coordinate for drag-edge auto-scroll (below the floating palette
+    /// when visible, otherwise below the top toolbar).
+    pub(crate) fn visible_circuit_top(&self, viewport_rect: egui::Rect) -> f32 {
+        let base_top = viewport_rect.min.y.max(TOOLBAR_HEIGHT);
+        self.floating_palette_rect(viewport_rect)
+            .map(|pr| {
+                (pr.max.y + 4.0)
+                    .max(base_top)
+                    .min(viewport_rect.max.y - BADGE_HEIGHT * 2.0)
+            })
+            .unwrap_or(base_top)
     }
 
     pub(crate) fn long_range_badge_contains(&self, pos: egui::Pos2) -> bool {
@@ -147,13 +186,8 @@ impl QniApp {
             return;
         };
         let projection = self.circuit_projection(content_rect, scroll_time);
-        let visible_top = self.visible_circuit_top(viewport_rect);
         let visible_bottom = viewport_rect.max.y;
-        let visible_rect = egui::Rect::from_min_max(
-            egui::pos2(viewport_rect.min.x, visible_top),
-            viewport_rect.max,
-        );
-        let painter = ui.painter_at(visible_rect);
+        let painter = ui.painter_at(viewport_rect);
 
         // 1. Draw arrival pulse highlight if active.
         if let Some(hl) = self.jump_highlight {
@@ -205,6 +239,7 @@ impl QniApp {
             {
                 continue;
             }
+            let visible_top = self.visible_circuit_top_at_x(viewport_rect, slot_x);
 
             let mut above_wires: BTreeSet<WireIndex> = BTreeSet::new();
             let mut below_wires: BTreeSet<WireIndex> = BTreeSet::new();
@@ -226,9 +261,9 @@ impl QniApp {
                 }) {
                     g_min_y = g_min_y.min(center_y);
                     g_max_y = g_max_y.max(center_y);
-                    if center_y < visible_top {
+                    if center_y + GATE_SIZE * 0.5 <= visible_top {
                         g_above.push(wire);
-                    } else if center_y > visible_bottom {
+                    } else if center_y - GATE_SIZE * 0.5 >= visible_bottom {
                         g_below.push(wire);
                     } else {
                         g_visible = true;
@@ -286,6 +321,7 @@ impl QniApp {
         let clicked = !blocked && ctx.input(|i| i.pointer.primary_clicked());
 
         for badge in badges {
+            let visible_top = self.visible_circuit_top_at_x(viewport_rect, badge.slot_x);
             let galley =
                 painter.layout_no_wrap(badge.label.clone(), font_id.clone(), colors.text_strong);
             let width = (galley.size().x + BADGE_PAD_X * 2.0).max(28.0);

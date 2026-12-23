@@ -26,16 +26,16 @@ test('off-screen long-range badges jump between q0 and q15 and drag edge auto-sc
   await waitForStartupReady(page, { waitForStateVector: true })
 
   const readCellY = async (col: number, wire: number) =>
-    page.evaluate(
-      ([c, w]) => JSON.parse(window.__qniLayoutJson || '{}').cells?.[c]?.[w]?.y ?? -1,
-      [col, wire] as const,
-    )
+    page.evaluate(([c, w]) => {
+      const raw = (window as unknown as { __qniLayoutJson?: string }).__qniLayoutJson || '{}'
+      return JSON.parse(raw).cells?.[c]?.[w]?.y ?? -1
+    }, [col, wire] as const)
 
   const readCellX = async (col: number, wire: number) =>
-    page.evaluate(
-      ([c, w]) => JSON.parse(window.__qniLayoutJson || '{}').cells?.[c]?.[w]?.x ?? -1,
-      [col, wire] as const,
-    )
+    page.evaluate(([c, w]) => {
+      const raw = (window as unknown as { __qniLayoutJson?: string }).__qniLayoutJson || '{}'
+      return JSON.parse(raw).cells?.[c]?.[w]?.x ?? -1
+    }, [col, wire] as const)
 
   const initialQ0Y = await readCellY(1, 0)
   const initialQ15Y = await readCellY(1, 15)
