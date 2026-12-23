@@ -93,6 +93,19 @@ pub(crate) struct QniApp {
     /// in the vertical one) so the user can see the trailing gates. Always
     /// clamped to `CircuitGutters::max_scroll` post-update.
     pub(crate) circuit_scroll_time: f32,
+    /// Last observed vertical scroll offset of the horizontal circuit
+    /// `ScrollArea`, in egui pixels.
+    pub(crate) circuit_scroll_y: f32,
+    /// Active smooth vertical scroll jump target (from clicking a long-range
+    /// off-screen partner badge).
+    pub(crate) circuit_scroll_y_target: Option<f32>,
+    /// Visible viewport rect of the horizontal circuit `ScrollArea`.
+    pub(crate) circuit_viewport_rect: Option<egui::Rect>,
+    /// Arrival pulse highlight after jumping to an off-screen gate.
+    pub(crate) jump_highlight: Option<crate::render::long_range_badges::JumpHighlight>,
+    /// Hit rects of currently rendered off-screen partner badges so clicking
+    /// them does not start a circuit pan or gate drag.
+    pub(crate) long_range_badge_rects: Vec<egui::Rect>,
     /// Screen layout of the circuit, decided once per frame from the canvas
     /// size and kept while a gesture is in progress.
     pub(crate) orientation: CircuitOrientation,
@@ -291,6 +304,11 @@ impl QniApp {
             flag_editor: None,
             circuit_title,
             circuit_scroll_time: 0.0,
+            circuit_scroll_y: 0.0,
+            circuit_scroll_y_target: None,
+            circuit_viewport_rect: None,
+            jump_highlight: None,
+            long_range_badge_rects: Vec::new(),
             orientation: CircuitOrientation::Horizontal,
             palette_page: 0,
             circuit_pan: None,

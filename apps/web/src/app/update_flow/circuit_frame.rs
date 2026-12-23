@@ -47,29 +47,78 @@ impl QniApp {
         }
 
         let content_height = self.circuit_content_height(self.layout_qubits(), screen_rect);
-        egui::ScrollArea::vertical()
+        let dt = ctx.input(|i| i.unstable_dt).clamp(0.001, 0.05);
+        let manual_wheel = ctx.input(|i| i.smooth_scroll_delta.y.abs() > 0.5);
+        if manual_wheel {
+            self.circuit_scroll_y_target = None;
+        }
+        let mut override_scroll_y: Option<f32> = None;
+        if self.dragging.is_some() {
+            self.circuit_scroll_y_target = None;
+            if let (Some(vp), Some(pos)) = (
+                self.circuit_viewport_rect,
+                ctx.input(|i| i.pointer.latest_pos()),
+            ) {
+                let max_scroll_y = (content_height - vp.height()).max(0.0);
+                let active_vp = egui::Rect::from_min_max(
+                    egui::pos2(vp.min.x, self.visible_circuit_top(vp)),
+                    vp.max,
+                );
+                if let Some(next_y) = crate::render::long_range_badges::compute_drag_edge_autoscroll(
+                    active_vp,
+                    pos,
+                    self.circuit_scroll_y,
+                    max_scroll_y,
+                    dt,
+                ) {
+                    override_scroll_y = Some(next_y);
+                    self.circuit_scroll_y = next_y;
+                    ctx.request_repaint();
+                }
+            }
+        } else if let Some(target_y) = self.circuit_scroll_y_target {
+            let (next_y, finished) = crate::render::long_range_badges::step_smooth_scroll(
+                self.circuit_scroll_y,
+                target_y,
+                dt,
+            );
+            override_scroll_y = Some(next_y);
+            self.circuit_scroll_y = next_y;
+            if finished {
+                self.circuit_scroll_y_target = None;
+            } else {
+                ctx.request_repaint();
+            }
+        }
+
+        let mut scroll_area = egui::ScrollArea::vertical()
             .auto_shrink([false, false])
             .scroll_source(egui::scroll_area::ScrollSource {
                 drag: egui::scroll_area::DragScroll::Never,
                 mouse_wheel: !pointer_over_state_panel,
                 scroll_bar: true,
-            })
-            .show(ui, |ui| {
-                let (rect, _response) = ui.allocate_exact_size(
-                    egui::vec2(screen_rect.width(), content_height),
-                    egui::Sense::click_and_drag(),
-                );
-                self.show_circuit_content(
-                    ctx,
-                    ui,
-                    rect,
-                    screen_rect,
-                    target_format,
-                    pointer_over_state_panel,
-                    colors,
-                    &mut frame_state,
-                );
             });
+        if let Some(y) = override_scroll_y {
+            scroll_area = scroll_area.vertical_scroll_offset(y);
+        }
+        let output = scroll_area.show(ui, |ui| {
+            let (rect, _response) = ui.allocate_exact_size(
+                egui::vec2(screen_rect.width(), content_height),
+                egui::Sense::click_and_drag(),
+            );
+            self.show_circuit_content(
+                ctx,
+                ui,
+                rect,
+                screen_rect,
+                target_format,
+                pointer_over_state_panel,
+                colors,
+                &mut frame_state,
+            );
+        });
+        self.circuit_scroll_y = output.state.offset.y;
+        self.circuit_viewport_rect = Some(output.inner_rect);
 
         frame_state
     }
@@ -86,9 +135,13 @@ impl QniApp {
         colors: &Colors,
         frame_state: &mut CircuitFrameState,
     ) {
-        let pointer_over_param_ui = ctx
-            .input(|input| input.pointer.latest_pos())
-            .is_some_and(|pos| self.param_ui_contains(rect, pos) || self.flag_ui_contains(pos));
+        let pointer_over_param_ui =
+            ctx.input(|input| input.pointer.latest_pos())
+                .is_some_and(|pos| {
+                    self.param_ui_contains(rect, pos)
+                        || self.flag_ui_contains(pos)
+                        || self.long_range_badge_contains(pos)
+                });
         self.handle_input(
             rect,
             ctx,
@@ -163,6 +216,22 @@ impl QniApp {
                 || pointer_over_vertical_panels
                 || self.angle_editor.is_some()
                 || self.param_popover.is_some(),
+        );
+        self.show_long_range_badges(
+            ctx,
+            ui,
+            rect,
+            &metrics,
+            colors,
+            frame_state.dragging_gate_id,
+            self.circuit_scroll_time,
+            pointer_over_state_panel
+                || pointer_over_picker
+                || pointer_over_vertical_panels
+                || self.angle_editor.is_some()
+                || self.param_popover.is_some()
+                || self.flag_editor.is_some()
+                || self.dragging.is_some(),
         );
     }
 
