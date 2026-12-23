@@ -122,6 +122,7 @@ enum RefreshState {
 }
 pub(crate) struct CircuitInput<'a> {
     pub(crate) gates: &'a [PlacedGate],
+    pub(crate) params: &'a crate::gates::CircuitParameters,
     pub(crate) qubits: Result<QubitCount, QubitCountError>,
 }
 #[derive(Clone, Copy)]
@@ -394,7 +395,8 @@ impl ExternalGpuSession {
         let qubits = input
             .qubits
             .map_err(|_| "qubit count exceeds external GPU capacity (32)".to_owned())?;
-        let columns_json = crate::url_circuit::circuit_columns_to_json(input.gates, qubits);
+        let columns_json =
+            crate::url_circuit::circuit_columns_to_json_resolved(input.gates, input.params, qubits);
         let columns =
             crate::simulation_plan::SimulationColumnAnalysis::from_gates(input.gates, qubits);
         let amplitude_requests = collect_amplitude_requests(&columns, qubits);

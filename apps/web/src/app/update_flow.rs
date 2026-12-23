@@ -94,6 +94,8 @@ impl QniApp {
         if self.dragging.is_some()
             || self.span_resize_drag.is_some()
             || self.angle_editor.is_some()
+            || self.param_popover.is_some()
+            || self.param_scrub.is_some()
             || self.circuit_pan.is_some()
         {
             return;

@@ -1246,7 +1246,7 @@ fn shift_pickup_preserves_source_and_parametric_angle() {
             drag.original_column,
             copy.kind,
             copy.span,
-            copy.angle,
+            copy.angle.clone(),
             app.placed_gates[0].committed_pos()
         ),
         (
@@ -1255,7 +1255,7 @@ fn shift_pickup_preserves_source_and_parametric_angle() {
             None,
             source.kind,
             source.span,
-            source.angle,
+            source.angle.clone(),
             source.committed_pos()
         )
     );

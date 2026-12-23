@@ -5,7 +5,7 @@ use eframe::egui;
 use crate::app::{AngleAffordance, AngleEditor, GateId, QniApp};
 use crate::colors::{with_alpha, Colors};
 use crate::constants::GATE_SIZE;
-use crate::gates::{GateKind, ParametricAngle};
+use crate::gates::{AngleExpr, GateKind, ParametricAngle};
 use crate::layout::{CircuitProjection, LayoutMetrics};
 use crate::simulation_plan::ColumnAnalysis;
 
@@ -216,7 +216,8 @@ impl QniApp {
         }
         let draft = gate
             .angle
-            .map(|angle| angle.label())
+            .as_ref()
+            .map(AngleExpr::label)
             .unwrap_or_else(|| ParametricAngle::default().label());
         self.angle_editor = Some(AngleEditor {
             gate_id,
@@ -291,6 +292,58 @@ impl QniApp {
         let alpha = editor_underline_alpha(editor.reveal_started_at, now);
         self.paint_underline(ui.painter(), label, colors, alpha);
 
+        // Show 1-click parameter binding chips below the inline editor when
+        // shared parameters already exist in this circuit.
+        let mut clicked_param_chip: Option<String> = None;
+        let mut pointer_in_chip_area = false;
+        if !self.circuit_params.is_empty() {
+            let chip_names: Vec<(String, egui::Color32)> = self
+                .circuit_params
+                .iter()
+                .enumerate()
+                .map(|(idx, (name, _))| {
+                    (
+                        name.to_owned(),
+                        crate::render::param_bar::param_accent_color(idx),
+                    )
+                })
+                .collect();
+            let area_pos = egui::pos2(edit_rect.min.x, edit_rect.max.y + 4.0);
+            let area_resp = egui::Area::new(egui::Id::new("angle-editor-param-chips"))
+                .order(egui::Order::Foreground)
+                .fixed_pos(area_pos)
+                .show(ui.ctx(), |ui| {
+                    egui::Frame::popup(ui.style())
+                        .fill(colors.surface)
+                        .stroke(egui::Stroke::new(1.0, with_alpha(colors.text_strong, 48)))
+                        .corner_radius(egui::CornerRadius::same(6))
+                        .inner_margin(egui::Margin::symmetric(6, 4))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing.x = 4.0;
+                                for (name, accent) in &chip_names {
+                                    let btn = egui::Button::new(
+                                        egui::RichText::new(name)
+                                            .strong()
+                                            .size(11.5)
+                                            .color(*accent),
+                                    )
+                                    .fill(with_alpha(*accent, 22))
+                                    .stroke(egui::Stroke::new(1.0, with_alpha(*accent, 110)))
+                                    .corner_radius(egui::CornerRadius::same(10));
+                                    if ui.add(btn).clicked() {
+                                        clicked_param_chip = Some(name.clone());
+                                    }
+                                }
+                            });
+                        });
+                });
+            pointer_in_chip_area = ui
+                .ctx()
+                .input(|i| i.pointer.latest_pos())
+                .is_some_and(|p| area_resp.response.rect.contains(p));
+        }
+
         let (enter, escape) = ui.input(|input| {
             input
                 .events
@@ -309,11 +362,20 @@ impl QniApp {
                     }
                 })
         });
+        if let Some(chosen_param) = clicked_param_chip {
+            editor.draft = chosen_param;
+            self.angle_editor = Some(editor);
+            self.commit_angle_editor(ui.ctx());
+            return;
+        }
         editor.draft = draft;
         if escape {
             self.angle_editor = None;
             ui.ctx().request_repaint();
-        } else if enter || commit_after_frame || output.response.lost_focus() {
+        } else if enter
+            || commit_after_frame
+            || (output.response.lost_focus() && !pointer_in_chip_area)
+        {
             self.angle_editor = Some(editor);
             self.commit_angle_editor(ui.ctx());
         } else {
@@ -334,7 +396,7 @@ impl QniApp {
         let Some(editor) = self.angle_editor.take() else {
             return true;
         };
-        let Ok(angle) = ParametricAngle::parse_user_input(&editor.draft) else {
+        let Ok(angle) = AngleExpr::parse_user_input(&editor.draft) else {
             ctx.request_repaint();
             return false;
         };
@@ -346,24 +408,29 @@ impl QniApp {
             ctx.request_repaint();
             return true;
         };
-        if self.placed_gates[index].angle == Some(angle) {
+        if self.placed_gates[index].angle.as_ref() == Some(&angle) {
             ctx.request_repaint();
             return true;
         }
         let target_kind = self.placed_gates[index].kind;
         let target_col = self.placed_gates[index].column;
-        let prev_angle = self.placed_gates[index].angle.unwrap_or_default();
+        let prev_angle = self.placed_gates[index].angle.clone().unwrap_or_default();
+        let prev_resolved = prev_angle.resolve(&self.circuit_params);
         let prev_flag = self.placed_gates[index].flag.clone();
         self.begin_circuit_commit();
-        self.placed_gates[index].angle = Some(angle);
+        if let AngleExpr::Param(param_ref) = &angle {
+            self.circuit_params
+                .ensure_with_default(&param_ref.name, prev_resolved);
+        }
+        self.placed_gates[index].angle = Some(angle.clone());
         if target_kind == GateKind::Rzz {
             for gate in &mut self.placed_gates {
                 if gate.kind == GateKind::Rzz
                     && gate.column == target_col
-                    && gate.angle.unwrap_or_default() == prev_angle
+                    && gate.angle.clone().unwrap_or_default() == prev_angle
                     && gate.flag == prev_flag
                 {
-                    gate.angle = Some(angle);
+                    gate.angle = Some(angle.clone());
                 }
             }
         }

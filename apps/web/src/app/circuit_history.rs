@@ -79,6 +79,7 @@ impl QniApp {
     }
 
     pub(crate) fn commit_current_circuit_unchecked(&mut self, ctx: &egui::Context) -> bool {
+        self.prune_unused_circuit_params();
         let json = self.current_circuit_json();
         if !self.accepts_circuit_json(&json) {
             return false;
@@ -138,9 +139,10 @@ impl QniApp {
     }
 
     fn current_circuit_json(&self) -> String {
-        crate::url_circuit::circuit_to_json(
+        crate::url_circuit::circuit_to_json_with_params(
             &self.placed_gates,
             &self.circuit_blocks,
+            &self.circuit_params,
             &self.circuit_title,
             QubitCount::try_new(self.required_visible_wire_count())
                 .expect("visible wire count is at least one"),
@@ -171,6 +173,10 @@ impl QniApp {
         self.placed_gates = circuit.gates;
         self.gate_ids = circuit.gate_ids;
         self.circuit_blocks = circuit.blocks;
+        self.circuit_params = circuit.params;
+        self.hovered_param = None;
+        self.param_popover = None;
+        self.param_scrub = None;
         self.circuit_title = circuit.title;
         self.write_document_title();
         self.exec_mode = ExecMode::for_circuit(self.exec_mode, self.required_qubit_count().get());

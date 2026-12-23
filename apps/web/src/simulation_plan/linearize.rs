@@ -7,14 +7,29 @@ use super::{
 use crate::app::{GateId, PlacedGate};
 use crate::gates::{
     gate_params, gate_params_controlled, phase_params, rx_params, ry_params, rz_params,
-    ColumnControls, GateKind,
+    CircuitParameters, ColumnControls, GateKind,
 };
 use crate::gpu::{Amplitude, Bloch, Density, Measurement, Probability, SlotAllocator, SlotIndex};
 use crate::qubit_bit::QubitBit;
 use crate::qubit_count::QubitCount;
 
+#[cfg(test)]
 pub(crate) fn linearize_ops(
     placed_gates: &[PlacedGate],
+    qubits: QubitCount,
+    snapshot_slot_count: usize,
+) -> Vec<SimulationOp> {
+    linearize_ops_with_params(
+        placed_gates,
+        &CircuitParameters::default(),
+        qubits,
+        snapshot_slot_count,
+    )
+}
+
+pub(crate) fn linearize_ops_with_params(
+    placed_gates: &[PlacedGate],
+    circuit_params: &CircuitParameters,
     qubits: QubitCount,
     snapshot_slot_count: usize,
 ) -> Vec<SimulationOp> {
@@ -141,7 +156,14 @@ pub(crate) fn linearize_ops(
             push_swap_3cnot(&mut ops, bit_a, bit_b, controls, state_count);
         }
 
-        push_rzz_groups(&mut ops, &rzz_targets, qubits, controls, state_count);
+        push_rzz_groups(
+            &mut ops,
+            &rzz_targets,
+            circuit_params,
+            qubits,
+            controls,
+            state_count,
+        );
 
         targets.sort_by_key(|a| a.id);
         let phase_roles = phase_group_roles(&targets, qubits);
@@ -178,8 +200,9 @@ pub(crate) fn linearize_ops(
                 _ => None,
             };
             let params = if let Some(build) = parametric_builder {
-                if let Some(angle) = target.angle {
-                    build(angle.radians_f32(), bit, controls, state_count)
+                if let Some(angle) = &target.angle {
+                    let resolved = angle.resolve(circuit_params);
+                    build(resolved.radians_f32(), bit, controls, state_count)
                 } else if controls.is_uncontrolled() {
                     gate_params(target.kind, bit, state_count)
                 } else {
@@ -674,6 +697,7 @@ fn push_swap_3cnot(
 fn push_rzz_groups(
     ops: &mut Vec<SimulationOp>,
     rzz_targets: &[&PlacedGate],
+    circuit_params: &CircuitParameters,
     qubits: QubitCount,
     controls: ColumnControls,
     state_count: u32,
@@ -694,7 +718,12 @@ fn push_rzz_groups(
     ordered_groups.sort_by_key(|members| members[0].wire);
 
     for members in ordered_groups {
-        let angle = members[0].angle.unwrap_or_default().radians_f32();
+        let angle = members[0]
+            .angle
+            .as_ref()
+            .map(|expr| expr.resolve(circuit_params))
+            .unwrap_or_default()
+            .radians_f32();
         let bits: Vec<QubitBit> = members
             .iter()
             .map(|gate| {

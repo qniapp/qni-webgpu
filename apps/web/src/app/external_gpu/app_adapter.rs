@@ -11,6 +11,7 @@ impl QniApp {
         }
         let input = CircuitInput {
             gates: &self.placed_gates,
+            params: &self.circuit_params,
             qubits: self.external_execution_qubits(),
         };
         if self.external_gpu.start(input, ctx) {
