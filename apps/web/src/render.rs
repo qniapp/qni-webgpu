@@ -18,6 +18,7 @@ mod circuit_palette;
 mod circuit_picker;
 pub(crate) mod flag_input;
 mod gpu_status_pill;
+pub(crate) mod horizontal_scroll;
 mod hover_frame;
 pub(crate) mod long_range_badges;
 pub(crate) mod param_bar;
