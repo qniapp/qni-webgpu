@@ -263,6 +263,16 @@ impl QniApp {
 
         let viewport_rect = self.circuit_viewport_rect.unwrap_or(screen_rect);
         let projection = self.circuit_projection(content_rect, self.circuit_scroll_time);
+        let has_overflowing_gate = self.placed_gates.iter().any(|gate| {
+            let left_x = projection.to_screen(gate.committed_pos()).x;
+            let right_x = left_x + crate::layout::gate_size(gate.kind, gate.span.get()).x;
+            right_x > viewport_rect.max.x + 1.0 || left_x < viewport_rect.min.x - 1.0
+        });
+        if self.circuit_scroll_time <= SCROLL_EPSILON && !has_overflowing_gate {
+            self.horizontal_scrollbar_drag = None;
+            self.circuit_scroll_time_target = None;
+            return;
+        }
         let base_top = if self.mode.uses_browser_state() || !self.palette.is_hidden() {
             self.visible_circuit_top(viewport_rect)
         } else {
