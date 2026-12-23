@@ -77,6 +77,9 @@ pub(crate) struct QniApp {
     pub(crate) param_popover: Option<crate::render::param_bar::ParamPopoverState>,
     /// In-flight horizontal scrub drag on a parameter chip.
     pub(crate) param_scrub: Option<crate::render::param_bar::ParamScrubState>,
+    /// Selected denominator (`4`, `8`, or `16` for `π/4`, `π/8`, `π/16`) for
+    /// parameter slider and scrub stepping.
+    pub(crate) param_step_denom: u32,
     /// qni's optional circuit title (trimmed; empty when absent). Kept so
     /// the serialised circuit round-trips it.
     pub(crate) circuit_title: String,
@@ -279,6 +282,7 @@ impl QniApp {
             hovered_param: None,
             param_popover: None,
             param_scrub: None,
+            param_step_denom: 8,
             circuit_title,
             circuit_scroll_time: 0.0,
             orientation: CircuitOrientation::Horizontal,

@@ -299,7 +299,7 @@ test('invalid active angle editor restores the previous angle', async ({ page })
   const label = geometry.labels[0]
   await page.mouse.click((label.left + label.right) / 2, (label.top + label.bottom) / 2)
   await waitForAngleEditor(page, label.gate_id)
-  await page.keyboard.type('hoge')
+  await page.keyboard.type('1//2')
   await page.keyboard.press('Enter')
   const restoredJson = await waitForValue(
     () => page.evaluate(() => {

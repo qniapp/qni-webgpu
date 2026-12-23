@@ -39,8 +39,8 @@ test('shared parameters survive URL load, popover preset edit, and horizontal sc
   await page.mouse.click(175, 306)
   await page.waitForTimeout(200)
 
-  // Click the π/2 preset inside the popover
-  await page.mouse.click(204, 394)
+  // Click the π/2 major tick label inside the popover
+  await page.mouse.click(197, 407)
   await expect.poll(readParams).toEqual({ γ: 'π_2', β: 'π_4' })
 
   // Close the popover by clicking empty canvas

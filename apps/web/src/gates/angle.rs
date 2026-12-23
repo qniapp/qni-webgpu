@@ -58,6 +58,14 @@ impl ParametricAngle {
         self.label().replacen('/', "_", 1)
     }
 
+    pub(crate) fn numerator(self) -> i32 {
+        self.numerator
+    }
+
+    pub(crate) fn denominator(self) -> u32 {
+        self.denominator.get()
+    }
+
     pub(crate) fn radians_f32(&self) -> f32 {
         (self.numerator as f32) * std::f32::consts::PI / (self.denominator.get() as f32)
     }

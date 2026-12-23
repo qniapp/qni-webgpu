@@ -1,7 +1,9 @@
+use std::num::NonZeroU32;
+
 use eframe::egui;
 
 use crate::app::{ExecMode, QniApp};
-use crate::colors::{with_alpha, Colors};
+use crate::colors::{flexoki, with_alpha, Colors};
 use crate::constants::{GATE_SIZE, LINE_LEFT_OFFSET, LINE_Y, TOOLBAR_HEIGHT};
 use crate::gates::{AngleExpr, ParametricAngle};
 
@@ -9,17 +11,23 @@ use crate::gates::{AngleExpr, ParametricAngle};
 /// is active.
 pub(crate) const PARAM_BAR_HEIGHT: f32 = 42.0;
 const CHIP_HEIGHT: f32 = 24.0;
+const CHIP_MIN_WIDTH: f32 = 96.0;
 const CHIP_GAP: f32 = 8.0;
 const SCRUB_DRAG_THRESHOLD: f32 = 4.0;
-const SCRUB_PIXELS_PER_STEP: f32 = 12.0;
+const SCRUB_PIXELS_PER_STEP: f32 = 14.0;
+const MAX_POPOVER_DENOM: u32 = 64;
 
 #[derive(Clone, Debug)]
 pub(crate) struct ParamPopoverState {
     pub(crate) name: String,
-    pub(crate) draft: String,
+    pub(crate) num_draft: String,
+    pub(crate) den_draft: String,
+    pub(crate) num: i32,
+    pub(crate) denom: u32,
     pub(crate) anchor_rect: egui::Rect,
     pub(crate) just_opened: bool,
     pub(crate) slider_dragging: bool,
+    pub(crate) drag_display: Option<String>,
     pub(crate) overlay_rect: Option<egui::Rect>,
 }
 
@@ -29,6 +37,7 @@ pub(crate) struct ParamScrubState {
     pub(crate) start_x: f32,
     pub(crate) start_steps_64: i32,
     pub(crate) last_applied: ParametricAngle,
+    pub(crate) drag_display: Option<String>,
     pub(crate) moved: bool,
 }
 
@@ -36,6 +45,130 @@ pub(crate) struct ParamScrubState {
 /// index so `γ` and `β` stay visually distinct).
 pub(crate) fn param_accent_color(index: usize) -> egui::Color32 {
     crate::colors::param_accent_color(index)
+}
+
+fn format_unreduced_pi(steps: i32, denom: u32) -> String {
+    match (steps, denom) {
+        (0, _) => "0".to_owned(),
+        (1, 1) => "π".to_owned(),
+        (-1, 1) => "-π".to_owned(),
+        (n, 1) => format!("{n}π"),
+        (1, d) => format!("π/{d}"),
+        (-1, d) => format!("-π/{d}"),
+        (n, d) => format!("{n}π/{d}"),
+    }
+}
+
+fn initial_num_den(angle: ParametricAngle, default_denom: u32) -> (i32, u32) {
+    let num = angle.numerator();
+    let den = angle.denominator();
+    if num == 0 {
+        (0, default_denom.clamp(2, MAX_POPOVER_DENOM))
+    } else {
+        (num, den.clamp(1, MAX_POPOVER_DENOM))
+    }
+}
+
+fn parse_signed_int(s: &str) -> Option<i32> {
+    let trimmed = s.trim().replace('−', "-");
+    trimmed.parse::<i32>().ok()
+}
+
+fn parse_positive_u32(s: &str) -> Option<u32> {
+    let v = s.trim().parse::<u32>().ok()?;
+    (v >= 1).then_some(v)
+}
+
+/// Normalize `(num, new_den)` when the user commits a denominator change.
+/// - Clamps `new_den` into `1..=MAX_POPOVER_DENOM`.
+/// - Preserves `num` when it stays within `[0, new_den]` (or `[-new_den, new_den]`),
+///   so `3π/4` → `3π/7` or `3π/8` works directly.
+/// - If `num` exceeds `new_den` after shrinking the denominator (e.g. `13π/32` → den `7`,
+///   or `13π/32` → den `4`), rescales `num` to the nearest angle `round(num * new_den / old_den)`
+///   so the angle never jumps wildly past π or 2π.
+fn normalize_on_denom_commit(num: i32, old_den: u32, raw_new_den: u32) -> (i32, u32) {
+    let new_den = raw_new_den.clamp(1, MAX_POPOVER_DENOM);
+    let max_period = (new_den * 2) as i32;
+    let adjusted_num = if num == 0 {
+        0
+    } else if new_den < old_den && num.unsigned_abs() > new_den {
+        let scaled =
+            (f64::from(num) * f64::from(new_den) / f64::from(old_den.max(1))).round() as i32;
+        if scaled == 0 {
+            num.signum()
+        } else {
+            scaled
+        }
+    } else if num.unsigned_abs() > max_period as u32 {
+        num.rem_euclid(max_period)
+    } else {
+        num
+    };
+    (adjusted_num, new_den)
+}
+
+/// Normalize a committed numerator into `[-2*den, 2*den]` (wrapping large values modulo `2*den`).
+fn normalize_on_num_commit(raw_num: i32, denom: u32) -> i32 {
+    let period = (denom.clamp(1, MAX_POPOVER_DENOM) * 2) as i32;
+    if raw_num.unsigned_abs() > period as u32 {
+        raw_num.rem_euclid(period)
+    } else {
+        raw_num
+    }
+}
+
+fn draw_mini_phase_dial(
+    ui: &mut egui::Ui,
+    angle: ParametricAngle,
+    accent: egui::Color32,
+    colors: &Colors,
+) {
+    let size = egui::vec2(24.0, 24.0);
+    let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+    let painter = ui.painter();
+    let center = rect.center();
+    let r = 10.5_f32;
+    painter.circle_filled(center, r, flexoki::BG_2);
+
+    // Match amplitude_render.wgsl / tooltip needle orientation:
+    // 0° points straight up, positive phase rotates counter-clockwise.
+    let tau = std::f32::consts::TAU;
+    let phase = angle.radians_f32().rem_euclid(tau);
+    if phase > 1e-4 {
+        let steps = ((phase / tau) * 36.0).ceil().clamp(2.0, 36.0) as usize;
+        let fill = with_alpha(accent, 42);
+        let mut mesh = egui::Mesh::default();
+        mesh.colored_vertex(center, fill);
+        for i in 0..=steps {
+            let a = phase * (i as f32 / steps as f32);
+            let p = egui::pos2(
+                center.x - a.sin() * (r - 0.5),
+                center.y - a.cos() * (r - 0.5),
+            );
+            mesh.colored_vertex(p, fill);
+            if i > 0 {
+                mesh.add_triangle(0, i as u32, (i + 1) as u32);
+            }
+        }
+        painter.add(egui::Shape::mesh(mesh));
+    }
+
+    // Subtle circle outline + 0° reference tick at top (12 o'clock)
+    painter.circle_stroke(center, r, egui::Stroke::new(1.1, flexoki::UI_2));
+    painter.line_segment(
+        [
+            egui::pos2(center.x, center.y - r),
+            egui::pos2(center.x, center.y - r + 2.5),
+        ],
+        egui::Stroke::new(1.1, flexoki::TX_3),
+    );
+
+    let tip = egui::pos2(
+        center.x - phase.sin() * (r - 1.2),
+        center.y - phase.cos() * (r - 1.2),
+    );
+    painter.line_segment([center, tip], egui::Stroke::new(1.8, accent));
+    painter.circle_filled(center, 1.6, colors.state_needle);
 }
 
 impl QniApp {
@@ -136,14 +269,28 @@ impl QniApp {
 
         for (idx, (name, value)) in params_snapshot.iter().enumerate() {
             let accent = param_accent_color(idx);
-            let value_text = value.label();
+            let drag_override = self
+                .param_scrub
+                .as_ref()
+                .filter(|s| s.name == *name && s.moved)
+                .and_then(|s| s.drag_display.as_deref())
+                .or_else(|| {
+                    self.param_popover
+                        .as_ref()
+                        .filter(|p| p.name == *name && p.slider_dragging)
+                        .and_then(|p| p.drag_display.as_deref())
+                });
+            let value_text = drag_override
+                .map(str::to_owned)
+                .unwrap_or_else(|| value.label());
             let name_galley = painter.layout_no_wrap(name.clone(), font_bold.clone(), accent);
             let eq_galley = painter.layout_no_wrap(
                 format!(" = {value_text}"),
                 font_mono.clone(),
                 colors.text_strong,
             );
-            let chip_w = 10.0 + 7.0 + 6.0 + name_galley.size().x + eq_galley.size().x + 12.0;
+            let chip_w = (10.0 + 7.0 + 6.0 + name_galley.size().x + eq_galley.size().x + 12.0)
+                .max(CHIP_MIN_WIDTH);
             let chip_rect = egui::Rect::from_min_size(
                 egui::pos2(cursor_x, bar_rect.min.y),
                 egui::vec2(chip_w, CHIP_HEIGHT),
@@ -232,6 +379,7 @@ impl QniApp {
                         start_x: pos.x,
                         start_steps_64: value.to_pi_steps(64, false),
                         last_applied: *value,
+                        drag_display: None,
                         moved: false,
                     });
                 }
@@ -240,6 +388,7 @@ impl QniApp {
                 if let Some(pos) = response.interact_pointer_pos() {
                     let mut started_move = false;
                     let mut pending_angle: Option<ParametricAngle> = None;
+                    let base_denom = self.param_step_denom.clamp(2, 32);
                     if let Some(scrub) = self.param_scrub.as_mut() {
                         if scrub.name == *name {
                             let dx = pos.x - scrub.start_x;
@@ -249,10 +398,18 @@ impl QniApp {
                                     started_move = true;
                                 }
                                 let fine = ctx.input(|i| i.modifiers.shift);
-                                let unit_64 = if fine { 1 } else { 4 }; // π/64 or π/16
+                                let step_denom = if fine { 64_u32 } else { base_denom };
                                 let delta_steps = (dx / SCRUB_PIXELS_PER_STEP).round() as i32;
-                                let target_64 = scrub.start_steps_64 + delta_steps * unit_64;
-                                let new_angle = ParametricAngle::from_pi_steps(target_64, 64);
+                                let base_steps = (f64::from(scrub.start_steps_64)
+                                    * f64::from(step_denom)
+                                    / 64.0)
+                                    .round()
+                                    as i32;
+                                let target_steps = base_steps + delta_steps;
+                                let new_angle =
+                                    ParametricAngle::from_pi_steps(target_steps, step_denom);
+                                scrub.drag_display =
+                                    Some(format_unreduced_pi(target_steps, step_denom));
                                 if new_angle != scrub.last_applied {
                                     scrub.last_applied = new_angle;
                                     pending_angle = Some(new_angle);
@@ -285,12 +442,17 @@ impl QniApp {
                     self.param_popover = None;
                 } else {
                     self.angle_editor = None;
+                    let (num, denom) = initial_num_den(*value, self.param_step_denom);
                     self.param_popover = Some(ParamPopoverState {
                         name: name.clone(),
-                        draft: value.label(),
+                        num_draft: num.to_string(),
+                        den_draft: denom.to_string(),
+                        num,
+                        denom,
                         anchor_rect: chip_rect,
                         just_opened: true,
                         slider_dragging: false,
+                        drag_display: None,
                         overlay_rect: None,
                     });
                 }
@@ -344,12 +506,14 @@ impl QniApp {
             return;
         };
         let accent = self.param_color(&pop.name);
-        let pop_w = 216.0_f32;
+        let pop_w = 244.0_f32;
+        let inner_pad_x = 12.0_f32;
+        let inner_w = pop_w - inner_pad_x * 2.0;
         let anchor_x = pop.anchor_rect.min.x.clamp(
             screen_rect.min.x + 8.0,
             (screen_rect.max.x - pop_w - 8.0).max(8.0),
         );
-        let anchor_y = (pop.anchor_rect.max.y + 6.0).min(screen_rect.max.y - 110.0);
+        let anchor_y = (pop.anchor_rect.max.y + 6.0).min(screen_rect.max.y - 104.0);
 
         let mut close_popover = ctx.input(|i| i.key_pressed(egui::Key::Escape));
         let mut commit_now = false;
@@ -360,59 +524,193 @@ impl QniApp {
             .fixed_pos(egui::pos2(anchor_x, anchor_y))
             .show(ctx, |ui| {
                 egui::Frame::popup(ui.style())
-                    .fill(colors.surface)
-                    .stroke(egui::Stroke::new(1.2, with_alpha(accent, 140)))
+                    .fill(flexoki::BG)
+                    .stroke(egui::Stroke::new(1.0, flexoki::UI_2))
                     .corner_radius(egui::CornerRadius::same(8))
-                    .inner_margin(egui::Margin::symmetric(10, 8))
+                    .inner_margin(egui::Margin::symmetric(inner_pad_x as i8, 10))
                     .show(ui, |ui| {
-                        ui.set_width(pop_w - 20.0);
-                        // Row 1: name = [text input]
+                        ui.set_width(inner_w);
+
+                        // Row 1: name + 24px phase dial + "=" + [ num ] π / [ den ]
                         ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 5.0;
+                            ui.visuals_mut().widgets.inactive.bg_stroke =
+                                egui::Stroke::new(1.0, flexoki::UI_2);
+                            ui.visuals_mut().widgets.hovered.bg_stroke =
+                                egui::Stroke::new(1.0, flexoki::TX_3);
                             ui.label(
-                                egui::RichText::new(format!("{} =", pop.name))
+                                egui::RichText::new(&pop.name)
                                     .strong()
                                     .color(accent)
-                                    .size(13.0),
+                                    .size(13.5),
                             );
-                            let te = ui.add(
-                                egui::TextEdit::singleline(&mut pop.draft)
+                            draw_mini_phase_dial(ui, current_val, accent, colors);
+                            ui.label(egui::RichText::new("=").color(flexoki::TX_2).size(12.5));
+
+                            let num_te = ui.add(
+                                egui::TextEdit::singleline(&mut pop.num_draft)
                                     .font(egui::FontId::monospace(12.5))
-                                    .desired_width(110.0)
-                                    .hint_text("3π/4"),
+                                    .desired_width(44.0)
+                                    .horizontal_align(egui::Align::Center),
                             );
                             if pop.just_opened {
-                                te.request_focus();
+                                num_te.request_focus();
                             }
-                            if te.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                                if let Ok(parsed) = ParametricAngle::parse_user_input(&pop.draft) {
-                                    pop.draft = parsed.label();
-                                    live_update = Some(parsed);
+
+                            ui.label(
+                                egui::RichText::new("π /")
+                                    .font(egui::FontId::monospace(12.5))
+                                    .color(flexoki::TX_2),
+                            );
+
+                            let den_te = ui.add(
+                                egui::TextEdit::singleline(&mut pop.den_draft)
+                                    .font(egui::FontId::monospace(12.5))
+                                    .desired_width(44.0)
+                                    .horizontal_align(egui::Align::Center),
+                            );
+
+                            // Up/Down arrow stepping inside numerator or denominator box
+                            let arrow_delta = if ui.input(|i| i.key_pressed(egui::Key::ArrowUp)) {
+                                1
+                            } else if ui.input(|i| i.key_pressed(egui::Key::ArrowDown)) {
+                                -1
+                            } else {
+                                0
+                            };
+                            if arrow_delta != 0 && num_te.has_focus() {
+                                pop.num = normalize_on_num_commit(pop.num + arrow_delta, pop.denom);
+                                pop.num_draft = pop.num.to_string();
+                                if let Some(d) = NonZeroU32::new(pop.denom) {
+                                    live_update =
+                                        Some(ParametricAngle::from_pi_fraction(pop.num, d));
                                     commit_now = true;
                                 }
-                            } else if te.changed() {
-                                if let Ok(parsed) = ParametricAngle::parse_user_input(&pop.draft) {
-                                    live_update = Some(parsed);
+                            } else if arrow_delta != 0 && den_te.has_focus() {
+                                let next_d = (pop.denom as i32 + arrow_delta)
+                                    .clamp(1, MAX_POPOVER_DENOM as i32)
+                                    as u32;
+                                if next_d != pop.denom {
+                                    let (adj_n, adj_d) =
+                                        normalize_on_denom_commit(pop.num, pop.denom, next_d);
+                                    pop.num = adj_n;
+                                    pop.denom = adj_d;
+                                    pop.num_draft = adj_n.to_string();
+                                    pop.den_draft = adj_d.to_string();
+                                    if let Some(d) = NonZeroU32::new(adj_d) {
+                                        live_update =
+                                            Some(ParametricAngle::from_pi_fraction(adj_n, d));
+                                        commit_now = true;
+                                    }
+                                }
+                            }
+
+                            // Live preview while typing: avoid flashing wild angles mid-keystroke
+                            // (e.g. typing "1" on the way to "16" when num = 13).
+                            if num_te.changed() {
+                                if let Some(n) = parse_signed_int(&pop.num_draft) {
+                                    if n.unsigned_abs() <= pop.denom * 2 {
+                                        pop.num = n;
+                                        if let Some(d) = NonZeroU32::new(pop.denom) {
+                                            live_update =
+                                                Some(ParametricAngle::from_pi_fraction(n, d));
+                                        }
+                                    }
+                                }
+                            }
+                            if den_te.changed() {
+                                if let Some(d_raw) = parse_positive_u32(&pop.den_draft) {
+                                    if d_raw <= MAX_POPOVER_DENOM && pop.num.unsigned_abs() <= d_raw
+                                    {
+                                        pop.denom = d_raw;
+                                        if let Some(d) = NonZeroU32::new(d_raw) {
+                                            live_update =
+                                                Some(ParametricAngle::from_pi_fraction(pop.num, d));
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Commit & normalize on Enter or focus loss
+                            if num_te.lost_focus() {
+                                let committed_n = parse_signed_int(&pop.num_draft)
+                                    .map(|n| normalize_on_num_commit(n, pop.denom))
+                                    .unwrap_or(pop.num);
+                                pop.num = committed_n;
+                                pop.num_draft = committed_n.to_string();
+                                if let Some(d) = NonZeroU32::new(pop.denom) {
+                                    live_update =
+                                        Some(ParametricAngle::from_pi_fraction(committed_n, d));
+                                    commit_now = true;
+                                }
+                            }
+                            if den_te.lost_focus() {
+                                if let Some(d_raw) = parse_positive_u32(&pop.den_draft) {
+                                    let (adj_n, adj_d) =
+                                        normalize_on_denom_commit(pop.num, pop.denom, d_raw);
+                                    pop.num = adj_n;
+                                    pop.denom = adj_d;
+                                    pop.num_draft = adj_n.to_string();
+                                    pop.den_draft = adj_d.to_string();
+                                    if let Some(d) = NonZeroU32::new(adj_d) {
+                                        live_update =
+                                            Some(ParametricAngle::from_pi_fraction(adj_n, d));
+                                        commit_now = true;
+                                    }
+                                } else {
+                                    // Invalid/empty denominator -> restore previous valid value
+                                    pop.den_draft = pop.denom.to_string();
                                 }
                             }
                         });
 
-                        ui.add_space(4.0);
+                        ui.add_space(8.0);
 
-                        // Row 2: 0..2π slider in π/16 increments
-                        let mut step_16 = current_val.to_pi_steps(16, true);
-                        let prev_step = step_16;
-                        let slider_resp = ui.add(
-                            egui::Slider::new(&mut step_16, 0..=32)
-                                .show_value(false)
-                                .trailing_fill(true),
-                        );
+                        // Row 2: Full-width Flexoki slider (0..2π in π/denom steps)
+                        let denom = pop.denom.clamp(1, MAX_POPOVER_DENOM);
+                        let max_step = (denom * 2) as i32;
+                        let mut step = if pop.num == max_step {
+                            max_step
+                        } else {
+                            pop.num.rem_euclid(max_step)
+                        };
+                        let prev_step = step;
+
+                        let slider_resp = ui
+                            .scope(|ui| {
+                                ui.spacing_mut().slider_width = inner_w;
+                                let visuals = ui.visuals_mut();
+                                visuals.widgets.inactive.bg_fill = flexoki::BG_2;
+                                visuals.widgets.hovered.bg_fill = flexoki::UI;
+                                visuals.widgets.active.bg_fill = flexoki::UI;
+                                visuals.selection.bg_fill = accent;
+                                visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.5, accent);
+                                visuals.widgets.hovered.fg_stroke = egui::Stroke::new(1.8, accent);
+                                visuals.widgets.active.fg_stroke = egui::Stroke::new(2.0, accent);
+                                visuals.widgets.inactive.weak_bg_fill = flexoki::BG;
+                                visuals.widgets.hovered.weak_bg_fill = flexoki::BG;
+                                visuals.widgets.active.weak_bg_fill = flexoki::BG;
+                                ui.add(
+                                    egui::Slider::new(&mut step, 0..=max_step)
+                                        .show_value(false)
+                                        .trailing_fill(true)
+                                        .handle_shape(egui::style::HandleShape::Circle),
+                                )
+                            })
+                            .inner;
+
                         if slider_resp.drag_started() {
                             pop.slider_dragging = true;
+                            pop.drag_display = Some(format_unreduced_pi(step, denom));
                             self.begin_circuit_commit();
                         }
-                        if step_16 != prev_step {
-                            let new_angle = ParametricAngle::from_pi_steps(step_16, 16);
-                            pop.draft = new_angle.label();
+                        if step != prev_step {
+                            pop.num = step;
+                            pop.num_draft = step.to_string();
+                            let new_angle = ParametricAngle::from_pi_steps(step, denom);
+                            if pop.slider_dragging {
+                                pop.drag_display = Some(format_unreduced_pi(step, denom));
+                            }
                             live_update = Some(new_angle);
                             if !pop.slider_dragging {
                                 commit_now = true;
@@ -420,41 +718,125 @@ impl QniApp {
                         }
                         if slider_resp.drag_stopped() && pop.slider_dragging {
                             pop.slider_dragging = false;
+                            pop.drag_display = None;
                             commit_now = true;
                         }
 
-                        ui.add_space(4.0);
+                        // Custom tick strip aligned with slider travel range
+                        let slider_rect = slider_resp.rect;
+                        let handle_r = 7.0_f32;
+                        let track_left = slider_rect.min.x + handle_r;
+                        let track_right = slider_rect.max.x - handle_r;
+                        let track_w = (track_right - track_left).max(1.0);
 
-                        // Row 3: Quick preset buttons
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 4.0;
-                            for preset in ["0", "π/4", "π/2", "3π/4", "π"] {
-                                let is_cur = current_val.label() == preset;
-                                let btn = egui::Button::new(
-                                    egui::RichText::new(preset).size(11.0).color(if is_cur {
-                                        colors.surface
-                                    } else {
-                                        colors.text_strong
-                                    }),
-                                )
-                                .fill(if is_cur {
-                                    accent
-                                } else {
-                                    with_alpha(accent, 18)
-                                })
-                                .corner_radius(egui::CornerRadius::same(4));
-                                if ui.add(btn).clicked() {
-                                    if let Ok(parsed) = ParametricAngle::parse_qni(preset) {
-                                        pop.draft = parsed.label();
-                                        live_update = Some(parsed);
-                                        commit_now = true;
-                                    }
-                                }
+                        let (tick_rect, _) =
+                            ui.allocate_exact_size(egui::vec2(inner_w, 7.0), egui::Sense::hover());
+                        let painter = ui.painter();
+                        // Minor ticks for every 1/denom step (when denom <= 24 so ticks stay crisp)
+                        if denom <= 24 {
+                            for s in 0..=max_step {
+                                let t = s as f32 / max_step as f32;
+                                let x = track_left + t * track_w;
+                                painter.line_segment(
+                                    [
+                                        egui::pos2(x, tick_rect.min.y),
+                                        egui::pos2(x, tick_rect.min.y + 3.0),
+                                    ],
+                                    egui::Stroke::new(1.0, flexoki::UI_2),
+                                );
                             }
-                        });
+                        }
+                        // Major ticks at 0, π/2, π, 3π/2, 2π
+                        for q in 0..=4 {
+                            let t = q as f32 * 0.25;
+                            let x = track_left + t * track_w;
+                            painter.line_segment(
+                                [
+                                    egui::pos2(x, tick_rect.min.y),
+                                    egui::pos2(x, tick_rect.min.y + 6.0),
+                                ],
+                                egui::Stroke::new(1.0, flexoki::TX_3),
+                            );
+                        }
+
+                        // Clickable major tick labels: 0, π/2, π, 3π/2, 2π
+                        let (label_rect, _) =
+                            ui.allocate_exact_size(egui::vec2(inner_w, 15.0), egui::Sense::hover());
+                        let tick_font = egui::FontId::monospace(10.5);
+                        const MAJOR_TICKS: [(&str, i32, f32); 5] = [
+                            ("0", 0, 0.0),
+                            ("π/2", 1, 0.25),
+                            ("π", 2, 0.5),
+                            ("3π/2", 3, 0.75),
+                            ("2π", 4, 1.0),
+                        ];
+                        for (idx, &(text, quarter_turns, t)) in MAJOR_TICKS.iter().enumerate() {
+                            let target_angle = ParametricAngle::from_pi_steps(quarter_turns, 2);
+                            let is_active = current_val == target_angle;
+                            let x = track_left + t * track_w;
+                            let hit_w = 34.0_f32;
+                            let hit_min_x = if idx == 0 {
+                                label_rect.min.x
+                            } else if idx == MAJOR_TICKS.len() - 1 {
+                                label_rect.max.x - hit_w
+                            } else {
+                                (x - hit_w * 0.5).clamp(label_rect.min.x, label_rect.max.x - hit_w)
+                            };
+                            let hit_rect = egui::Rect::from_min_size(
+                                egui::pos2(hit_min_x, label_rect.min.y - 2.0),
+                                egui::vec2(hit_w, 17.0),
+                            );
+                            let resp = ui.interact(
+                                hit_rect,
+                                ui.id().with(("param-tick", idx)),
+                                egui::Sense::click(),
+                            );
+                            if resp.hovered() {
+                                ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
+                            }
+                            let color = if resp.hovered() || is_active {
+                                accent
+                            } else {
+                                flexoki::TX_2
+                            };
+                            let align = if idx == 0 {
+                                egui::Align2::LEFT_CENTER
+                            } else if idx == MAJOR_TICKS.len() - 1 {
+                                egui::Align2::RIGHT_CENTER
+                            } else {
+                                egui::Align2::CENTER_CENTER
+                            };
+                            let anchor = egui::pos2(
+                                if idx == 0 {
+                                    label_rect.min.x
+                                } else if idx == MAJOR_TICKS.len() - 1 {
+                                    label_rect.max.x
+                                } else {
+                                    x
+                                },
+                                label_rect.center().y,
+                            );
+                            ui.painter()
+                                .text(anchor, align, text, tick_font.clone(), color);
+                            if resp.clicked() {
+                                if denom % 2 == 0 {
+                                    pop.num = quarter_turns * (denom / 2) as i32;
+                                } else {
+                                    let (n, d) = initial_num_den(target_angle, denom);
+                                    pop.num = n;
+                                    pop.denom = d;
+                                    pop.den_draft = d.to_string();
+                                }
+                                pop.num_draft = pop.num.to_string();
+                                pop.drag_display = None;
+                                live_update = Some(target_angle);
+                                commit_now = true;
+                            }
+                        }
                     });
             });
 
+        self.param_step_denom = pop.denom.clamp(2, 32);
         let pop_rect = area_resp.response.rect;
         pop.overlay_rect = Some(pop_rect);
 
@@ -474,7 +856,13 @@ impl QniApp {
                         .is_some_and(|p| !pop_rect.contains(p) && !pop.anchor_rect.contains(p))
             });
             if clicked_outside {
-                if let Ok(parsed) = ParametricAngle::parse_user_input(&pop.draft) {
+                let raw_n = parse_signed_int(&pop.num_draft).unwrap_or(pop.num);
+                let (adj_n, adj_d) = match parse_positive_u32(&pop.den_draft) {
+                    Some(d_raw) => normalize_on_denom_commit(raw_n, pop.denom, d_raw),
+                    None => (normalize_on_num_commit(raw_n, pop.denom), pop.denom),
+                };
+                if let Some(d) = NonZeroU32::new(adj_d) {
+                    let parsed = ParametricAngle::from_pi_fraction(adj_n, d);
                     if Some(parsed) != self.circuit_params.get(&pop.name) {
                         self.apply_live_param_value(&pop.name, parsed, ctx);
                         self.commit_current_circuit(ctx);
@@ -488,5 +876,37 @@ impl QniApp {
         if !close_popover {
             self.param_popover = Some(pop);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shrinking_denom_rescales_oversized_numerator_to_nearest_angle() {
+        // 13π/32 -> den 7: 13 * 7 / 32 = 2.84375 -> 3π/7
+        assert_eq!(normalize_on_denom_commit(13, 32, 7), (3, 7));
+        // 13π/32 -> den 4: 13 * 4 / 32 = 1.625 -> 2π/4
+        assert_eq!(normalize_on_denom_commit(13, 32, 4), (2, 4));
+        // 1π/32 -> den 4: stays at least 1π/4 (not collapsed to 0)
+        assert_eq!(normalize_on_denom_commit(1, 32, 4), (1, 4));
+    }
+
+    #[test]
+    fn denom_edit_keeps_numerator_when_in_range() {
+        assert_eq!(normalize_on_denom_commit(3, 4, 7), (3, 7));
+        assert_eq!(normalize_on_denom_commit(3, 4, 8), (3, 8));
+        assert_eq!(normalize_on_denom_commit(0, 8, 5), (0, 5));
+    }
+
+    #[test]
+    fn oversized_denom_and_num_are_clamped_cleanly() {
+        assert_eq!(
+            normalize_on_denom_commit(3, 8, 9999),
+            (3, MAX_POPOVER_DENOM)
+        );
+        assert_eq!(normalize_on_num_commit(999, 4), 7); // 999 mod 8 = 7
+        assert_eq!(normalize_on_num_commit(-9, 4), 7); // -9 rem_euclid 8 = 7
     }
 }
