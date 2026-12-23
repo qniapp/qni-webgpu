@@ -19,6 +19,7 @@ mod circuit_picker;
 pub(crate) mod flag_input;
 mod gpu_status_pill;
 mod hover_frame;
+pub(crate) mod long_range_badges;
 pub(crate) mod param_bar;
 mod popover;
 pub(crate) mod restart_button;
