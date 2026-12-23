@@ -4,7 +4,7 @@ use std::collections::{BTreeSet, HashMap};
 use crate::layout::gate_width_cols;
 
 use crate::constants::{GATE_SIZE, LINE_GAP, LINE_LEFT_OFFSET, LINE_Y, SLOT_SPACING};
-use crate::gates::{GateFlag, GateKind, GateSpan, ParametricAngle};
+use crate::gates::{AngleExpr, GateFlag, GateKind, GateSpan};
 use crate::qubit_count::{QubitCapacity, QubitCount, QubitCountError};
 
 use super::QniApp;
@@ -30,12 +30,12 @@ pub(crate) struct PlacedGate {
     /// resizable-span gates (Probability, Amplitude, QFT / QFT†) can grow via hover-revealed
     /// resize handles.
     pub(crate) span: GateSpan,
-    /// Angle value for parametric gates (`GateKind::Phase` / `Rx` / `Ry` / `Rz`).
-    /// `Some` stores a qni-compatible, normalized value object. Palette-placed
-    /// parametric gates store the explicit default `π/2` so the circuit can show
-    /// the angle label immediately. `None` still represents a bare legacy token
-    /// and is evaluated as the gate's default.
-    pub(crate) angle: Option<ParametricAngle>,
+    /// Angle expression for parametric gates (`GateKind::Phase` / `Rx` / `Ry` / `Rz` / `Rzz`).
+    /// `Some` stores a fixed rational-π angle or a symbolic parameter reference.
+    /// Palette-placed parametric gates store the explicit default `π/2` so the
+    /// circuit can show the angle label immediately. `None` still represents a
+    /// bare legacy token and is evaluated as the gate's default.
+    pub(crate) angle: Option<AngleExpr>,
     /// qni measurement variable link: `Measure>name` writes the measured bit
     /// into `name`; `X<name` applies only when `name` is 1. Always fits
     /// `kind` (see `GateFlag::fits`).
@@ -49,7 +49,7 @@ impl PlacedGate {
         column: CircuitColumnIndex,
         wire: WireIndex,
         span: GateSpan,
-        angle: Option<ParametricAngle>,
+        angle: Option<AngleExpr>,
     ) -> Self {
         Self {
             id,

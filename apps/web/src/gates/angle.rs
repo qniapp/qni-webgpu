@@ -58,9 +58,317 @@ impl ParametricAngle {
         self.label().replacen('/', "_", 1)
     }
 
+    pub(crate) fn numerator(self) -> i32 {
+        self.numerator
+    }
+
+    pub(crate) fn denominator(self) -> u32 {
+        self.denominator.get()
+    }
+
     pub(crate) fn radians_f32(&self) -> f32 {
         (self.numerator as f32) * std::f32::consts::PI / (self.denominator.get() as f32)
     }
+
+    pub(crate) fn scale(&self, coeff_num: i32, coeff_den: NonZeroU32) -> Self {
+        let num = i128::from(self.numerator) * i128::from(coeff_num);
+        let den = u64::from(self.denominator.get()) * u64::from(coeff_den.get());
+        let d = gcd(num.unsigned_abs() as u64, den);
+        let reduced_num = (num / i128::from(d)) as i64;
+        let reduced_den = den / d;
+        normalize_fraction(reduced_num, reduced_den).unwrap_or_default()
+    }
+
+    /// Approximate angle in units of `π / steps_per_pi` (wrapped into `0..=2*steps_per_pi`
+    /// when `wrap_positive` is true, or signed otherwise).
+    pub(crate) fn to_pi_steps(self, steps_per_pi: u32, wrap_positive: bool) -> i32 {
+        let raw = (f64::from(self.numerator) * f64::from(steps_per_pi)
+            / f64::from(self.denominator.get()))
+        .round() as i32;
+        if wrap_positive {
+            let period = (2 * steps_per_pi) as i32;
+            if raw == period {
+                period
+            } else {
+                raw.rem_euclid(period)
+            }
+        } else {
+            raw
+        }
+    }
+
+    pub(crate) fn from_pi_steps(steps: i32, steps_per_pi: u32) -> Self {
+        Self::from_pi_fraction(
+            steps,
+            NonZeroU32::new(steps_per_pi).expect("steps_per_pi > 0"),
+        )
+    }
+}
+
+/// Symbolic reference to a named circuit parameter with a rational scalar factor:
+/// `(coeff_num / coeff_den) * name` (e.g., `γ`, `-γ`, `2γ`, `γ/2`, `3γ/4`).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct ParamRef {
+    pub(crate) name: String,
+    pub(crate) coeff_num: i32,
+    pub(crate) coeff_den: NonZeroU32,
+}
+
+impl ParamRef {
+    pub(crate) fn label(&self) -> String {
+        let sign = if self.coeff_num < 0 { "-" } else { "" };
+        let coeff = self.coeff_num.unsigned_abs();
+        let den = self.coeff_den.get();
+        let name = &self.name;
+        match (coeff, den) {
+            (1, 1) => format!("{sign}{name}"),
+            (_, 1) => format!("{sign}{coeff}{name}"),
+            (1, _) => format!("{sign}{name}/{den}"),
+            _ => format!("{sign}{coeff}{name}/{den}"),
+        }
+    }
+
+    pub(crate) fn url_label(&self) -> String {
+        self.label().replacen('/', "_", 1)
+    }
+
+    pub(crate) fn resolve(&self, params: &CircuitParameters) -> ParametricAngle {
+        let base = params.get(&self.name).unwrap_or_default();
+        base.scale(self.coeff_num, self.coeff_den)
+    }
+}
+
+/// Gate angle expression: either a fixed rational multiple of `π` or a named
+/// shared parameter with an optional rational coefficient.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum AngleExpr {
+    Fixed(ParametricAngle),
+    Param(ParamRef),
+}
+
+impl Default for AngleExpr {
+    fn default() -> Self {
+        Self::Fixed(ParametricAngle::default())
+    }
+}
+
+impl From<ParametricAngle> for AngleExpr {
+    fn from(angle: ParametricAngle) -> Self {
+        Self::Fixed(angle)
+    }
+}
+
+impl AngleExpr {
+    pub(crate) fn parse_qni(input: &str) -> Result<Self, ParametricAngleError> {
+        let trimmed = trim_ascii(input);
+        if let Ok(fixed) = ParametricAngle::parse_qni(trimmed) {
+            return Ok(Self::Fixed(fixed));
+        }
+        parse_param_expr(trimmed, true)
+    }
+
+    pub(crate) fn parse_user_input(input: &str) -> Result<Self, ParametricAngleError> {
+        if let Ok(fixed) = ParametricAngle::parse_user_input(input) {
+            return Ok(Self::Fixed(fixed));
+        }
+        let compact: String = input
+            .replace('−', "-")
+            .chars()
+            .filter(|ch| !ch.is_whitespace())
+            .collect();
+        parse_param_expr(&compact, false)
+    }
+
+    pub(crate) fn label(&self) -> String {
+        match self {
+            Self::Fixed(angle) => angle.label(),
+            Self::Param(param) => param.label(),
+        }
+    }
+
+    pub(crate) fn url_label(&self) -> String {
+        match self {
+            Self::Fixed(angle) => angle.url_label(),
+            Self::Param(param) => param.url_label(),
+        }
+    }
+
+    pub(crate) fn param_name(&self) -> Option<&str> {
+        match self {
+            Self::Fixed(_) => None,
+            Self::Param(param) => Some(&param.name),
+        }
+    }
+
+    pub(crate) fn resolve(&self, params: &CircuitParameters) -> ParametricAngle {
+        match self {
+            Self::Fixed(angle) => *angle,
+            Self::Param(param) => param.resolve(params),
+        }
+    }
+}
+
+/// Insertion-ordered map of shared circuit parameter names to their current
+/// `ParametricAngle` values.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct CircuitParameters {
+    entries: Vec<(String, ParametricAngle)>,
+}
+
+impl CircuitParameters {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (&str, ParametricAngle)> {
+        self.entries.iter().map(|(k, v)| (k.as_str(), *v))
+    }
+
+    pub(crate) fn get(&self, name: &str) -> Option<ParametricAngle> {
+        self.entries
+            .iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| *v)
+    }
+
+    pub(crate) fn index_of(&self, name: &str) -> Option<usize> {
+        self.entries.iter().position(|(k, _)| k == name)
+    }
+
+    pub(crate) fn set(&mut self, name: impl Into<String>, value: ParametricAngle) {
+        let name = name.into();
+        if let Some((_, existing)) = self.entries.iter_mut().find(|(k, _)| *k == name) {
+            *existing = value;
+        } else {
+            self.entries.push((name, value));
+        }
+    }
+
+    pub(crate) fn ensure_with_default(&mut self, name: &str, default_value: ParametricAngle) {
+        if self.get(name).is_none() {
+            self.entries.push((name.to_owned(), default_value));
+        }
+    }
+
+    pub(crate) fn retain_used<'a>(&mut self, used_names: impl IntoIterator<Item = &'a str>) {
+        let used: std::collections::HashSet<&str> = used_names.into_iter().collect();
+        self.entries
+            .retain(|(name, _)| used.contains(name.as_str()));
+    }
+
+    pub(crate) fn clear(&mut self) {
+        self.entries.clear();
+    }
+}
+
+pub(crate) fn normalize_param_name(raw: &str) -> Option<String> {
+    if raw.is_empty() || raw.len() > 24 || raw.contains('_') {
+        return None;
+    }
+    let mut chars = raw.chars().peekable();
+    let mut alpha = String::new();
+    while let Some(&ch) = chars.peek() {
+        if ch.is_alphabetic() {
+            alpha.push(ch);
+            chars.next();
+        } else {
+            break;
+        }
+    }
+    if alpha.is_empty() {
+        return None;
+    }
+    let digits: String = chars.collect();
+    if !digits.chars().all(|ch| ch.is_ascii_digit()) {
+        return None;
+    }
+    let lower = alpha.to_ascii_lowercase();
+    if lower == "pi" || alpha == "π" {
+        return None;
+    }
+    let mapped = match lower.as_str() {
+        "gamma" => "γ",
+        "beta" => "β",
+        "alpha" => "α",
+        "theta" => "θ",
+        "phi" => "φ",
+        "lambda" => "λ",
+        "delta" => "δ",
+        _ => alpha.as_str(),
+    };
+    Some(format!("{mapped}{digits}"))
+}
+
+fn parse_param_expr(input: &str, url_mode: bool) -> Result<AngleExpr, ParametricAngleError> {
+    if input.is_empty() {
+        return Err(ParametricAngleError::Invalid);
+    }
+    let normalized = if url_mode {
+        replace_first_url_separator(input)
+    } else {
+        input.to_owned()
+    };
+    let normalized = normalized.as_str();
+    let alpha_start = normalized
+        .char_indices()
+        .find(|(_, ch)| ch.is_alphabetic())
+        .map(|(idx, _)| idx)
+        .ok_or(ParametricAngleError::Invalid)?;
+    let before = &normalized[..alpha_start];
+    let rest = &normalized[alpha_start..];
+    let name_end = rest
+        .char_indices()
+        .find(|(_, ch)| !(ch.is_alphabetic() || ch.is_ascii_digit()))
+        .map(|(idx, _)| idx)
+        .unwrap_or(rest.len());
+    let raw_name = &rest[..name_end];
+    let after = &rest[name_end..];
+    let name = normalize_param_name(raw_name).ok_or(ParametricAngleError::Invalid)?;
+
+    let before_clean = before.strip_suffix('*').unwrap_or(before);
+    let (raw_num, raw_den) = if before_clean.contains('/') {
+        if !after.is_empty() {
+            return Err(ParametricAngleError::Invalid);
+        }
+        parse_prefix_fraction(before_clean)?
+    } else {
+        let num = match before_clean {
+            "" | "+" => 1,
+            "-" => -1,
+            val => parse_signed_i64(val)?,
+        };
+        let den = if after.is_empty() {
+            1
+        } else if let Some(d) = after.strip_prefix('/') {
+            parse_positive_u32(d)? as u64
+        } else {
+            return Err(ParametricAngleError::Invalid);
+        };
+        (num, den)
+    };
+
+    if raw_num == 0 {
+        return Ok(AngleExpr::Fixed(ParametricAngle::from_pi_fraction(
+            0,
+            NonZeroU32::new(1).expect("1 is non-zero"),
+        )));
+    }
+    let d = gcd(raw_num.unsigned_abs(), raw_den);
+    let num = raw_num / d as i64;
+    let den = raw_den / d;
+    if num < i32::MIN as i64 || num > i32::MAX as i64 || den == 0 || den > u32::MAX as u64 {
+        return Err(ParametricAngleError::Invalid);
+    }
+    Ok(AngleExpr::Param(ParamRef {
+        name,
+        coeff_num: num as i32,
+        coeff_den: NonZeroU32::new(den as u32).ok_or(ParametricAngleError::Invalid)?,
+    }))
 }
 
 impl Default for ParametricAngle {
@@ -463,6 +771,55 @@ mod tests {
             (ParametricAngle::parse_qni("6π").unwrap().radians_f32() - 2.0 * std::f32::consts::PI)
                 .abs()
                 < 0.000_001
+        );
+    }
+
+    #[test]
+    fn angle_expr_parses_greek_and_ascii_aliases_with_coefficients() {
+        assert_eq!(AngleExpr::parse_user_input("gamma").unwrap().label(), "γ");
+        assert_eq!(AngleExpr::parse_user_input("beta1").unwrap().label(), "β1");
+        assert_eq!(AngleExpr::parse_user_input("-γ").unwrap().label(), "-γ");
+        assert_eq!(
+            AngleExpr::parse_user_input("2*gamma").unwrap().label(),
+            "2γ"
+        );
+        assert_eq!(AngleExpr::parse_user_input("γ/2").unwrap().label(), "γ/2");
+        assert_eq!(
+            AngleExpr::parse_user_input("3/4*gamma").unwrap().label(),
+            "3γ/4"
+        );
+        assert_eq!(AngleExpr::parse_qni("3γ_4").unwrap().label(), "3γ/4");
+        assert_eq!(AngleExpr::parse_user_input("0γ").unwrap().label(), "0");
+        assert!(AngleExpr::parse_user_input("a_b").is_err());
+        assert_eq!(AngleExpr::parse_user_input("pi").unwrap().label(), "π");
+    }
+
+    #[test]
+    fn angle_expr_resolves_against_circuit_parameters() {
+        let mut params = CircuitParameters::default();
+        params.set("γ", ParametricAngle::parse_qni("3π/8").unwrap());
+        params.set("β", ParametricAngle::parse_qni("π/4").unwrap());
+
+        assert_eq!(
+            AngleExpr::parse_user_input("2γ")
+                .unwrap()
+                .resolve(&params)
+                .label(),
+            "3π/4"
+        );
+        assert_eq!(
+            AngleExpr::parse_user_input("-β")
+                .unwrap()
+                .resolve(&params)
+                .label(),
+            "-π/4"
+        );
+        assert_eq!(
+            AngleExpr::parse_user_input("γ/2")
+                .unwrap()
+                .resolve(&params)
+                .label(),
+            "3π/16"
         );
     }
 }

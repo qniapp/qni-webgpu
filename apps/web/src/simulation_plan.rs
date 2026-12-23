@@ -19,5 +19,7 @@ pub(crate) use column_analysis::{
     SimulationColumnAnalysis,
 };
 pub(crate) use flag_sources::{FlagSource, FlagSources};
+#[cfg(test)]
 pub(crate) use linearize::linearize_ops;
+pub(crate) use linearize::linearize_ops_with_params;
 pub(crate) use op::SimulationOp;

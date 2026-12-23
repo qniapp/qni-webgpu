@@ -250,6 +250,18 @@ fn flexoki_light() -> Colors {
     }
 }
 
+/// Distinct Flexoki accent colors for shared circuit parameters (`γ`, `β`, ...).
+pub(crate) fn param_accent_color(index: usize) -> egui::Color32 {
+    const PALETTE: [egui::Color32; 5] = [
+        flexoki::BLUE_600,
+        flexoki::ORANGE_600,
+        flexoki::PURPLE_600,
+        flexoki::CYAN_600,
+        flexoki::GREEN_600,
+    ];
+    PALETTE[index % PALETTE.len()]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

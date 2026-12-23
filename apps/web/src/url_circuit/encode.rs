@@ -1,5 +1,7 @@
 use crate::app::{CircuitBlocks, PlacedGate};
-use crate::gates::{GateKind, ParametricAngle, SAMPLE_MAX_SPAN};
+#[cfg(test)]
+use crate::gates::ParametricAngle;
+use crate::gates::{AngleExpr, CircuitParameters, GateKind, SAMPLE_MAX_SPAN};
 use crate::qubit_count::QubitCount;
 
 use super::EMPTY_CIRCUIT_JSON;
@@ -24,10 +26,26 @@ pub(crate) fn circuit_to_json(
     title: &str,
     qubit_count: QubitCount,
 ) -> String {
+    circuit_to_json_with_params(
+        placed_gates,
+        blocks,
+        &CircuitParameters::default(),
+        title,
+        qubit_count,
+    )
+}
+
+pub(crate) fn circuit_to_json_with_params(
+    placed_gates: &[PlacedGate],
+    blocks: &CircuitBlocks,
+    params: &CircuitParameters,
+    title: &str,
+    qubit_count: QubitCount,
+) -> String {
     if placed_gates.is_empty() && blocks.is_empty() && title.is_empty() {
         return EMPTY_CIRCUIT_JSON.to_string();
     }
-    let mut cols = gate_columns_json(placed_gates, qubit_count, blocks.column_count());
+    let mut cols = gate_columns_json(placed_gates, None, qubit_count, blocks.column_count());
     // Insert markers back to front so earlier column indices stay valid.
     for block in blocks.iter().rev() {
         debug_assert!(
@@ -41,25 +59,56 @@ pub(crate) fn circuit_to_json(
         );
     }
     let cols = cols.join(",");
-    if title.is_empty() {
-        format!(r#"{{"cols":[{cols}]}}"#)
-    } else {
-        format!(r#"{{"cols":[{cols}],"title":"{}"}}"#, json_escape(title))
+    let used_params: Vec<String> = params
+        .iter()
+        .filter(|(name, _)| {
+            placed_gates
+                .iter()
+                .any(|gate| gate.angle.as_ref().and_then(AngleExpr::param_name) == Some(*name))
+        })
+        .map(|(name, angle)| {
+            format!(
+                r#""{}":"{}""#,
+                json_escape(name),
+                json_escape(&angle.url_label())
+            )
+        })
+        .collect();
+    let mut out = format!(r#"{{"cols":[{cols}]"#);
+    if !used_params.is_empty() {
+        out.push_str(r#","params":{"#);
+        out.push_str(&used_params.join(","));
+        out.push('}');
     }
+    if !title.is_empty() {
+        out.push_str(&format!(r#","title":"{}""#, json_escape(title)));
+    }
+    out.push('}');
+    out
 }
 
+#[cfg(test)]
 pub(crate) fn circuit_columns_to_json(
     placed_gates: &[PlacedGate],
     qubit_count: QubitCount,
 ) -> String {
+    circuit_columns_to_json_resolved(placed_gates, &CircuitParameters::default(), qubit_count)
+}
+
+pub(crate) fn circuit_columns_to_json_resolved(
+    placed_gates: &[PlacedGate],
+    params: &CircuitParameters,
+    qubit_count: QubitCount,
+) -> String {
     format!(
         "[{}]",
-        gate_columns_json(placed_gates, qubit_count, 0).join(",")
+        gate_columns_json(placed_gates, Some(params), qubit_count, 0).join(",")
     )
 }
 
 fn gate_columns_json(
     placed_gates: &[PlacedGate],
+    resolve_params: Option<&CircuitParameters>,
     qubit_count: QubitCount,
     min_columns: usize,
 ) -> Vec<String> {
@@ -79,7 +128,12 @@ fn gate_columns_json(
     for bucket in &buckets {
         let mut entries: Vec<String> = (0..qubit_count.get()).map(|_| "1".to_string()).collect();
         for gate in bucket {
-            let mut token = gate_token(gate.kind, gate.span.get(), gate.angle.as_ref());
+            let mut token = gate_token(
+                gate.kind,
+                gate.span.get(),
+                gate.angle.as_ref(),
+                resolve_params,
+            );
             // qni `gate-element-helpers.js` `tI` / `tF`: `X<name` / `Measure>name`.
             if let Some(flag) = &gate.flag {
                 token.push_str(&flag.token_suffix());
@@ -106,11 +160,16 @@ fn gate_columns_json(
 /// into URL fragments — mirroring qni's `phase-gate-element.ts::toJson`.
 /// Palette drops store the explicit default `π/2`; `None` is kept for bare
 /// legacy tokens and emits bare `"Base"`.
-fn gate_token(kind: GateKind, span: usize, angle: Option<&ParametricAngle>) -> String {
+fn gate_token(
+    kind: GateKind,
+    span: usize,
+    angle: Option<&AngleExpr>,
+    resolve_params: Option<&CircuitParameters>,
+) -> String {
     let spec = kind.spec();
     match kind {
         GateKind::Phase | GateKind::Rx | GateKind::Ry | GateKind::Rz | GateKind::Rzz => {
-            format_parametric(spec.url_token, angle)
+            format_parametric(spec.url_token, angle, resolve_params)
         }
         GateKind::QftGate | GateKind::QftDaggerGate => {
             format!("{}{}", spec.url_token, span.max(1))
@@ -139,10 +198,15 @@ fn gate_token(kind: GateKind, span: usize, angle: Option<&ParametricAngle>) -> S
     }
 }
 
-fn format_parametric(base: &str, angle: Option<&ParametricAngle>) -> String {
-    match angle {
-        Some(angle) => format!("{}({})", base, angle.url_label()),
-        None => base.to_string(),
+fn format_parametric(
+    base: &str,
+    angle: Option<&AngleExpr>,
+    resolve_params: Option<&CircuitParameters>,
+) -> String {
+    match (angle, resolve_params) {
+        (Some(angle), Some(params)) => format!("{}({})", base, angle.resolve(params).url_label()),
+        (Some(angle), None) => format!("{}({})", base, angle.url_label()),
+        (None, _) => base.to_string(),
     }
 }
 
@@ -236,7 +300,9 @@ mod tests {
             crate::app::CircuitColumnIndex::new(0),
             crate::app::WireIndex::new(0),
             crate::gates::GateSpan::SINGLE,
-            Some(ParametricAngle::parse_qni("4π/8").unwrap()),
+            Some(AngleExpr::Fixed(
+                ParametricAngle::parse_qni("4π/8").unwrap(),
+            )),
         );
 
         assert_eq!(
@@ -253,7 +319,7 @@ mod tests {
             crate::app::CircuitColumnIndex::new(0),
             crate::app::WireIndex::new(0),
             crate::gates::GateSpan::SINGLE,
-            Some(ParametricAngle::parse_qni("4π").unwrap()),
+            Some(AngleExpr::Fixed(ParametricAngle::parse_qni("4π").unwrap())),
         );
 
         assert_eq!(
@@ -402,7 +468,7 @@ mod tests {
     fn arithmetic_encoding_clamps_span_to_supported_family() {
         assert_eq!(
             [GateKind::Increment, GateKind::Decrement]
-                .map(|kind| [0, 1, 16, 32].map(|span| gate_token(kind, span, None))),
+                .map(|kind| [0, 1, 16, 32].map(|span| gate_token(kind, span, None, None))),
             [
                 [
                     "inc1".to_string(),
@@ -417,6 +483,35 @@ mod tests {
                     "dec16".to_string()
                 ],
             ]
+        );
+    }
+
+    #[test]
+    fn shared_params_round_trip_and_expand_for_gpu_backend() {
+        let json = r#"{"cols":[["H","H"],["Rzz(2γ)","Rzz(2γ)"],["Rx(-β)","Rx(-β)"]],"params":{"γ":"3π_8","β":"π_4","unused":"π_2"}}"#;
+        let decoded = crate::url_circuit::parse_circuit_json(json);
+        assert_eq!(decoded.params.len(), 2);
+        assert_eq!(decoded.params.get("γ").unwrap().label(), "3π/8");
+        assert_eq!(decoded.params.get("β").unwrap().label(), "π/4");
+        assert!(decoded.params.get("unused").is_none());
+
+        let reencoded = circuit_to_json_with_params(
+            &decoded.gates,
+            &decoded.blocks,
+            &decoded.params,
+            &decoded.title,
+            qubit_count(2),
+        );
+        assert_eq!(
+            reencoded,
+            r#"{"cols":[["H","H"],["Rzz(2γ)","Rzz(2γ)"],["Rx(-β)","Rx(-β)"]],"params":{"γ":"3π_8","β":"π_4"}}"#
+        );
+
+        let gpu_cols =
+            circuit_columns_to_json_resolved(&decoded.gates, &decoded.params, qubit_count(2));
+        assert_eq!(
+            gpu_cols,
+            r#"[["H","H"],["Rzz(3π_4)","Rzz(3π_4)"],["Rx(-π_4)","Rx(-π_4)"]]"#
         );
     }
 }

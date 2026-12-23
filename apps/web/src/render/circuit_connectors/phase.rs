@@ -4,7 +4,9 @@ use std::collections::HashMap;
 use crate::app::{DragState, GateId, PlacedGate, QniApp, WireIndex};
 use crate::colors::Colors;
 use crate::constants::GATE_SIZE;
-use crate::gates::{GateKind, ParametricAngle};
+#[cfg(test)]
+use crate::gates::ParametricAngle;
+use crate::gates::{AngleExpr, GateKind};
 use crate::layout::{CircuitProjection, LayoutMetrics};
 use crate::simulation_plan::{AnalyzedColumn, ColumnAnalysis, PhaseGroupKey, RzzGroupKey};
 
@@ -276,6 +278,23 @@ fn draw_parametric_angle_labels(
         else {
             continue;
         };
+        let param_accent = gate
+            .angle
+            .as_ref()
+            .and_then(AngleExpr::param_name)
+            .map(|name| {
+                let color = app.param_color(name);
+                let highlighted = app.hovered_param.as_deref() == Some(name)
+                    || app
+                        .param_popover
+                        .as_ref()
+                        .is_some_and(|pop| pop.name == name)
+                    || app
+                        .param_scrub
+                        .as_ref()
+                        .is_some_and(|scrub| scrub.name == name);
+                (color, highlighted)
+            });
         draw_angle_label(
             painter,
             label.pos,
@@ -283,6 +302,7 @@ fn draw_parametric_angle_labels(
             &label.text,
             colors,
             label.outline_with_background,
+            param_accent,
         );
     }
 }
@@ -439,8 +459,23 @@ fn draw_angle_label(
     text: &str,
     colors: &Colors,
     outline_with_background: bool,
+    param_accent: Option<(egui::Color32, bool)>,
 ) {
     let font_id = egui::FontId::monospace(ANGLE_LABEL_FONT_SIZE);
+    let text_color = param_accent
+        .map(|(color, _)| color)
+        .unwrap_or(colors.text_strong);
+    if let Some((accent, true)) = param_accent {
+        let galley = painter.layout_no_wrap(text.to_owned(), font_id.clone(), accent);
+        let text_rect = align.anchor_size(pos, galley.size());
+        painter.rect(
+            text_rect.expand2(egui::vec2(4.0, 1.5)),
+            egui::CornerRadius::same(4),
+            crate::colors::with_alpha(accent, 34),
+            egui::Stroke::new(1.0, accent),
+            egui::StrokeKind::Outside,
+        );
+    }
     if outline_with_background {
         for (dx, dy) in ANGLE_LABEL_OUTLINE_OFFSETS {
             painter.text(
@@ -452,7 +487,7 @@ fn draw_angle_label(
             );
         }
     }
-    painter.text(pos, align, text, font_id, colors.text_strong);
+    painter.text(pos, align, text, font_id, text_color);
 }
 
 fn phase_render_column<'columns, 'gates>(
@@ -468,14 +503,14 @@ fn phase_render_column<'columns, 'gates>(
         .find(|column| column.slot == slot)
 }
 
-fn parametric_angle(gate: &PlacedGate) -> Option<ParametricAngle> {
+fn parametric_angle(gate: &PlacedGate) -> Option<AngleExpr> {
     if !matches!(
         gate.kind,
         GateKind::Phase | GateKind::Rx | GateKind::Ry | GateKind::Rz | GateKind::Rzz
     ) {
         return None;
     }
-    Some(gate.angle.unwrap_or_default())
+    Some(gate.angle.clone().unwrap_or_default())
 }
 
 #[cfg(test)]
@@ -493,7 +528,7 @@ fn phase_phase_connection_sides(column: &AnalyzedColumn<'_>, gate: &PlacedGate) 
     let mut sides = ConnectionSides::default();
     if let Some(key) = PhaseGroupKey::of(gate) {
         for other in column.gates() {
-            if other.id == gate.id || PhaseGroupKey::of(other) != Some(key) {
+            if other.id == gate.id || PhaseGroupKey::of(other).as_ref() != Some(&key) {
                 continue;
             }
             sides.include_wire(gate.wire, other.wire);
@@ -502,7 +537,7 @@ fn phase_phase_connection_sides(column: &AnalyzedColumn<'_>, gate: &PlacedGate) 
     }
     if let Some(key) = RzzGroupKey::of(gate) {
         for other in column.gates() {
-            if other.id == gate.id || RzzGroupKey::of(other) != Some(key) {
+            if other.id == gate.id || RzzGroupKey::of(other).as_ref() != Some(&key) {
                 continue;
             }
             sides.include_wire(gate.wire, other.wire);
@@ -562,8 +597,8 @@ fn control_connection_sides(column: &AnalyzedColumn<'_>, gate: &PlacedGate) -> C
 mod tests {
     use super::*;
 
-    fn angle(value: &str) -> ParametricAngle {
-        ParametricAngle::parse_qni(value).expect("angle should parse")
+    fn angle(value: &str) -> AngleExpr {
+        AngleExpr::Fixed(ParametricAngle::parse_qni(value).expect("angle should parse"))
     }
 
     #[test]

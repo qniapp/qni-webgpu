@@ -22,7 +22,7 @@ mod update_flow;
 
 use crate::colors::{Colors, Theme, ThemeKind};
 use crate::constants::{LINE_Y, MIN_QUBITS, STEP_OUTSET_Y, VERTICAL_WIRE0_RIGHT_INSET};
-use crate::gates::GateKind;
+use crate::gates::{CircuitParameters, GateKind};
 use crate::gpu::RunnerMeasurementSeed;
 use crate::layout::{
     layout_metrics_with_gutters, CircuitGutters, CircuitOrientation, CircuitProjection,
@@ -68,6 +68,18 @@ pub(crate) struct QniApp {
     /// Labelled column ranges drawn around groups of gates (qni
     /// `circuit-block`). Presentation only; never part of the simulation.
     pub(crate) circuit_blocks: CircuitBlocks,
+    /// Shared symbolic parameters (e.g. `γ = 3π/4`, `β = π/4`) referenced by
+    /// parametric gates in this circuit. Empty when no parameters are used.
+    pub(crate) circuit_params: CircuitParameters,
+    /// Parameter name currently hovered in the parameter bar or on a gate label.
+    pub(crate) hovered_param: Option<String>,
+    /// Active parameter popover editor (slider + angle text input).
+    pub(crate) param_popover: Option<crate::render::param_bar::ParamPopoverState>,
+    /// In-flight horizontal scrub drag on a parameter chip.
+    pub(crate) param_scrub: Option<crate::render::param_bar::ParamScrubState>,
+    /// Selected denominator (`4`, `8`, or `16` for `π/4`, `π/8`, `π/16`) for
+    /// parameter slider and scrub stepping.
+    pub(crate) param_step_denom: u32,
     /// qni's optional circuit title (trimmed; empty when absent). Kept so
     /// the serialised circuit round-trips it.
     pub(crate) circuit_title: String,
@@ -223,6 +235,7 @@ impl QniApp {
             gates: initial_gates,
             gate_ids,
             blocks: circuit_blocks,
+            params: circuit_params,
             title: circuit_title,
         } = initial_circuit;
         let initial_required_qubits = crate::url_circuit::qubit_count_from_gates(&initial_gates);
@@ -235,9 +248,10 @@ impl QniApp {
         let initial_serialized_qubits =
             QubitCount::try_new(initial_required_qubits.max(MIN_QUBITS))
                 .expect("initial serialized qubit count is at least one");
-        let initial_json = crate::url_circuit::circuit_to_json(
+        let initial_json = crate::url_circuit::circuit_to_json_with_params(
             &initial_gates,
             &circuit_blocks,
+            &circuit_params,
             &circuit_title,
             initial_serialized_qubits,
         );
@@ -264,6 +278,11 @@ impl QniApp {
             gate_ids,
             placed_gates: initial_gates,
             circuit_blocks,
+            circuit_params,
+            hovered_param: None,
+            param_popover: None,
+            param_scrub: None,
+            param_step_denom: 8,
             circuit_title,
             circuit_scroll_time: 0.0,
             orientation: CircuitOrientation::Horizontal,
@@ -394,8 +413,20 @@ impl QniApp {
         content_rect.min
             - egui::vec2(
                 crate::layout::CircuitGutters::for_canvas_width(width).shift_x + scroll_time,
-                self.palette.circuit_shift_y(width) - self.circuit_block_outset_y(),
+                self.palette.circuit_shift_y(width)
+                    - self.circuit_block_outset_y()
+                    - self.param_bar_outset_y(),
             )
+    }
+
+    /// Extra vertical room reserved above the circuit (below the palette) for
+    /// the shared-parameter chip bar. `0` when the circuit has no parameters.
+    pub(crate) fn param_bar_outset_y(&self) -> f32 {
+        if self.circuit_params.is_empty() {
+            0.0
+        } else {
+            crate::render::param_bar::PARAM_BAR_HEIGHT
+        }
     }
 
     /// Length of the circuit content rect along the time axis.

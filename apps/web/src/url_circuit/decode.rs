@@ -2,7 +2,10 @@ use crate::app::{
     CircuitBlockError, CircuitBlocks, CircuitColumnIndex, GateId, GateIdAllocator, PlacedGate,
 };
 use crate::gates::GateSpan;
-use crate::gates::{GateFlag, GateKind, ParametricAngle, SAMPLE_MAX_SPAN};
+use crate::gates::{
+    normalize_param_name, AngleExpr, CircuitParameters, GateFlag, GateKind, ParametricAngle,
+    SAMPLE_MAX_SPAN,
+};
 use crate::layout::gate_width_cols;
 
 use super::parser::{parse_circuit_document, CircuitDocument};
@@ -12,6 +15,7 @@ pub(crate) struct DecodedCircuit {
     pub(crate) gates: Vec<PlacedGate>,
     pub(crate) gate_ids: GateIdAllocator,
     pub(crate) blocks: CircuitBlocks,
+    pub(crate) params: CircuitParameters,
     pub(crate) title: String,
 }
 
@@ -75,13 +79,14 @@ pub(crate) fn current_url_has_circuit_payload() -> bool {
 }
 
 pub(crate) fn parse_circuit_json(json: &str) -> DecodedCircuit {
-    let Some((mut columns, title)) = parse_circuit_document(json).and_then(split_document) else {
+    let Some(mut doc) = parse_circuit_document(json).and_then(split_document) else {
         return DecodedCircuit::default();
     };
-    let Some((gates, _)) = build_gates(&columns.cols, &mut columns.blocks) else {
+    let Some((gates, _)) = build_gates(&doc.columns.cols, &mut doc.columns.blocks) else {
         return DecodedCircuit::default();
     };
-    with_gate_ids(gates, columns.blocks, title)
+    let params = build_params(&doc.raw_params, &gates);
+    with_gate_ids(gates, doc.columns.blocks, params, doc.title)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -144,18 +149,52 @@ fn try_decode(payload: &str) -> Option<DecodedCircuit> {
     if !json.starts_with('{') {
         return None;
     }
-    let (mut columns, title) = split_document(parse_circuit_document(json)?)?;
-    let (gates, _) = build_gates(&columns.cols, &mut columns.blocks)?;
-    let has_gate_tokens = columns.cols.iter().flatten().any(Option::is_some);
+    let mut doc = split_document(parse_circuit_document(json)?)?;
+    let (gates, _) = build_gates(&doc.columns.cols, &mut doc.columns.blocks)?;
+    let has_gate_tokens = doc.columns.cols.iter().flatten().any(Option::is_some);
     if gates.is_empty() && has_gate_tokens {
         None
     } else {
-        Some(with_gate_ids(gates, columns.blocks, title))
+        let params = build_params(&doc.raw_params, &gates);
+        Some(with_gate_ids(gates, doc.columns.blocks, params, doc.title))
     }
 }
 
-fn split_document(document: CircuitDocument) -> Option<(SplitColumns, String)> {
-    Some((split_block_markers(document.cols)?, document.title))
+struct SplitDocument {
+    columns: SplitColumns,
+    raw_params: Vec<(String, String)>,
+    title: String,
+}
+
+fn split_document(document: CircuitDocument) -> Option<SplitDocument> {
+    Some(SplitDocument {
+        columns: split_block_markers(document.cols)?,
+        raw_params: document.params,
+        title: document.title,
+    })
+}
+
+fn build_params(raw_params: &[(String, String)], gates: &[PlacedGate]) -> CircuitParameters {
+    let mut params = CircuitParameters::default();
+    for (raw_name, raw_val) in raw_params {
+        if let (Some(name), Ok(angle)) = (
+            normalize_param_name(raw_name.trim()),
+            ParametricAngle::parse_qni(raw_val.trim()),
+        ) {
+            params.set(name, angle);
+        }
+    }
+    for gate in gates {
+        if let Some(name) = gate.angle.as_ref().and_then(AngleExpr::param_name) {
+            params.ensure_with_default(name, ParametricAngle::default());
+        }
+    }
+    params.retain_used(
+        gates
+            .iter()
+            .filter_map(|gate| gate.angle.as_ref().and_then(AngleExpr::param_name)),
+    );
+    params
 }
 
 struct SplitColumns {
@@ -380,7 +419,11 @@ pub(crate) fn palette_token_to_gate(token: &str) -> Option<(GateKind, Option<Par
             span: 1,
             angle,
             flag: None,
-        }) => Some((kind, angle.stored())),
+        }) => match angle.stored() {
+            Some(AngleExpr::Fixed(fixed)) => Some((kind, Some(fixed))),
+            Some(AngleExpr::Param(_)) => None,
+            None => Some((kind, None)),
+        },
         Some(_) => None,
         None => GateKind::from_url_token(token).map(|kind| (kind, None)),
     }
@@ -395,15 +438,15 @@ struct DecodedToken {
     flag: Option<GateFlag>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 enum DecodedAngle {
     NotParametric,
     Bare,
-    Explicit(ParametricAngle),
+    Explicit(AngleExpr),
 }
 
 impl DecodedAngle {
-    fn from_parsed(kind: GateKind, angle: Option<ParametricAngle>) -> Self {
+    fn from_parsed(kind: GateKind, angle: Option<AngleExpr>) -> Self {
         match angle {
             Some(angle) => Self::Explicit(angle),
             None => match kind {
@@ -415,7 +458,7 @@ impl DecodedAngle {
         }
     }
 
-    fn stored(self) -> Option<ParametricAngle> {
+    fn stored(self) -> Option<AngleExpr> {
         match self {
             Self::Explicit(angle) => Some(angle),
             Self::NotParametric | Self::Bare => None,
@@ -445,7 +488,7 @@ fn chance_span(suffix: &str) -> Option<usize> {
     suffix.parse().ok().filter(|span| (2..=16).contains(span))
 }
 
-fn base_token_to_gate(token: &str) -> Option<(GateKind, usize, Option<ParametricAngle>)> {
+fn base_token_to_gate(token: &str) -> Option<(GateKind, usize, Option<AngleExpr>)> {
     for (prefix, kind) in [("inc", GateKind::Increment), ("dec", GateKind::Decrement)] {
         if let Some(rest) = token.strip_prefix(prefix) {
             if rest.starts_with('0') || !rest.bytes().all(|byte| byte.is_ascii_digit()) {
@@ -509,7 +552,7 @@ fn base_token_to_gate(token: &str) -> Option<(GateKind, usize, Option<Parametric
         if let Some(rest) = token.strip_prefix(prefix) {
             if let Some(inner) = rest.strip_suffix(')') {
                 let trimmed = inner.trim();
-                let angle = ParametricAngle::parse_qni(trimmed).ok()?;
+                let angle = AngleExpr::parse_qni(trimmed).ok()?;
                 return Some((kind, 1, Some(angle)));
             }
         }
@@ -520,6 +563,7 @@ fn base_token_to_gate(token: &str) -> Option<(GateKind, usize, Option<Parametric
 fn with_gate_ids(
     mut gates: Vec<PlacedGate>,
     blocks: CircuitBlocks,
+    params: CircuitParameters,
     title: String,
 ) -> DecodedCircuit {
     let mut gate_ids = GateIdAllocator::new();
@@ -530,6 +574,7 @@ fn with_gate_ids(
         gates,
         gate_ids,
         blocks,
+        params,
         title,
     }
 }
@@ -896,8 +941,8 @@ mod tests {
         assert_eq!(
             gates
                 .first()
-                .and_then(|gate| gate.angle)
-                .map(|angle| angle.label()),
+                .and_then(|gate| gate.angle.as_ref())
+                .map(AngleExpr::label),
             Some("π/2".to_owned())
         );
     }
@@ -935,28 +980,28 @@ mod tests {
     fn bare_phase_token_keeps_missing_angle() {
         let gates = parse_circuit_json(r#"{"cols":[["P"]]}"#).gates;
 
-        assert_eq!(gates.first().map(|gate| gate.angle), Some(None));
+        assert_eq!(gates.first().map(|gate| gate.angle.clone()), Some(None));
     }
 
     #[test]
     fn bare_rx_token_keeps_missing_angle() {
         let gates = parse_circuit_json(r#"{"cols":[["Rx"]]}"#).gates;
 
-        assert_eq!(gates.first().map(|gate| gate.angle), Some(None));
+        assert_eq!(gates.first().map(|gate| gate.angle.clone()), Some(None));
     }
 
     #[test]
     fn bare_ry_token_keeps_missing_angle() {
         let gates = parse_circuit_json(r#"{"cols":[["Ry"]]}"#).gates;
 
-        assert_eq!(gates.first().map(|gate| gate.angle), Some(None));
+        assert_eq!(gates.first().map(|gate| gate.angle.clone()), Some(None));
     }
 
     #[test]
     fn bare_rz_token_keeps_missing_angle() {
         let gates = parse_circuit_json(r#"{"cols":[["Rz"]]}"#).gates;
 
-        assert_eq!(gates.first().map(|gate| gate.angle), Some(None));
+        assert_eq!(gates.first().map(|gate| gate.angle.clone()), Some(None));
     }
 
     #[test]
@@ -1003,7 +1048,9 @@ mod tests {
     fn explicit_phase_token_keeps_parsed_angle() {
         assert_eq!(
             token_to_gate("P(π/2)").map(|token| token.angle),
-            Some(DecodedAngle::Explicit(ParametricAngle::default()))
+            Some(DecodedAngle::Explicit(AngleExpr::Fixed(
+                ParametricAngle::default()
+            )))
         );
     }
 
@@ -1643,11 +1690,11 @@ mod tests {
 
     #[test]
     fn arithmetic_requires_valid_span_suffix() {
-        assert_eq!(
-            ["inc", "dec", "inc0", "dec0", "inc17", "dec17", "inc-1", "decx", "inc01", "dec+1"]
-                .map(base_token_to_gate),
-            [None; 10]
-        );
+        assert!([
+            "inc", "dec", "inc0", "dec0", "inc17", "dec17", "inc-1", "decx", "inc01", "dec+1"
+        ]
+        .into_iter()
+        .all(|tok| base_token_to_gate(tok).is_none()));
     }
 
     #[test]

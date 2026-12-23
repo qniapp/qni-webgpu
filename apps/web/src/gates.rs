@@ -59,7 +59,7 @@ pub(crate) enum GateKind {
 }
 
 mod angle;
-pub(crate) use angle::ParametricAngle;
+pub(crate) use angle::{normalize_param_name, AngleExpr, CircuitParameters, ParametricAngle};
 mod controls;
 pub(crate) use controls::ColumnControls;
 mod flag;

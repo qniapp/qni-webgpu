@@ -3,6 +3,8 @@ pub(super) struct CircuitDocument {
     /// Outer = columns, inner = per-wire entries, `None` for the `1`
     /// empty marker.
     pub(super) cols: Vec<Vec<Option<String>>>,
+    /// Optional insertion-ordered `"params": {"γ": "3π_4", ...}` entries.
+    pub(super) params: Vec<(String, String)>,
     /// Trimmed like qni's `(circuit.title || '').trim()`; empty when the
     /// payload has no title.
     pub(super) title: String,
@@ -12,6 +14,7 @@ pub(super) fn parse_circuit_document(s: &str) -> Option<CircuitDocument> {
     let bytes = s.as_bytes();
     let mut p = Parser { s: bytes, i: 0 };
     let mut cols = None;
+    let mut params = Vec::new();
     let mut title = None;
     p.skip_ws();
     p.expect(b'{')?;
@@ -24,6 +27,12 @@ pub(super) fn parse_circuit_document(s: &str) -> Option<CircuitDocument> {
                 p.expect(b':')?;
                 p.skip_ws();
                 cols = Some(p.parse_cols()?);
+            }
+            "params" => {
+                p.skip_ws();
+                p.expect(b':')?;
+                p.skip_ws();
+                params = p.parse_params()?;
             }
             "title" => {
                 p.skip_ws();
@@ -47,6 +56,7 @@ pub(super) fn parse_circuit_document(s: &str) -> Option<CircuitDocument> {
     }
     Some(CircuitDocument {
         cols: cols?,
+        params,
         title: title.as_deref().map(trim_js).unwrap_or_default().to_owned(),
     })
 }
@@ -132,6 +142,38 @@ impl<'a> Parser<'a> {
         }
         char::from_u32(0x10000 + ((unit - 0xD800) << 10) + (low - 0xDC00))
     }
+    fn parse_params(&mut self) -> Option<Vec<(String, String)>> {
+        self.expect(b'{')?;
+        let mut entries: Vec<(String, String)> = Vec::new();
+        self.skip_ws();
+        if self.peek() == Some(b'}') {
+            self.advance();
+            return Some(entries);
+        }
+        loop {
+            self.skip_ws();
+            let key = self.parse_string()?;
+            self.skip_ws();
+            self.expect(b':')?;
+            self.skip_ws();
+            let val = self.parse_string()?;
+            if let Some((_, existing)) = entries.iter_mut().find(|(k, _)| *k == key) {
+                *existing = val;
+            } else {
+                entries.push((key, val));
+            }
+            self.skip_ws();
+            match self.peek() {
+                Some(b',') => self.advance(),
+                Some(b'}') => {
+                    self.advance();
+                    return Some(entries);
+                }
+                _ => return None,
+            }
+        }
+    }
+
     fn parse_hex4(&mut self) -> Option<u32> {
         let digits = self.s.get(self.i..self.i + 4)?;
         if !digits.iter().all(u8::is_ascii_hexdigit) {
@@ -214,6 +256,7 @@ mod tests {
             parse_circuit_document(r#"{ "title" : "Bell", "cols" : [["H"]] }"#),
             Some(CircuitDocument {
                 cols: vec![vec![Some("H".to_owned())]],
+                params: Vec::new(),
                 title: "Bell".to_owned(),
             })
         );

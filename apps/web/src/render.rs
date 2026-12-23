@@ -18,6 +18,7 @@ mod circuit_palette;
 mod circuit_picker;
 mod gpu_status_pill;
 mod hover_frame;
+pub(crate) mod param_bar;
 mod popover;
 pub(crate) mod restart_button;
 mod state_panel_chrome;

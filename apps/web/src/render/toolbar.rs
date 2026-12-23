@@ -626,6 +626,10 @@ impl QniApp {
     fn clear_circuit(&mut self, ctx: &egui::Context) {
         self.placed_gates.clear();
         self.circuit_blocks.clear();
+        self.circuit_params.clear();
+        self.hovered_param = None;
+        self.param_popover = None;
+        self.param_scrub = None;
         self.circuit_title.clear();
         self.write_document_title();
         self.update_qubit_count();

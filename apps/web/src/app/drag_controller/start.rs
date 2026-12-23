@@ -178,7 +178,7 @@ impl DragController {
                     // Palette drop: parametric gates start with their explicit
                     // angle (π/2 unless the embed palette names one) so the
                     // circuit shows the same angle label Qni shows.
-                    entry.angle,
+                    entry.angle.map(crate::gates::AngleExpr::Fixed),
                 );
                 app.placed_gates.push(new_gate);
                 app.dragging = Some(DragState {

@@ -1,34 +1,34 @@
 use std::collections::BTreeMap;
 
 use crate::app::PlacedGate;
-use crate::gates::{ColumnControls, GateFlag, GateKind, ParametricAngle};
+use crate::gates::{AngleExpr, ColumnControls, GateFlag, GateKind};
 use crate::qubit_count::QubitCount;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct PhaseGroupKey<'a> {
-    angle: ParametricAngle,
+    angle: AngleExpr,
     flag: Option<&'a GateFlag>,
 }
 
 impl<'a> PhaseGroupKey<'a> {
     pub(crate) fn of(gate: &'a PlacedGate) -> Option<Self> {
         (gate.kind == GateKind::Phase).then(|| Self {
-            angle: gate.angle.unwrap_or_default(),
+            angle: gate.angle.clone().unwrap_or_default(),
             flag: gate.flag.as_ref(),
         })
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct RzzGroupKey<'a> {
-    angle: ParametricAngle,
+    angle: AngleExpr,
     flag: Option<&'a GateFlag>,
 }
 
 impl<'a> RzzGroupKey<'a> {
     pub(crate) fn of(gate: &'a PlacedGate) -> Option<Self> {
         (gate.kind == GateKind::Rzz).then(|| Self {
-            angle: gate.angle.unwrap_or_default(),
+            angle: gate.angle.clone().unwrap_or_default(),
             flag: gate.flag.as_ref(),
         })
     }

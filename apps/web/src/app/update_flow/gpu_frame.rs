@@ -6,8 +6,8 @@ use crate::gpu::{
     MAX_OPS_PER_RECOMPUTE, MAX_PROBABILITY_SLOTS, MAX_STEP_SNAPSHOT_SLOTS,
 };
 use crate::simulation_plan::{
-    linearize_ops, validate_simulation_plan_capacity, FlagSources, SimulationColumnAnalysis,
-    SimulationPlanLimits,
+    linearize_ops_with_params, validate_simulation_plan_capacity, FlagSources,
+    SimulationColumnAnalysis, SimulationPlanLimits,
 };
 
 impl QniApp {
@@ -67,7 +67,12 @@ impl QniApp {
                     self.gpu_plan.set_capacity_error(message);
                     return false;
                 }
-                let sim_ops = linearize_ops(gpu_gates.as_ref(), qubits, snapshot_slot_count);
+                let sim_ops = linearize_ops_with_params(
+                    gpu_gates.as_ref(),
+                    &self.circuit_params,
+                    qubits,
+                    snapshot_slot_count,
+                );
                 if let Err(error) = validate_simulation_plan_capacity(
                     &sim_ops,
                     SimulationPlanLimits {

@@ -86,7 +86,15 @@ impl QniApp {
         colors: &Colors,
         frame_state: &mut CircuitFrameState,
     ) {
-        self.handle_input(rect, ctx, screen_rect, pointer_over_state_panel);
+        let pointer_over_param_ui = ctx
+            .input(|input| input.pointer.latest_pos())
+            .is_some_and(|pos| self.param_ui_contains(rect, pos));
+        self.handle_input(
+            rect,
+            ctx,
+            screen_rect,
+            pointer_over_state_panel || pointer_over_param_ui,
+        );
         let state_frame = self.prepare_state_panel_frame(screen_rect);
         self.process_gpu_recompute(
             target_format,
@@ -127,6 +135,8 @@ impl QniApp {
             .is_some_and(|picker_rect| pointer_pos.is_some_and(|pos| picker_rect.contains(pos)));
         let pointer_over_vertical_panels =
             self.orientation.is_vertical() && pointer_pos.is_some_and(|pos| !rect.contains(pos));
+        let pointer_over_param_ui_after =
+            pointer_pos.is_some_and(|pos| self.param_ui_contains(rect, pos));
         self.show_angle_input_overlay(
             ui,
             rect,
@@ -134,9 +144,13 @@ impl QniApp {
             colors,
             frame_state.dragging_gate_id,
             self.circuit_scroll_time,
-            pointer_over_state_panel || pointer_over_picker || pointer_over_vertical_panels,
+            pointer_over_state_panel
+                || pointer_over_picker
+                || pointer_over_vertical_panels
+                || pointer_over_param_ui_after,
         );
         self.show_circuit_block_editor(ui, rect, &metrics, colors, self.circuit_scroll_time);
+        self.show_param_bar(ctx, ui, rect, screen_rect, colors);
     }
 
     /// Circuit area of the vertical layout: between the state panel (or
