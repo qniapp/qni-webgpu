@@ -5,8 +5,8 @@ use crate::gates::GateParams;
 use crate::simulation_plan::SimulationOp;
 
 use super::super::params::{
-    AmplitudeCaptureParams, BlochParams, DensityCaptureParams, MeasureCollapseParams,
-    MeasureReduceParams, ProbabilityReduceParams,
+    AmplitudeCaptureParams, BlochParams, DensityCaptureParams, EvalConditionParams,
+    MeasureCollapseParams, MeasureReduceParams, ProbabilityReduceParams,
 };
 use super::super::resources::StateVectorResources;
 
@@ -46,6 +46,7 @@ pub(super) struct PackedRecomputeParams {
     bloch: Vec<BlochParams>,
     measure_reduce: Vec<MeasureReduceParams>,
     measure_collapse: Vec<MeasureCollapseParams>,
+    eval_condition: Vec<EvalConditionParams>,
     probability: Vec<ProbabilityReduceParams>,
     amplitude: Vec<AmplitudeCaptureParams>,
     density: Vec<DensityCaptureParams>,
@@ -65,6 +66,7 @@ impl PackedRecomputeParams {
             bloch: Vec::with_capacity(sim_ops.len()),
             measure_reduce: Vec::with_capacity(sim_ops.len()),
             measure_collapse: Vec::with_capacity(sim_ops.len()),
+            eval_condition: Vec::new(),
             probability: Vec::with_capacity(sim_ops.len()),
             amplitude: Vec::with_capacity(sim_ops.len()),
             density: Vec::with_capacity(sim_ops.len()),
@@ -128,6 +130,21 @@ impl PackedRecomputeParams {
                         control_mask: controls.mask(),
                         control_value: controls.value(),
                         _pad_controls: [0; 2],
+                    });
+                }
+                SimulationOp::EvalCondition {
+                    output_slot,
+                    count,
+                    negate_mask,
+                    slots,
+                    ..
+                } => {
+                    packed.eval_condition.push(EvalConditionParams {
+                        output_slot: output_slot.as_u32(),
+                        count: *count,
+                        negate_mask: *negate_mask,
+                        _pad: 0,
+                        slots: *slots,
                     });
                 }
                 SimulationOp::CaptureProbability {
@@ -231,6 +248,13 @@ impl PackedRecomputeParams {
                 &resources.measure.collapse_params_staging_buffer,
                 0,
                 bytemuck::cast_slice(&self.measure_collapse),
+            );
+        }
+        if !self.eval_condition.is_empty() {
+            queue.write_buffer(
+                &resources.measure.eval_condition_params_staging_buffer,
+                0,
+                bytemuck::cast_slice(&self.eval_condition),
             );
         }
         if !self.probability.is_empty() {

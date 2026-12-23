@@ -88,7 +88,7 @@ impl QniApp {
     ) {
         let pointer_over_param_ui = ctx
             .input(|input| input.pointer.latest_pos())
-            .is_some_and(|pos| self.param_ui_contains(rect, pos));
+            .is_some_and(|pos| self.param_ui_contains(rect, pos) || self.flag_ui_contains(pos));
         self.handle_input(
             rect,
             ctx,
@@ -135,8 +135,8 @@ impl QniApp {
             .is_some_and(|picker_rect| pointer_pos.is_some_and(|pos| picker_rect.contains(pos)));
         let pointer_over_vertical_panels =
             self.orientation.is_vertical() && pointer_pos.is_some_and(|pos| !rect.contains(pos));
-        let pointer_over_param_ui_after =
-            pointer_pos.is_some_and(|pos| self.param_ui_contains(rect, pos));
+        let pointer_over_param_ui_after = pointer_pos
+            .is_some_and(|pos| self.param_ui_contains(rect, pos) || self.flag_ui_contains(pos));
         self.show_angle_input_overlay(
             ui,
             rect,
@@ -151,6 +151,19 @@ impl QniApp {
         );
         self.show_circuit_block_editor(ui, rect, &metrics, colors, self.circuit_scroll_time);
         self.show_param_bar(ctx, ui, rect, screen_rect, colors);
+        self.show_flag_input_overlay(
+            ui,
+            rect,
+            screen_rect,
+            &metrics,
+            frame_state.dragging_gate_id,
+            self.circuit_scroll_time,
+            pointer_over_state_panel
+                || pointer_over_picker
+                || pointer_over_vertical_panels
+                || self.angle_editor.is_some()
+                || self.param_popover.is_some(),
+        );
     }
 
     /// Circuit area of the vertical layout: between the state panel (or

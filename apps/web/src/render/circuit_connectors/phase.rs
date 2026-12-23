@@ -116,21 +116,33 @@ fn draw_flag_labels(
         let Some(label) = flag_label_info(gate, render_columns, metrics, projection, drag) else {
             continue;
         };
-        draw_flag_label(painter, &label, colors);
+        let highlighted = app.is_flag_gate_highlighted(gate.id);
+        let never_set = matches!(
+            app.gpu_plan.flag_source(gate.id),
+            Some(crate::simulation_plan::FlagSource::NeverSet)
+        );
+        draw_flag_label(painter, &label, colors, highlighted, never_set);
     }
 }
 
 #[derive(Clone, Debug, PartialEq)]
-struct FlagLabelInfo {
-    prefix: Option<&'static str>,
-    name: String,
-    pos: egui::Pos2,
-    align: egui::Align2,
-    above_gate: bool,
-    outline_with_background: bool,
+pub(crate) struct FlagLabelInfo {
+    pub(crate) prefix: Option<&'static str>,
+    pub(crate) name: String,
+    pub(crate) pos: egui::Pos2,
+    pub(crate) align: egui::Align2,
+    pub(crate) above_gate: bool,
+    pub(crate) outline_with_background: bool,
 }
 
-fn flag_label_info(
+pub(crate) fn flag_label_hit_rect(label: &FlagLabelInfo) -> egui::Rect {
+    let char_count = label.name.chars().count() + label.prefix.map_or(0, |p| p.len() + 1);
+    let est_w = (char_count as f32 * (ANGLE_LABEL_FONT_SIZE * 0.62) + 8.0).max(28.0);
+    let est_h = ANGLE_LABEL_FONT_SIZE + 8.0;
+    label.align.anchor_size(label.pos, egui::vec2(est_w, est_h))
+}
+
+pub(crate) fn flag_label_info(
     gate: &PlacedGate,
     render_columns: &ColumnAnalysis<'_>,
     metrics: &LayoutMetrics,
@@ -154,7 +166,7 @@ fn flag_label_info(
     let (layout, pos, align) = angle_label_placement(projection, center, connection_sides);
     Some(FlagLabelInfo {
         prefix: flag.label_prefix(),
-        name: flag.name().as_str().to_owned(),
+        name: flag.label_text(),
         pos,
         align,
         above_gate: layout.above_gate,
@@ -162,7 +174,13 @@ fn flag_label_info(
     })
 }
 
-fn draw_flag_label(painter: &egui::Painter, label: &FlagLabelInfo, colors: &Colors) {
+fn draw_flag_label(
+    painter: &egui::Painter,
+    label: &FlagLabelInfo,
+    colors: &Colors,
+    highlighted: bool,
+    never_set: bool,
+) {
     let layout = |text: &str, color: egui::Color32| {
         painter.layout_job(egui::text::LayoutJob::single_section(
             text.to_owned(),
@@ -174,13 +192,41 @@ fn draw_flag_label(painter: &egui::Painter, label: &FlagLabelInfo, colors: &Colo
             },
         ))
     };
+    let fg_color = if highlighted && never_set {
+        crate::colors::flexoki::RED_600
+    } else if highlighted {
+        crate::colors::flexoki::BLUE_600
+    } else {
+        colors.text_strong
+    };
+    if highlighted {
+        let prefix = label.prefix.map(|p| layout(p, fg_color));
+        let name = layout(&label.name, fg_color);
+        let prefix_width = prefix
+            .as_ref()
+            .map_or(0.0, |p| p.size().x + FLAG_LABEL_IF_GAP);
+        let size = egui::vec2(prefix_width + name.size().x, name.size().y);
+        let rect = label.align.anchor_size(label.pos, size);
+        let pill_accent = if never_set {
+            crate::colors::flexoki::RED_600
+        } else {
+            crate::colors::flexoki::BLUE_600
+        };
+        painter.rect(
+            rect.expand2(egui::vec2(4.0, 1.5)),
+            egui::CornerRadius::same(4),
+            crate::colors::with_alpha(pill_accent, 34),
+            egui::Stroke::new(1.0, pill_accent),
+            egui::StrokeKind::Outside,
+        );
+    }
     let mut passes = Vec::new();
     if label.outline_with_background {
         passes.extend(
             ANGLE_LABEL_OUTLINE_OFFSETS.map(|(dx, dy)| (egui::vec2(dx, dy), colors.background)),
         );
     }
-    passes.push((egui::Vec2::ZERO, colors.text_strong));
+    passes.push((egui::Vec2::ZERO, fg_color));
     for (offset, color) in passes {
         let prefix = label.prefix.map(|prefix| layout(prefix, color));
         let name = layout(&label.name, color);
@@ -847,7 +893,7 @@ mod tests {
         let mut gates = flagged_column(json);
         for (index, name) in flags {
             gates[*index].flag = Some(crate::gates::GateFlag::If(
-                crate::gates::FlagName::parse(name).expect("flag name"),
+                crate::gates::FlagCondition::parse(name).expect("flag condition"),
             ));
         }
         let analysis = ColumnAnalysis::from_gates(&gates, |gate| Some(gate.column.as_usize()));

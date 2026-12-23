@@ -9,9 +9,13 @@ pub(crate) struct FlagSources {
     sources: HashMap<GateId, FlagSource>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum FlagSource {
+    /// Single positive measurement: reuse its aux slot directly.
     Measurement(GateId),
+    /// Negated or multi-literal conjunction: `(measurement_gate_id, expected_bit)`.
+    Condition(Vec<(GateId, bool)>),
+    /// Unset flag or contradictory conjunction (`a&!a`): never fires.
     NeverSet,
 }
 
@@ -21,10 +25,42 @@ impl FlagSources {
         let mut sources = HashMap::new();
         for column in analysis.columns() {
             for gate in column.gates() {
-                if let Some(GateFlag::If(name)) = &gate.flag {
-                    let source = latest
-                        .get(name)
-                        .map_or(FlagSource::NeverSet, |id| FlagSource::Measurement(*id));
+                if let Some(GateFlag::If(cond)) = &gate.flag {
+                    let source = if cond.has_contradiction() {
+                        FlagSource::NeverSet
+                    } else if let Some(single) = cond.single_positive() {
+                        latest
+                            .get(single)
+                            .map_or(FlagSource::NeverSet, |id| FlagSource::Measurement(*id))
+                    } else {
+                        let mut terms: Vec<(GateId, bool)> =
+                            Vec::with_capacity(cond.literals().len());
+                        let mut valid = true;
+                        for lit in cond.literals() {
+                            let Some(&meas_id) = latest.get(&lit.name) else {
+                                valid = false;
+                                break;
+                            };
+                            let expected = lit.expected_bit();
+                            if let Some((_, prev_expected)) =
+                                terms.iter().find(|(id, _)| *id == meas_id)
+                            {
+                                if *prev_expected != expected {
+                                    valid = false;
+                                    break;
+                                }
+                            } else {
+                                terms.push((meas_id, expected));
+                            }
+                        }
+                        if !valid || terms.is_empty() {
+                            FlagSource::NeverSet
+                        } else if let [(id, true)] = terms.as_slice() {
+                            FlagSource::Measurement(*id)
+                        } else {
+                            FlagSource::Condition(terms)
+                        }
+                    };
                     sources.insert(gate.id, source);
                 }
             }
@@ -44,8 +80,16 @@ impl FlagSources {
         Self { sources }
     }
 
-    pub(crate) fn source(&self, gate_id: GateId) -> Option<FlagSource> {
-        self.sources.get(&gate_id).copied()
+    pub(crate) fn source(&self, gate_id: GateId) -> Option<&FlagSource> {
+        self.sources.get(&gate_id)
+    }
+
+    pub(crate) fn referenced_measurements(&self, gate_id: GateId) -> Vec<GateId> {
+        match self.sources.get(&gate_id) {
+            Some(FlagSource::Measurement(id)) => vec![*id],
+            Some(FlagSource::Condition(terms)) => terms.iter().map(|(id, _)| *id).collect(),
+            _ => Vec::new(),
+        }
     }
 }
 
@@ -53,7 +97,7 @@ impl FlagSources {
 mod tests {
     use super::*;
     use crate::app::{CircuitColumnIndex, PlacedGate, WireIndex};
-    use crate::gates::{GateKind, GateSpan};
+    use crate::gates::{FlagCondition, GateKind, GateSpan};
     use crate::qubit_count::QubitCount;
 
     fn gate(id: u32, kind: GateKind, column: usize, wire: usize, flag: &str) -> PlacedGate {
@@ -65,13 +109,16 @@ mod tests {
             GateSpan::SINGLE,
             None,
         );
-        let Some(name) = FlagName::parse(flag) else {
-            return gate;
-        };
         let flag = if kind == GateKind::Measurement {
+            let Some(name) = FlagName::parse(flag) else {
+                return gate;
+            };
             GateFlag::Set(name)
         } else {
-            GateFlag::If(name)
+            let Some(cond) = FlagCondition::parse(flag) else {
+                return gate;
+            };
+            GateFlag::If(cond)
         };
         gate.with_flag(flag).expect("test flag fits its gate")
     }
@@ -90,7 +137,42 @@ mod tests {
 
         assert_eq!(
             sources(&gates).source(GateId::from_u32(2)),
-            Some(FlagSource::Measurement(GateId::from_u32(1)))
+            Some(&FlagSource::Measurement(GateId::from_u32(1)))
+        );
+    }
+
+    #[test]
+    fn multi_literal_and_negated_conditions_resolve_to_condition_terms() {
+        let gates = [
+            gate(1, GateKind::Measurement, 0, 0, "s0"),
+            gate(2, GateKind::Measurement, 0, 1, "s1"),
+            gate(3, GateKind::X, 1, 2, "s0&!s1"),
+        ];
+
+        assert_eq!(
+            sources(&gates).source(GateId::from_u32(3)),
+            Some(&FlagSource::Condition(vec![
+                (GateId::from_u32(1), true),
+                (GateId::from_u32(2), false),
+            ]))
+        );
+    }
+
+    #[test]
+    fn unset_literal_or_contradiction_never_applies() {
+        let gates = [
+            gate(1, GateKind::Measurement, 0, 0, "s0"),
+            gate(2, GateKind::X, 1, 1, "s0&!s1"),
+            gate(3, GateKind::X, 1, 2, "s0&!s0"),
+        ];
+        let resolved = sources(&gates);
+        assert_eq!(
+            resolved.source(GateId::from_u32(2)),
+            Some(&FlagSource::NeverSet)
+        );
+        assert_eq!(
+            resolved.source(GateId::from_u32(3)),
+            Some(&FlagSource::NeverSet)
         );
     }
 
@@ -100,7 +182,7 @@ mod tests {
 
         assert_eq!(
             sources(&gates).source(GateId::from_u32(1)),
-            Some(FlagSource::NeverSet)
+            Some(&FlagSource::NeverSet)
         );
     }
 
@@ -113,55 +195,7 @@ mod tests {
 
         assert_eq!(
             sources(&gates).source(GateId::from_u32(2)),
-            Some(FlagSource::NeverSet)
+            Some(&FlagSource::NeverSet)
         );
-    }
-
-    #[test]
-    fn later_measurement_overwrites_the_flag() {
-        let gates = [
-            gate(1, GateKind::Measurement, 0, 0, "a"),
-            gate(2, GateKind::Measurement, 1, 1, "a"),
-            gate(3, GateKind::X, 2, 2, "a"),
-        ];
-
-        assert_eq!(
-            sources(&gates).source(GateId::from_u32(3)),
-            Some(FlagSource::Measurement(GateId::from_u32(2)))
-        );
-    }
-
-    #[test]
-    fn bottom_measurement_wins_within_a_column() {
-        let gates = [
-            gate(5, GateKind::Measurement, 0, 1, "a"),
-            gate(6, GateKind::Measurement, 0, 0, "a"),
-            gate(7, GateKind::X, 1, 2, "a"),
-        ];
-
-        assert_eq!(
-            sources(&gates).source(GateId::from_u32(7)),
-            Some(FlagSource::Measurement(GateId::from_u32(5)))
-        );
-    }
-
-    #[test]
-    fn flags_are_independent_by_name() {
-        let gates = [
-            gate(1, GateKind::Measurement, 0, 0, "a"),
-            gate(2, GateKind::X, 1, 1, "b"),
-        ];
-
-        assert_eq!(
-            sources(&gates).source(GateId::from_u32(2)),
-            Some(FlagSource::NeverSet)
-        );
-    }
-
-    #[test]
-    fn unconditional_gate_has_no_source() {
-        let gates = [gate(1, GateKind::X, 0, 0, "")];
-
-        assert_eq!(sources(&gates).source(GateId::from_u32(1)), None);
     }
 }

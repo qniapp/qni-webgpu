@@ -199,6 +199,7 @@ impl QniApp {
         self.hovered_step = None;
         self.angle_affordance = None;
         self.angle_editor = None;
+        self.flag_editor = None;
         self.hovered_circuit_block = None;
         self.circuit_block_drag = None;
         self.circuit_block_editor = None;

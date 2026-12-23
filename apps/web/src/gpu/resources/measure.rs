@@ -1,5 +1,6 @@
 mod buffers;
 mod collapse;
+mod eval_condition;
 mod reduce;
 
 use eframe::wgpu;
@@ -17,6 +18,11 @@ pub(crate) struct MeasureResources {
     pub collapse_params_buffer: wgpu::Buffer,
     pub collapse_params_staging_buffer: wgpu::Buffer,
 
+    pub eval_condition_pipeline: wgpu::ComputePipeline,
+    pub eval_condition_bind_group: wgpu::BindGroup,
+    pub eval_condition_params_buffer: wgpu::Buffer,
+    pub eval_condition_params_staging_buffer: wgpu::Buffer,
+
     pub aux_buffer: wgpu::Buffer,
 }
 
@@ -25,6 +31,7 @@ impl MeasureResources {
         let aux_buffer = buffers::create_aux_buffer(device);
         let reduce = reduce::build(device, common, &aux_buffer);
         let collapse = collapse::build(device, common, &aux_buffer);
+        let eval_condition = eval_condition::build(device, &aux_buffer);
 
         Self {
             reduce_pipeline: reduce.pipeline,
@@ -35,6 +42,10 @@ impl MeasureResources {
             collapse_bind_groups: collapse.bind_groups,
             collapse_params_buffer: collapse.params_buffer,
             collapse_params_staging_buffer: collapse.params_staging_buffer,
+            eval_condition_pipeline: eval_condition.pipeline,
+            eval_condition_bind_group: eval_condition.bind_group,
+            eval_condition_params_buffer: eval_condition.params_buffer,
+            eval_condition_params_staging_buffer: eval_condition.params_staging_buffer,
             aux_buffer,
         }
     }

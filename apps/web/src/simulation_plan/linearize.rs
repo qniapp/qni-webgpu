@@ -216,10 +216,29 @@ pub(crate) fn linearize_ops_with_params(
             let params = match flag_sources.source(target.id) {
                 None => params,
                 Some(FlagSource::Measurement(source)) => {
-                    let Some(slot) = measurement_slot_by_gate.get(&source) else {
+                    let Some(slot) = measurement_slot_by_gate.get(source) else {
                         continue;
                     };
                     params.conditioned_on(*slot)
+                }
+                Some(FlagSource::Condition(terms)) => {
+                    let mut resolved: Vec<(SlotIndex<Measurement>, bool)> =
+                        Vec::with_capacity(terms.len());
+                    let mut all_present = true;
+                    for (source, expected) in terms {
+                        if let Some(slot) = measurement_slot_by_gate.get(source) {
+                            resolved.push((*slot, *expected));
+                        } else {
+                            all_present = false;
+                            break;
+                        }
+                    }
+                    if !all_present || resolved.is_empty() {
+                        continue;
+                    }
+                    let cond_slot =
+                        emit_eval_condition(&mut ops, &mut measurement_slots, target.id, &resolved);
+                    params.conditioned_on(cond_slot)
                 }
                 Some(FlagSource::NeverSet) => continue,
             };
@@ -452,6 +471,57 @@ fn push_measurement(
         controls,
     });
     slot
+}
+
+fn emit_eval_condition(
+    ops: &mut Vec<SimulationOp>,
+    slots: &mut SlotAllocator<Measurement>,
+    target_id: GateId,
+    terms: &[(SlotIndex<Measurement>, bool)],
+) -> SlotIndex<Measurement> {
+    let mut current: Vec<(SlotIndex<Measurement>, bool)> = terms.to_vec();
+    loop {
+        if current.len() <= 8 {
+            let output_slot = slots.allocate();
+            let mut packed_slots = [0u32; 8];
+            let mut negate_mask = 0u32;
+            for (idx, (slot, expected)) in current.iter().enumerate() {
+                packed_slots[idx] = slot.as_u32();
+                if !expected {
+                    negate_mask |= 1u32 << idx;
+                }
+            }
+            ops.push(SimulationOp::EvalCondition {
+                gate_id: Some(target_id),
+                output_slot,
+                count: current.len() as u32,
+                negate_mask,
+                slots: packed_slots,
+            });
+            return output_slot;
+        }
+        let mut next: Vec<(SlotIndex<Measurement>, bool)> = Vec::new();
+        for chunk in current.chunks(8) {
+            let output_slot = slots.allocate();
+            let mut packed_slots = [0u32; 8];
+            let mut negate_mask = 0u32;
+            for (idx, (slot, expected)) in chunk.iter().enumerate() {
+                packed_slots[idx] = slot.as_u32();
+                if !expected {
+                    negate_mask |= 1u32 << idx;
+                }
+            }
+            ops.push(SimulationOp::EvalCondition {
+                gate_id: None,
+                output_slot,
+                count: chunk.len() as u32,
+                negate_mask,
+                slots: packed_slots,
+            });
+            next.push((output_slot, true));
+        }
+        current = next;
+    }
 }
 
 fn push_reset(
@@ -1766,7 +1836,8 @@ mod tests {
                 | SimulationOp::CaptureBloch { .. }
                 | SimulationOp::CaptureProbability { .. }
                 | SimulationOp::CaptureAmplitude { .. }
-                | SimulationOp::CaptureDensity { .. } => None,
+                | SimulationOp::CaptureDensity { .. }
+                | SimulationOp::EvalCondition { .. } => None,
                 SimulationOp::Postselect { .. } => {
                     panic!("sample unexpectedly contains postselection")
                 }
@@ -2083,6 +2154,31 @@ mod tests {
     }
 
     #[test]
+    fn multi_variable_negated_condition_emits_eval_condition_before_apply_gate() {
+        let gates = flagged_gates(r#"{"cols":[["Measure>s0","Measure>s1",1],[1,1,"X<s0&!s1"]]}"#);
+        let ops = linearize_ops(&gates, qubit_count(3), 0);
+        let eval = ops.iter().find_map(|op| match op {
+            SimulationOp::EvalCondition {
+                output_slot,
+                count,
+                negate_mask,
+                slots,
+                ..
+            } => Some((*output_slot, *count, *negate_mask, *slots)),
+            _ => None,
+        });
+        let (out_slot, count, negate_mask, slots) = eval.expect("expected EvalCondition op");
+        assert_eq!(count, 2);
+        assert_eq!(negate_mask, 0b10); // s0 positive (bit 0 = 0), !s1 negated (bit 1 = 1)
+        assert_eq!(&slots[..2], &[0, 1]);
+        let x_gate = ops.iter().find_map(|op| match op {
+            SimulationOp::ApplyGate(params) => Some(params),
+            _ => None,
+        });
+        assert_eq!(x_gate.unwrap().condition_slot(), out_slot.as_u32());
+    }
+
+    #[test]
     fn conditional_gate_reads_the_measurement_aux_slot() {
         let gates = flagged_gates(r#"{"cols":[["Measure>a"],[1,"X<a"]]}"#);
         let ops = linearize_ops(&gates, qubit_count(2), 0);
@@ -2206,7 +2302,7 @@ mod tests {
         let mut gates = flagged_gates(json);
         for (index, name) in flags {
             gates[*index].flag = Some(crate::gates::GateFlag::If(
-                crate::gates::FlagName::parse(name).expect("flag name"),
+                crate::gates::FlagCondition::parse(name).expect("flag condition"),
             ));
         }
         linearize_ops(&gates, qubit_count(qubits), 0)

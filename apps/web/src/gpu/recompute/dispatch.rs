@@ -4,9 +4,9 @@ use crate::gates::GateParams;
 use crate::simulation_plan::SimulationOp;
 
 use super::super::params::{
-    AmplitudeCaptureParams, BlochParams, DensityCaptureParams, MeasureCollapseParams,
-    MeasureReduceParams, ProbabilityReduceParams, MAX_AMPLITUDE_SLOTS, MAX_BLOCH_SLOTS,
-    MAX_DENSITY_SLOTS, MAX_MEASUREMENT_SLOTS, MAX_PROBABILITY_SLOTS,
+    AmplitudeCaptureParams, BlochParams, DensityCaptureParams, EvalConditionParams,
+    MeasureCollapseParams, MeasureReduceParams, ProbabilityReduceParams, MAX_AMPLITUDE_SLOTS,
+    MAX_BLOCH_SLOTS, MAX_DENSITY_SLOTS, MAX_MEASUREMENT_SLOTS, MAX_PROBABILITY_SLOTS,
 };
 use super::super::resources::StateVectorResources;
 use super::clear::encode_ground_state_init;
@@ -70,6 +70,9 @@ pub(super) fn encode_batched_recompute(
             SimulationOp::MeasureCollapse { .. } => {
                 state.encode_measure_collapse(&mut encoder, resources);
             }
+            SimulationOp::EvalCondition { .. } => {
+                state.encode_eval_condition(&mut encoder, resources);
+            }
             SimulationOp::CaptureProbability { gate_id, span, .. } => {
                 state.encode_capture_probability(&mut encoder, resources, gate_id.as_u32(), *span);
             }
@@ -105,6 +108,7 @@ struct DispatchState {
     bloch_slot: u64,
     measure_reduce_slot: u64,
     measure_collapse_slot: u64,
+    eval_condition_slot: u64,
     probability_slot: u64,
     amplitude_slot: u64,
     density_slot: u64,
@@ -127,6 +131,7 @@ impl DispatchState {
             bloch_slot: 0,
             measure_reduce_slot: 0,
             measure_collapse_slot: 0,
+            eval_condition_slot: 0,
             probability_slot: 0,
             amplitude_slot: 0,
             density_slot: 0,
@@ -338,6 +343,32 @@ impl DispatchState {
         }
         self.measure_collapse_slot += 1;
         self.in_index = 1 - self.in_index;
+    }
+
+    fn encode_eval_condition(
+        &mut self,
+        encoder: &mut wgpu::CommandEncoder,
+        resources: &StateVectorResources,
+    ) {
+        let size = std::mem::size_of::<EvalConditionParams>() as wgpu::BufferAddress;
+        encoder.copy_buffer_to_buffer(
+            &resources.measure.eval_condition_params_staging_buffer,
+            self.eval_condition_slot * size,
+            &resources.measure.eval_condition_params_buffer,
+            0,
+            size,
+        );
+        {
+            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+                label: Some("eval_condition_pass"),
+                timestamp_writes: None,
+            });
+            pass.set_pipeline(&resources.measure.eval_condition_pipeline);
+            pass.set_bind_group(0, &resources.measure.eval_condition_bind_group, &[]);
+            pass.dispatch_workgroups(1, 1, 1);
+        }
+        self.eval_condition_slot += 1;
+        self.measurement_slot_to_gate_id.push(None);
     }
 
     fn encode_capture_probability(
