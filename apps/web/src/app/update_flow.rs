@@ -97,6 +97,7 @@ impl QniApp {
             || self.param_popover.is_some()
             || self.param_scrub.is_some()
             || self.circuit_pan.is_some()
+            || self.horizontal_scrollbar_drag.is_some()
         {
             return;
         }
@@ -108,6 +109,8 @@ impl QniApp {
         if orientation != self.orientation {
             self.orientation = orientation;
             self.circuit_scroll_time = 0.0;
+            self.circuit_scroll_time_target = None;
+            self.horizontal_scrollbar_drag = None;
             self.state_panel.offset = egui::Vec2::ZERO;
             ctx.request_repaint();
         }

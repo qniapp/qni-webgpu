@@ -93,6 +93,17 @@ pub(crate) struct QniApp {
     /// in the vertical one) so the user can see the trailing gates. Always
     /// clamped to `CircuitGutters::max_scroll` post-update.
     pub(crate) circuit_scroll_time: f32,
+    /// Active smooth horizontal scroll target (from clicking `‹` / `›`).
+    pub(crate) circuit_scroll_time_target: Option<f32>,
+    /// In-flight drag on the custom horizontal scrollbar thumb.
+    pub(crate) horizontal_scrollbar_drag:
+        Option<crate::render::horizontal_scroll::HorizontalScrollbarDrag>,
+    /// Hit rects of currently rendered horizontal scroll controls (track + chevrons)
+    /// so clicking them does not start a circuit pan or gate drag.
+    pub(crate) horizontal_scroll_ui_rects: Vec<egui::Rect>,
+    /// Latest rendered horizontal scroll geometry (used by layout debug export).
+    pub(crate) horizontal_scroll_debug_geometry:
+        Option<crate::render::horizontal_scroll::HorizontalScrollGeometry>,
     /// Last observed vertical scroll offset of the horizontal circuit
     /// `ScrollArea`, in egui pixels.
     pub(crate) circuit_scroll_y: f32,
@@ -304,6 +315,10 @@ impl QniApp {
             flag_editor: None,
             circuit_title,
             circuit_scroll_time: 0.0,
+            circuit_scroll_time_target: None,
+            horizontal_scrollbar_drag: None,
+            horizontal_scroll_ui_rects: Vec::new(),
+            horizontal_scroll_debug_geometry: None,
             circuit_scroll_y: 0.0,
             circuit_scroll_y_target: None,
             circuit_viewport_rect: None,

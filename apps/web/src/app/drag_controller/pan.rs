@@ -52,6 +52,7 @@ impl DragController {
                 };
                 app.circuit_scroll_time =
                     (app.circuit_scroll_time - time_delta).clamp(0.0, max_scroll);
+                app.circuit_scroll_time_target = None;
                 ctx.request_repaint();
             }
             pan.last = pos;

@@ -40,6 +40,7 @@ impl DragController {
             if dx != 0.0 {
                 let max_scroll = app.max_circuit_scroll(content_rect, metrics);
                 app.circuit_scroll_time = (app.circuit_scroll_time - dx).clamp(0.0, max_scroll);
+                app.circuit_scroll_time_target = None;
                 ctx.request_repaint();
             }
         }
@@ -55,7 +56,7 @@ impl DragController {
 
 impl QniApp {
     /// Largest time scroll for `content_rect`; `0` when the circuit fits.
-    pub(in crate::app) fn max_circuit_scroll(
+    pub(crate) fn max_circuit_scroll(
         &self,
         content_rect: egui::Rect,
         metrics: &LayoutMetrics,

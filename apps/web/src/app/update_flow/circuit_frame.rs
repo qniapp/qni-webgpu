@@ -141,6 +141,7 @@ impl QniApp {
                     self.param_ui_contains(rect, pos)
                         || self.flag_ui_contains(pos)
                         || self.long_range_badge_contains(pos)
+                        || self.horizontal_scroll_ui_contains(pos)
                 });
         self.handle_input(
             rect,
@@ -163,7 +164,24 @@ impl QniApp {
         }
 
         let metrics = self.circuit_layout_metrics(rect);
-        self.publish_layout_json(rect, screen_rect, &metrics);
+        if self.dragging.is_some() || self.horizontal_scrollbar_drag.is_some() {
+            self.circuit_scroll_time_target = None;
+        } else if let Some(target_x) = self.circuit_scroll_time_target {
+            let max_scroll = self.max_circuit_scroll(rect, &metrics);
+            let clamped_target = target_x.clamp(0.0, max_scroll);
+            let dt = ctx.input(|i| i.unstable_dt).clamp(0.001, 0.05);
+            let (next_x, finished) = crate::render::long_range_badges::step_smooth_scroll(
+                self.circuit_scroll_time,
+                clamped_target,
+                dt,
+            );
+            self.circuit_scroll_time = next_x.clamp(0.0, max_scroll);
+            if finished {
+                self.circuit_scroll_time_target = None;
+            } else {
+                ctx.request_repaint();
+            }
+        }
         let painter = ui.painter_at(rect);
         let fast_drag = self.dragging.is_some();
         frame_state.dragging_gate_id = self.dragging.map(|drag| drag.id);
@@ -217,6 +235,13 @@ impl QniApp {
                 || self.angle_editor.is_some()
                 || self.param_popover.is_some(),
         );
+        let overlay_blocked = pointer_over_state_panel
+            || pointer_over_picker
+            || pointer_over_vertical_panels
+            || self.angle_editor.is_some()
+            || self.param_popover.is_some()
+            || self.flag_editor.is_some()
+            || self.dragging.is_some();
         self.show_long_range_badges(
             ctx,
             ui,
@@ -225,14 +250,25 @@ impl QniApp {
             colors,
             frame_state.dragging_gate_id,
             self.circuit_scroll_time,
-            pointer_over_state_panel
-                || pointer_over_picker
-                || pointer_over_vertical_panels
-                || self.angle_editor.is_some()
-                || self.param_popover.is_some()
-                || self.flag_editor.is_some()
-                || self.dragging.is_some(),
+            overlay_blocked || self.horizontal_scrollbar_drag.is_some(),
         );
+        let state_panel_rect = self.state_panel_visible().then(|| {
+            state_frame
+                .layout
+                .state_rect
+                .translate(self.state_panel.offset)
+        });
+        self.show_horizontal_scroll_affordance(
+            ctx,
+            ui,
+            rect,
+            screen_rect,
+            &metrics,
+            state_panel_rect,
+            colors,
+            overlay_blocked,
+        );
+        self.publish_layout_json(rect, screen_rect, &metrics);
     }
 
     /// Circuit area of the vertical layout: between the state panel (or
@@ -325,8 +361,23 @@ impl QniApp {
         } else {
             "horizontal"
         };
+        let horizontal_scroll = if let Some(geom) = self.horizontal_scroll_debug_geometry {
+            let opt_rect =
+                |r: Option<egui::Rect>| r.map(rect_json).unwrap_or_else(|| "null".to_owned());
+            format!(
+                "{{\"scroll\":{:.3},\"maxScroll\":{:.3},\"track\":{},\"thumb\":{},\"leftButton\":{},\"rightButton\":{}}}",
+                geom.scroll,
+                geom.max_scroll,
+                rect_json(geom.track_rect),
+                rect_json(geom.thumb_rect),
+                opt_rect(geom.left_button),
+                opt_rect(geom.right_button),
+            )
+        } else {
+            "null".to_owned()
+        };
         let json = format!(
-            "{{\"orientation\":\"{orientation}\",\"circuitRect\":{},\"cells\":[{cells}],\"carousel\":{carousel}}}",
+            "{{\"orientation\":\"{orientation}\",\"circuitRect\":{},\"cells\":[{cells}],\"carousel\":{carousel},\"horizontalScroll\":{horizontal_scroll}}}",
             rect_json(rect),
         );
         crate::test_hooks::set_window_value(
