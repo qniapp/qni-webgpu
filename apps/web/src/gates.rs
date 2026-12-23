@@ -40,6 +40,10 @@ pub(crate) enum GateKind {
     Rx,
     Ry,
     Rz,
+    /// Two- (or multi-) qubit Pauli-ZZ rotation `exp(-i θ/2 Z⊗Z)`.
+    /// Paired with matching-angle `Rzz` gates in the same column and lowered
+    /// into `CNOT ... Rz(θ) ... CNOT` by `simulation_plan::linearize_ops`.
+    Rzz,
     Swap,
     /// Quantum Fourier Transform — multi-qubit gate whose `span` (number
     /// of qubits covered) is user-resizable via a hover-revealed handle.
@@ -78,7 +82,7 @@ pub(crate) struct GateSpec {
     pub(crate) resizable_span: bool,
 }
 
-const GATE_SPECS: [GateSpec; 38] = [
+const GATE_SPECS: [GateSpec; 39] = [
     GateSpec {
         kind: GateKind::ZParityControl,
         url_token: "zpar",
@@ -215,6 +219,11 @@ const GATE_SPECS: [GateSpec; 38] = [
         resizable_span: false,
     },
     GateSpec {
+        kind: GateKind::Rzz,
+        url_token: "Rzz",
+        resizable_span: false,
+    },
+    GateSpec {
         kind: GateKind::Swap,
         url_token: "Swap",
         resizable_span: false,
@@ -275,7 +284,7 @@ const GATE_SPECS: [GateSpec; 38] = [
 /// and the Qiskit backend declare the same limit; tests below keep them in sync.
 pub(crate) const SAMPLE_MAX_SPAN: usize = 8;
 
-pub(crate) const PALETTE_GATES_ROW1: [GateKind; 15] = [
+pub(crate) const PALETTE_GATES_ROW1: [GateKind; 16] = [
     GateKind::H,
     GateKind::X,
     GateKind::Y,
@@ -289,6 +298,7 @@ pub(crate) const PALETTE_GATES_ROW1: [GateKind; 15] = [
     GateKind::Rx,
     GateKind::Ry,
     GateKind::Rz,
+    GateKind::Rzz,
     GateKind::Increment,
     GateKind::Decrement,
 ];
@@ -323,8 +333,8 @@ pub(crate) const PALETTE_RIGHT_GATES: [GateKind; 6] = [
 pub(crate) const PALETTE_GATE_COUNT: usize =
     PALETTE_GATES_ROW1.len() + PALETTE_GATES_ROW2.len() + PALETTE_RIGHT_GATES.len();
 pub(crate) const PALETTE_ROW1_COUNT: usize = PALETTE_GATES_ROW1.len();
-pub(crate) const PALETTE_GATES_ROW1_INDICES: [usize; 15] =
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 36, 37];
+pub(crate) const PALETTE_GATES_ROW1_INDICES: [usize; 16] =
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 38, 36, 37];
 pub(crate) const PALETTE_GATES_ROW2_INDICES: [usize; 17] = [
     13, 14, 15, 31, 32, 17, 18, 19, 26, 34, 35, 22, 23, 27, 28, 29, 30,
 ];
@@ -332,7 +342,7 @@ pub(crate) const PALETTE_RIGHT_INDICES: [usize; 6] = [16, 20, 33, 24, 25, 21];
 
 pub(crate) fn default_palette_angle(kind: GateKind) -> Option<ParametricAngle> {
     match kind {
-        GateKind::Phase | GateKind::Rx | GateKind::Ry | GateKind::Rz => {
+        GateKind::Phase | GateKind::Rx | GateKind::Ry | GateKind::Rz | GateKind::Rzz => {
             Some(ParametricAngle::default())
         }
         _ => None,
@@ -623,13 +633,18 @@ mod tests {
     }
 
     #[test]
+    fn rzz_palette_default_angle_is_pi_over_two() {
+        assert_eq!(default_palette_angle(GateKind::Rzz).unwrap().label(), "π/2");
+    }
+
+    #[test]
     fn arithmetic_palette_entries_follow_rotations_without_widening_palette() {
-        let rz = PALETTE_GATES_ROW1
+        let rzz = PALETTE_GATES_ROW1
             .iter()
-            .position(|kind| *kind == GateKind::Rz)
+            .position(|kind| *kind == GateKind::Rzz)
             .unwrap();
         assert_eq!(
-            &PALETTE_GATES_ROW1[rz + 1..rz + 3],
+            &PALETTE_GATES_ROW1[rzz + 1..rzz + 3],
             &[GateKind::Increment, GateKind::Decrement]
         );
     }

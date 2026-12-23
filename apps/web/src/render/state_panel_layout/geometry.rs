@@ -439,7 +439,7 @@ mod tests {
     fn resize_in_shrunk_embed_starts_from_visible_viewport() {
         let mut app = embed_app(r#"{"cols":[["|0>","|0>"],["H"],["•","X"]]}"#, None);
         let mut rect = small_embed_rect();
-        rect.max.y += 16.0;
+        rect.max.y += 64.0;
         let layout = app.state_panel_layout(rect, 4);
         let pointer = layout.state_rect.right_bottom();
         app.begin_resize_drag(

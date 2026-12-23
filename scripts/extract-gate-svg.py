@@ -64,12 +64,14 @@ WEIGHT_FOR_TOKEN = {
     "RX": "Medium",
     "RY": "Medium",
     "RZ": "Medium",
+    "RZZ": "Medium",
     "QFT": "Medium",
 }
 RATIO_FOR_TOKEN = {
     "RX": MULTI_GLYPH_RATIO,
     "RY": MULTI_GLYPH_RATIO,
     "RZ": MULTI_GLYPH_RATIO,
+    "RZZ": 0.44,
     "QFT": 0.46,
 }
 DEFAULT_WEIGHT = "Regular"
@@ -98,6 +100,9 @@ ROTATION_ALIASES = {
     "RZ": "RZ",
     "Rz": "RZ",
     "rz": "RZ",
+    "RZZ": "RZZ",
+    "Rzz": "RZZ",
+    "rzz": "RZZ",
 }
 
 

@@ -279,6 +279,14 @@ impl GateKind {
                     },
                 ],
             },
+            GateKind::Rzz => GateInfo {
+                name: "Rzz Gate",
+                paragraphs: &[
+                    "Rotates the ZZ parity of paired qubits by angle θ (exp(-iθ/2 Z⊗Z)).",
+                    "Place two Rzz gates in the same column (default θ = π/2).",
+                ],
+                transitions: &[],
+            },
             GateKind::QftGate => GateInfo {
                 name: "Quantum Fourier Transform Gate",
                 paragraphs: &["Transforms to/from phase frequency space."],
@@ -543,6 +551,13 @@ impl GateKind {
                         "初期値は θ = π/2 です。",
                     ],
                 ),
+                GateKind::Rzz => (
+                    "Rzz ゲート",
+                    &[
+                        "同じ列に置いた 2 量子ビットのパリティに応じて位相を ±θ/2 回転します。",
+                        "初期値は θ = π/2 です。",
+                    ],
+                ),
                 GateKind::QftGate => (
                     "量子フーリエ変換ゲート",
                     &["位相の周波数空間へ変換します。"],
@@ -721,6 +736,13 @@ impl GateKind {
                 GateKind::Rx => ("Rx 门", &["绕 X 轴旋转角度 θ。", "默认 θ = π/2。"]),
                 GateKind::Ry => ("Ry 门", &["绕 Y 轴旋转角度 θ。", "默认 θ = π/2。"]),
                 GateKind::Rz => ("Rz 门", &["绕 Z 轴旋转角度 θ。", "默认 θ = π/2。"]),
+                GateKind::Rzz => (
+                    "Rzz 门",
+                    &[
+                        "按同一列两个量子比特的奇偶旋转相位 ±θ/2。",
+                        "默认 θ = π/2。",
+                    ],
+                ),
                 GateKind::QftGate => ("量子傅里叶变换门", &["转换到相位频率空间。"]),
                 GateKind::QftDaggerGate => ("逆量子傅里叶变换门", &["从相位频率空间逆变换。"]),
                 GateKind::Increment => (

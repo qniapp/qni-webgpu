@@ -145,14 +145,14 @@ test('touch drag of the last carousel item creates a comment block', async ({ pa
   const lastPage = carousel.pageCount - 1
   await page.touchscreen.tap(carousel.dots[lastPage].x, carousel.dots[lastPage].y)
   await waitForValue(() => readPage(page), current => current === lastPage, 'last page was not shown')
-  await touchDrag(page, center(carousel.slots[2]), layout.cells[0][0])
+  await touchDrag(page, center(carousel.slots[3]), layout.cells[0][0])
 
   await expect.poll(() => readHashCols(page)).toEqual([['{comment'], ['H'], ['}']])
 })
 
 for (const { name, slot, token } of [
-  { name: 'Density', slot: 0, token: 'Density' },
-  { name: 'Spacer', slot: 1, token: '…' },
+  { name: 'Density', slot: 1, token: 'Density' },
+  { name: 'Spacer', slot: 2, token: '…' },
 ]) {
   test(`touch drag of ${name} from the last carousel page places it`, async ({ page }) => {
     const layout = await openPhone(page, EMPTY)
@@ -200,8 +200,8 @@ test('touch drag of X from the palette onto wire 1 places it there', async ({ pa
 })
 
 for (const { name, token, slot } of [
-  { name: 'increment', token: 'inc1', slot: 1 },
-  { name: 'decrement', token: 'dec1', slot: 2 },
+  { name: 'increment', token: 'inc1', slot: 2 },
+  { name: 'decrement', token: 'dec1', slot: 3 },
 ]) {
   test(`touch drag of ${name} from the fourth palette page places it`, async ({ page }) => {
     const layout = await openPhone(page, EMPTY)

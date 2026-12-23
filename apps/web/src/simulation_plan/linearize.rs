@@ -1,7 +1,9 @@
 use std::collections::HashMap;
 
 use super::arithmetic_field::ArithmeticField;
-use super::{FlagSource, FlagSources, PhaseGroupKey, SimulationColumnAnalysis, SimulationOp};
+use super::{
+    FlagSource, FlagSources, PhaseGroupKey, RzzGroupKey, SimulationColumnAnalysis, SimulationOp,
+};
 use crate::app::{GateId, PlacedGate};
 use crate::gates::{
     gate_params, gate_params_controlled, phase_params, rx_params, ry_params, rz_params,
@@ -60,6 +62,7 @@ pub(crate) fn linearize_ops(
         let mut amplitude_targets: Vec<&PlacedGate> = Vec::new();
         let mut density_targets: Vec<&PlacedGate> = Vec::new();
         let mut swap_targets: Vec<&PlacedGate> = Vec::new();
+        let mut rzz_targets: Vec<&PlacedGate> = Vec::new();
 
         let mut register_gates: Vec<&PlacedGate> = Vec::new();
         for gate in column_gates {
@@ -70,6 +73,7 @@ pub(crate) fn linearize_ops(
                 | GateKind::ZParityControl
                 | GateKind::XParityControl => {}
                 GateKind::Swap => swap_targets.push(gate),
+                GateKind::Rzz => rzz_targets.push(gate),
                 GateKind::Spacer => {}
                 GateKind::Measurement | GateKind::XDetector | GateKind::YDetector => {
                     measurement_targets.push(gate);
@@ -136,6 +140,8 @@ pub(crate) fn linearize_ops(
                 .expect("column gates are within the register");
             push_swap_3cnot(&mut ops, bit_a, bit_b, controls, state_count);
         }
+
+        push_rzz_groups(&mut ops, &rzz_targets, qubits, controls, state_count);
 
         targets.sort_by_key(|a| a.id);
         let phase_roles = phase_group_roles(&targets, qubits);
@@ -660,6 +666,69 @@ fn push_swap_3cnot(
     ops.push(SimulationOp::ApplyGate(cx_a_to_b));
     ops.push(SimulationOp::ApplyGate(cx_b_to_a));
     ops.push(SimulationOp::ApplyGate(cx_a_to_b));
+}
+
+/// Lower each `RzzGroupKey` group of two or more wires into a CNOT parity
+/// ladder, an `Rz(θ)` on the bottom wire (carrying any external column
+/// controls), and the uncomputing CNOT ladder: `exp(-i θ/2 Z⊗…⊗Z)`.
+fn push_rzz_groups(
+    ops: &mut Vec<SimulationOp>,
+    rzz_targets: &[&PlacedGate],
+    qubits: QubitCount,
+    controls: ColumnControls,
+    state_count: u32,
+) {
+    let mut groups: HashMap<RzzGroupKey<'_>, Vec<&PlacedGate>> = HashMap::new();
+    for gate in rzz_targets {
+        if let Some(key) = RzzGroupKey::of(gate) {
+            groups.entry(key).or_default().push(gate);
+        }
+    }
+    let mut ordered_groups: Vec<Vec<&PlacedGate>> = groups
+        .into_values()
+        .filter(|members| members.len() >= 2)
+        .collect();
+    for members in &mut ordered_groups {
+        members.sort_by_key(|gate| gate.wire);
+    }
+    ordered_groups.sort_by_key(|members| members[0].wire);
+
+    for members in ordered_groups {
+        let angle = members[0].angle.unwrap_or_default().radians_f32();
+        let bits: Vec<QubitBit> = members
+            .iter()
+            .map(|gate| {
+                gate.wire
+                    .to_qubit_bit(qubits)
+                    .expect("column gates are within the register")
+            })
+            .collect();
+        let (&anchor, others) = bits
+            .split_last()
+            .expect("an Rzz group has at least two members");
+        for &bit in others {
+            ops.push(SimulationOp::ApplyGate(gate_params_controlled(
+                GateKind::X,
+                anchor,
+                ColumnControls::NONE.with_control(bit),
+                state_count,
+            )));
+        }
+        ops.push(SimulationOp::ApplyGate(rz_params(
+            angle,
+            anchor,
+            controls,
+            state_count,
+        )));
+        for &bit in others.iter().rev() {
+            ops.push(SimulationOp::ApplyGate(gate_params_controlled(
+                GateKind::X,
+                anchor,
+                ColumnControls::NONE.with_control(bit),
+                state_count,
+            )));
+        }
+    }
 }
 
 fn qft_h_params(
@@ -2207,5 +2276,53 @@ mod tests {
                 .count(),
             4
         );
+    }
+
+    #[test]
+    fn rzz_pair_lowers_to_cnot_rz_cnot() {
+        let gates = flagged_gates(r#"{"cols":[["Rzz(3π/4)","Rzz(3π/4)"]]}"#);
+        let ops = linearize_ops(&gates, qubit_count(2), 0);
+        assert!(matches!(
+            ops.as_slice(),
+            [
+                SimulationOp::ApplyGate(cx1),
+                SimulationOp::ApplyGate(rz),
+                SimulationOp::ApplyGate(cx2),
+            ]
+            if cx1.bit() == 1 && cx1.control_mask() == 1 && cx1.control_value() == 1
+                && rz.bit() == 1 && rz.control_mask() == 0
+                && cx2.bit() == 1 && cx2.control_mask() == 1 && cx2.control_value() == 1
+                && cx1.matrix() == cx2.matrix()
+        ));
+    }
+
+    #[test]
+    fn lone_rzz_in_column_is_noop() {
+        let gates = flagged_gates(r#"{"cols":[["Rzz(3π/4)",1]]}"#);
+        assert!(linearize_ops(&gates, qubit_count(2), 0).is_empty());
+    }
+
+    #[test]
+    fn controlled_rzz_attaches_external_control_to_middle_rz() {
+        let gates = flagged_gates(r#"{"cols":[["•","Rzz(π/2)","Rzz(π/2)"]]}"#);
+        let ops = linearize_ops(&gates, qubit_count(3), 0);
+        assert!(matches!(
+            ops.as_slice(),
+            [
+                SimulationOp::ApplyGate(cx1),
+                SimulationOp::ApplyGate(rz),
+                SimulationOp::ApplyGate(cx2),
+            ]
+            if cx1.bit() == 2 && cx1.control_mask() == 2 && cx1.control_value() == 2
+                && rz.bit() == 2 && rz.control_mask() == 1 && rz.control_value() == 1
+                && cx2.bit() == 2 && cx2.control_mask() == 2 && cx2.control_value() == 2
+        ));
+    }
+
+    #[test]
+    fn three_qubit_rzz_lowers_to_parity_ladder_rz_uncompute() {
+        let gates = flagged_gates(r#"{"cols":[["Rzz(π/2)","Rzz(π/2)","Rzz(π/2)"]]}"#);
+        let ops = linearize_ops(&gates, qubit_count(3), 0);
+        assert_eq!(ops.len(), 5);
     }
 }

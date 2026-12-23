@@ -46,6 +46,7 @@ const GATE_ALIASES = new Map([
   ['rx', 10],
   ['ry', 11],
   ['rz', 12],
+  ['rzz', 38],
   ['swap', 13],
   ['c', 14],
   ['control', 14],

@@ -109,7 +109,7 @@ fn gate_columns_json(
 fn gate_token(kind: GateKind, span: usize, angle: Option<&ParametricAngle>) -> String {
     let spec = kind.spec();
     match kind {
-        GateKind::Phase | GateKind::Rx | GateKind::Ry | GateKind::Rz => {
+        GateKind::Phase | GateKind::Rx | GateKind::Ry | GateKind::Rz | GateKind::Rzz => {
             format_parametric(spec.url_token, angle)
         }
         GateKind::QftGate | GateKind::QftDaggerGate => {

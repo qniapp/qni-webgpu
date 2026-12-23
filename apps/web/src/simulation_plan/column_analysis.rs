@@ -19,6 +19,21 @@ impl<'a> PhaseGroupKey<'a> {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct RzzGroupKey<'a> {
+    angle: ParametricAngle,
+    flag: Option<&'a GateFlag>,
+}
+
+impl<'a> RzzGroupKey<'a> {
+    pub(crate) fn of(gate: &'a PlacedGate) -> Option<Self> {
+        (gate.kind == GateKind::Rzz).then(|| Self {
+            angle: gate.angle.unwrap_or_default(),
+            flag: gate.flag.as_ref(),
+        })
+    }
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct AnalyzedColumn<'a> {
     pub(crate) slot: usize,

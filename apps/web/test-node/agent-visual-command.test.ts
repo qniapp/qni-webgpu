@@ -73,13 +73,13 @@ test('agent visual command builds probability coordinates in the right section',
     slot: 0,
   })
 
-  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 20, from: { x: 841, y: 100 } })
+  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 20, from: { x: 889, y: 100 } })
 })
 
 
 test('agent visual command builds sample coordinates in the right section', () => {
   const operation = buildDragOperation({ gate: 'sample', wire: 'q0', slot: 0, cssWidth: 1000 })
-  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 33, from: { x: 889, y: 100 } })
+  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 33, from: { x: 937, y: 100 } })
 })
 
 test('agent visual command builds zpar row-two coordinates', () => {
@@ -100,7 +100,7 @@ test('agent visual command builds density coordinates in the right section', () 
     slot: 0,
   })
 
-  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 25, from: { x: 793, y: 148 } })
+  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 25, from: { x: 889, y: 148 } })
 })
 
 test('agent visual command supports egui content vertical offset', () => {

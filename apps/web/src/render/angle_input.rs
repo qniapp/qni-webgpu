@@ -209,7 +209,7 @@ impl QniApp {
         };
         if !matches!(
             gate.kind,
-            GateKind::Phase | GateKind::Rx | GateKind::Ry | GateKind::Rz
+            GateKind::Phase | GateKind::Rx | GateKind::Ry | GateKind::Rz | GateKind::Rzz
         ) {
             self.angle_affordance = None;
             return;
@@ -350,8 +350,23 @@ impl QniApp {
             ctx.request_repaint();
             return true;
         }
+        let target_kind = self.placed_gates[index].kind;
+        let target_col = self.placed_gates[index].column;
+        let prev_angle = self.placed_gates[index].angle.unwrap_or_default();
+        let prev_flag = self.placed_gates[index].flag.clone();
         self.begin_circuit_commit();
         self.placed_gates[index].angle = Some(angle);
+        if target_kind == GateKind::Rzz {
+            for gate in &mut self.placed_gates {
+                if gate.kind == GateKind::Rzz
+                    && gate.column == target_col
+                    && gate.angle.unwrap_or_default() == prev_angle
+                    && gate.flag == prev_flag
+                {
+                    gate.angle = Some(angle);
+                }
+            }
+        }
         if self.commit_current_circuit(ctx) {
             self.gpu_plan.mark_dirty();
         }
