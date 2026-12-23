@@ -33,6 +33,13 @@ pub(crate) enum SimulationOp {
         aux_slot: SlotIndex<Measurement>,
         controls: ColumnControls,
     },
+    EvalCondition {
+        gate_id: Option<GateId>,
+        output_slot: SlotIndex<Measurement>,
+        count: u32,
+        negate_mask: u32,
+        slots: [u32; 8],
+    },
     CaptureProbability {
         gate_id: GateId,
         base_bit: QubitBit,

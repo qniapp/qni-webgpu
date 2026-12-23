@@ -20,6 +20,8 @@ pub(crate) struct GpuPlanState {
     bloch_slots: HashMap<GateId, SlotIndex<Bloch>>,
     /// Same idea for measurement gates → `measurement_aux_buffer` slot.
     measurement_slots: HashMap<GateId, SlotIndex<Measurement>>,
+    /// Multi-variable / negated conditional gates → evaluated aux slot.
+    condition_slots: HashMap<GateId, SlotIndex<Measurement>>,
     postselection_slots: HashMap<GateId, SlotIndex<crate::gpu::Postselection>>,
     /// Probability displays → `probability_output` slot.
     probability_slots: HashMap<GateId, SlotIndex<Probability>>,
@@ -44,6 +46,7 @@ impl Default for GpuPlanState {
             snapshot_slot_count: 0,
             bloch_slots: HashMap::new(),
             measurement_slots: HashMap::new(),
+            condition_slots: HashMap::new(),
             postselection_slots: HashMap::new(),
             probability_slots: HashMap::new(),
             amplitude_slots: HashMap::new(),
@@ -59,6 +62,7 @@ impl GpuPlanState {
         self.needs_recompute = true;
         self.bloch_slots.clear();
         self.measurement_slots.clear();
+        self.condition_slots.clear();
         self.postselection_slots.clear();
         self.probability_slots.clear();
         self.amplitude_slots.clear();
@@ -92,6 +96,7 @@ impl GpuPlanState {
         self.snapshot_slot_count = 0;
         self.bloch_slots.clear();
         self.measurement_slots.clear();
+        self.condition_slots.clear();
         self.postselection_slots.clear();
         self.probability_slots.clear();
         self.amplitude_slots.clear();
@@ -106,6 +111,7 @@ impl GpuPlanState {
         self.snapshot_slot_count = 0;
         self.bloch_slots.clear();
         self.measurement_slots.clear();
+        self.condition_slots.clear();
         self.postselection_slots.clear();
         self.probability_slots.clear();
         self.amplitude_slots.clear();
@@ -147,6 +153,7 @@ impl GpuPlanState {
         self.snapshot_slot_count = 0;
         self.bloch_slots.clear();
         self.measurement_slots.clear();
+        self.condition_slots.clear();
         self.postselection_slots.clear();
         self.probability_slots.clear();
         self.amplitude_slots.clear();
@@ -204,8 +211,20 @@ impl GpuPlanState {
 
     /// What conditional gate `gate_id` reads in the latest plan; `None` before
     /// the gate has been planned.
-    pub(crate) fn flag_source(&self, gate_id: GateId) -> Option<FlagSource> {
+    pub(crate) fn flag_source(&self, gate_id: GateId) -> Option<&FlagSource> {
         self.flag_sources.source(gate_id)
+    }
+
+    pub(crate) fn condition_slot(&self, gate_id: GateId) -> Option<SlotIndex<Measurement>> {
+        match self.flag_sources.source(gate_id)? {
+            FlagSource::Measurement(measurement) => self.measurement_slot(*measurement),
+            FlagSource::Condition(_) => self.condition_slots.get(&gate_id).copied(),
+            FlagSource::NeverSet => None,
+        }
+    }
+
+    pub(crate) fn flag_sources(&self) -> &FlagSources {
+        &self.flag_sources
     }
 
     pub(crate) fn probability_slot(&self, gate_id: GateId) -> Option<SlotIndex<Probability>> {
@@ -223,6 +242,7 @@ impl GpuPlanState {
     fn rebuild_slot_maps(&mut self) {
         self.bloch_slots.clear();
         self.measurement_slots.clear();
+        self.condition_slots.clear();
         self.postselection_slots.clear();
         self.probability_slots.clear();
         self.amplitude_slots.clear();
@@ -251,6 +271,13 @@ impl GpuPlanState {
                     ..
                 } => {
                     self.measurement_slots.insert(*gate_id, *output_slot);
+                }
+                SimulationOp::EvalCondition {
+                    gate_id: Some(gate_id),
+                    output_slot,
+                    ..
+                } => {
+                    self.condition_slots.insert(*gate_id, *output_slot);
                 }
                 SimulationOp::CaptureProbability {
                     gate_id,

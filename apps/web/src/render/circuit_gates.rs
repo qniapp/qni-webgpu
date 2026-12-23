@@ -385,11 +385,11 @@ impl QniApp {
         gpu_viewport: egui::Rect,
         index: usize,
     ) -> Option<ConditionalGateBody> {
-        let measurement = match self.gpu_plan.flag_source(gate.id)? {
-            FlagSource::NeverSet => return Some(ConditionalGateBody::NeverApplies),
-            FlagSource::Measurement(measurement) => measurement,
-        };
-        let slot = self.gpu_plan.measurement_slot(measurement)?;
+        let source = self.gpu_plan.flag_source(gate.id)?;
+        if matches!(source, FlagSource::NeverSet) {
+            return Some(ConditionalGateBody::NeverApplies);
+        }
+        let slot = self.gpu_plan.condition_slot(gate.id)?;
         if index >= ConditionalGateBodyCallback::MAX_PER_FRAME {
             return None;
         }

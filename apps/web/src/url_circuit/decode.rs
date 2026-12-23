@@ -1611,7 +1611,9 @@ mod tests {
     fn conditional_gate_decodes_its_condition() {
         assert_eq!(
             decoded_flags(r#"{"cols":[["H<bobH"]]}"#),
-            vec![Some(GateFlag::If(flag_name("bobH")))]
+            vec![Some(GateFlag::If(
+                crate::gates::FlagCondition::from_single(flag_name("bobH"))
+            ))]
         );
     }
 

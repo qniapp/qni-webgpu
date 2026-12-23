@@ -97,6 +97,15 @@ pub(crate) fn validate_simulation_plan_capacity(
                     )));
                 }
             }
+            SimulationOp::EvalCondition { output_slot, .. } => {
+                let slot = output_slot.as_u32() as usize;
+                if slot >= limits.max_measurement_slots {
+                    return Err(SimulationPlanCapacityError::new(format!(
+                        "condition slot {slot} exceeds MAX_MEASUREMENT_SLOTS={}; reduce measurements or conditional gates",
+                        limits.max_measurement_slots
+                    )));
+                }
+            }
             SimulationOp::CaptureProbability { output_slot, .. } => {
                 probability_ops += 1;
                 let slot = output_slot.as_u32() as usize;

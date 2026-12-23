@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import contextlib
 import math
 import re
 from dataclasses import dataclass, field
@@ -104,14 +105,51 @@ class MeasurementFlags:
         self.sources[name] = bit
 
 
-def split_flag_token(token: str) -> tuple[str, str | None, str | None]:
+def _valid_flag_name(raw: str) -> str | None:
+    name = raw.strip()
+    if not name or any(ch.isspace() or ch in "&!¬<>" for ch in name):
+        return None
+    return name
+
+
+def parse_flag_condition(raw: str) -> tuple[tuple[str, bool], ...]:
+    parts = raw.strip().split("&")
+    literals: list[tuple[str, bool]] = []
+    for part in parts:
+        token = part.strip()
+        negated = False
+        if token.startswith("!") or token.startswith("¬"):
+            negated = True
+            token = token[1:]
+        name = _valid_flag_name(token)
+        if name is None:
+            raise CircuitBuildError(f"invalid flag condition: {raw}")
+        lit = (name, not negated)
+        if lit not in literals:
+            literals.append(lit)
+    if not literals:
+        raise CircuitBuildError(f"invalid flag condition: {raw}")
+    return tuple(literals)
+
+
+def split_flag_token(
+    token: str,
+) -> tuple[str, str | None, tuple[tuple[str, bool], ...] | None]:
     if token.startswith("Measure>"):
-        return "Measure", token.removeprefix("Measure>").strip() or None, None
+        raw = token.removeprefix("Measure>")
+        if not raw.strip():
+            return "Measure", None, None
+        name = _valid_flag_name(raw)
+        if name is None:
+            raise CircuitBuildError(f"invalid flag name: {token}")
+        return "Measure", name, None
     if "<" in token:
-        base, name = token.split("<", 1)
+        base, raw_cond = token.split("<", 1)
         if base not in IFABLE_TOKENS:
             raise CircuitBuildError(f"unsupported gate token: {token}")
-        return base, None, name.strip() or None
+        if not raw_cond.strip():
+            return base, None, None
+        return base, None, parse_flag_condition(raw_cond)
     return token, None, None
 
 
@@ -244,12 +282,27 @@ def apply_column_to_qiskit(
         if wire not in conditions:
             apply_gate(qc, wire, token, controls + partners, anti_controls, qubits, basis)
             continue
-        bit = flags.sources.get(conditions[wire])
-        if bit is None:
-            # Never-set flags are false, including writes later in this column.
+        resolved_terms: list[tuple[Any, int]] = []
+        valid = True
+        for flag_name, expected in conditions[wire]:
+            bit = flags.sources.get(flag_name)
+            if bit is None:
+                # Never-set flags are false, including writes later in this column.
+                valid = False
+                break
+            expected_int = 1 if expected else 0
+            conflict = any(b == bit and val != expected_int for b, val in resolved_terms)
+            if conflict:
+                valid = False
+                break
+            if (bit, expected_int) not in resolved_terms:
+                resolved_terms.append((bit, expected_int))
+        if not valid or not resolved_terms:
             continue
         branch_basis = basis[:]
-        with qc.if_test((bit, 1)):
+        with contextlib.ExitStack() as stack:
+            for bit, expected_int in resolved_terms:
+                stack.enter_context(qc.if_test((bit, expected_int)))
             apply_gate(qc, wire, token, controls + partners, anti_controls, qubits, branch_basis)
         # The tracker must describe both classical branches, so later Write1
         # operations retain their deterministic-basis restriction.

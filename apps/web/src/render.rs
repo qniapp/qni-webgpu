@@ -16,6 +16,7 @@ mod circuit_connectors;
 mod circuit_gates;
 mod circuit_palette;
 mod circuit_picker;
+pub(crate) mod flag_input;
 mod gpu_status_pill;
 mod hover_frame;
 pub(crate) mod param_bar;

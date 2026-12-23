@@ -5,6 +5,16 @@ use crate::colors::Colors;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
+pub(crate) struct EvalConditionParams {
+    pub(crate) output_slot: u32,
+    pub(crate) count: u32,
+    pub(crate) negate_mask: u32,
+    pub(crate) _pad: u32,
+    pub(crate) slots: [u32; 8],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct ArithmeticParams {
     pub(crate) state_count: u32,
     pub(crate) target_shift: u32,

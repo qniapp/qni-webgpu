@@ -18,7 +18,7 @@ pub(super) use bloch_popup_value::BLOCH_POPUP_VALUE_SHADER;
 pub(super) use conditional_gate_body::CONDITIONAL_GATE_BODY_SHADER;
 pub(super) use density_matrix_display::{DENSITY_CAPTURE_SHADER, DENSITY_RENDER_SHADER};
 pub(super) use digit::MEASUREMENT_DIGIT_SHADER;
-pub(super) use measure::{MEASURE_COLLAPSE_SHADER, MEASURE_REDUCE_SHADER};
+pub(super) use measure::{EVAL_CONDITION_SHADER, MEASURE_COLLAPSE_SHADER, MEASURE_REDUCE_SHADER};
 pub(super) use popup_value::POPUP_VALUE_SHADER;
 pub(super) use probability_display::{
     PROBABILITY_AGGREGATE_SHADER, PROBABILITY_NORMALIZE_SHADER, PROBABILITY_REDUCE_SHADER,

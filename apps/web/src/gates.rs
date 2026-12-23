@@ -63,7 +63,7 @@ pub(crate) use angle::{normalize_param_name, AngleExpr, CircuitParameters, Param
 mod controls;
 pub(crate) use controls::ColumnControls;
 mod flag;
-pub(crate) use flag::{FlagName, GateFlag};
+pub(crate) use flag::{FlagCondition, FlagName, GateFlag};
 mod span;
 pub(crate) use span::GateSpan;
 mod info;
