@@ -6,14 +6,16 @@ use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use axum::body::Body;
 use axum::extract::{Query, State};
-use axum::http::{header, HeaderMap, HeaderValue, StatusCode, Uri};
+use axum::http::{header, HeaderMap, HeaderValue, Request, StatusCode, Uri};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
 use percent_encoding::{percent_decode_str, utf8_percent_encode, AsciiSet, CONTROLS};
 use serde::Deserialize;
 use serde_json::Value;
+use tower::ServiceExt;
 use tower_http::compression::CompressionLayer;
 use tower_http::services::ServeDir;
 
@@ -44,6 +46,7 @@ const QUERY_ENCODE_SET: &AsciiSet = &PATH_ENCODE_SET.add(b'&').add(b'=').add(b'+
 struct AppState {
     index_html: Arc<String>,
     ogp: Arc<OgpRenderer>,
+    web_root: Arc<PathBuf>,
 }
 
 #[derive(Deserialize)]
@@ -101,20 +104,35 @@ fn build_router(web_root: &Path) -> Result<Router, String> {
     let state = AppState {
         index_html: Arc::new(index_html),
         ogp,
+        web_root: Arc::new(web_root.to_path_buf()),
     };
-
-    let static_service = ServeDir::new(web_root)
-        .append_index_html_on_directories(false)
-        .fallback(get(serve_index).with_state(state.clone()));
 
     Ok(Router::new()
         .route("/health", get(health))
         .route("/ogp/default.png", get(serve_default_ogp))
         .route("/ogp", get(serve_circuit_ogp))
         .route("/", get(serve_index))
-        .fallback_service(static_service)
+        .fallback(serve_static_or_index)
         .with_state(state)
         .layer(CompressionLayer::new()))
+}
+
+async fn serve_static_or_index(State(state): State<AppState>, req: Request<Body>) -> Response {
+    let path = req.uri().path();
+    // Never probe the filesystem for circuit JSON paths or >200-byte segments:
+    // Linux returns ENAMETOOLONG (>255 bytes), which ServeDir surfaces as 500.
+    let skip_fs = path.len() > 200
+        || path.starts_with("/{")
+        || path.starts_with("/%7B")
+        || path.starts_with("/%7b");
+    if !skip_fs {
+        let service = ServeDir::new(state.web_root.as_ref())
+            .append_index_html_on_directories(false)
+            .fallback(get(serve_index).with_state(state.clone()));
+        let Ok(res) = service.oneshot(req).await;
+        return res.into_response();
+    }
+    serve_index(State(state), req.headers().clone(), req.uri().clone()).await
 }
 
 async fn health() -> impl IntoResponse {
@@ -484,6 +502,35 @@ mod tests {
         let html = body_string(res).await;
         assert!(html.contains("<title>Qni</title>"));
         assert!(html.contains("property=\"og:url\" content=\"https://qniapp.net/\""));
+    }
+
+    #[tokio::test]
+    async fn long_circuit_path_over_255_bytes_does_not_return_500() {
+        let (_dir, app) = test_app();
+        let cols: Vec<Vec<&str>> = (0..26)
+            .map(|_| vec!["H", "X", "Ry(-π_2)", "•", "X", "H"])
+            .collect();
+        let json = serde_json::json!({ "title": "Long 6q Circuit", "cols": cols }).to_string();
+        let encoded = utf8_percent_encode(&json, PATH_ENCODE_SET).to_string();
+        assert!(
+            encoded.len() > 500,
+            "test URL must exceed Linux 255-byte NAME_MAX"
+        );
+
+        let res = app
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/{encoded}"))
+                    .header(header::HOST, "qniapp.net")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let html = body_string(res).await;
+        assert!(html.contains("<title>Long 6q Circuit</title>"));
+        assert!(html.contains("property=\"og:image\" content=\"https://qniapp.net/ogp?c="));
     }
 
     #[tokio::test]
