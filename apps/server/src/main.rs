@@ -205,6 +205,9 @@ fn render_index_html(template: &str, origin: &str, circuit: Option<&CircuitMeta>
         "\n    <meta property=\"og:image\" content=\"{}/apple-touch-icon.png\" />",
         html_escape(origin)
     ));
+    head_tags.push_str(
+        "\n    <script defer data-domain=\"qniapp.net\" src=\"https://plausible.io/js/plausible.js\"></script>",
+    );
 
     let escaped_title = html_escape(page_title);
     let with_title = if template.contains("<title>Qni</title>") {
@@ -340,6 +343,9 @@ mod tests {
         assert!(html.contains("<base href=\"/\" />"));
         assert!(html.contains("property=\"og:url\" content=\"https://qniapp.net/\""));
         assert!(html.contains("name=\"twitter:title\" content=\"qniapp.net\""));
+        assert!(html.contains(
+            "<script defer data-domain=\"qniapp.net\" src=\"https://plausible.io/js/plausible.js\"></script>"
+        ));
     }
 
     #[tokio::test]
