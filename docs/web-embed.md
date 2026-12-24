@@ -10,12 +10,13 @@ bash apps/web/scripts/build-embed.sh
 ```
 
 出力先は `apps/web/embed-dist/`。引数で別の出力先も指定できる。
-このディレクトリの 4 ファイルをまとめて配信する。
+このディレクトリに出力される次のファイルをまとめて配信する。
 
 - `qni-embed.mjs`: 埋め込み用の ESM 入口
 - `qni-embed-error.mjs`: 起動原因の判定とエラー画面。wasm に依存しない
 - `qni-web.js`: wasm-bindgen の JavaScript
-- `qni-web_bg.wasm`: アプリ本体。フォントとシェーダも含む
+- `qni-web_bg.wasm`: アプリ本体。Geist と Hack (記号用) のサブセット、シェーダを含む
+- `QniJapaneseFallback-Regular.otf`: 日本語の表示が必要になったときに取得する代替フォント。`qni-embed.mjs` と同じディレクトリに置く
 
 埋め込みのビルドでは専用の Cargo プロファイル `embed` を使う。
 `opt-level="z"`、fat LTO、`codegen-units=1`、`strip=true` と `wasm-opt -Oz` で配信サイズを抑える。
@@ -193,7 +194,7 @@ H ゲートの実行結果とエラーがないことを確認した。版や引
 前者は互換性の契約を表す整数、後者はビルド元の完全な 40 桁のコミット SHA である。
 ビルド時は `QNI_SOURCE_COMMIT`、`GITHUB_SHA`、`git rev-parse HEAD` の順で値を選ぶ。
 指定値が 40 桁の 16 進数でない場合と、開発用の `embed.mjs` を直接使う場合は `"unknown"` になる。
-同じビルドの 4 ファイルを同じディレクトリへ配置し、異なるビルドのファイルを混ぜない。
+「[ビルド](#ビルド)」節の一覧にあるファイルは、同じビルドからそろえて同じディレクトリに配置する。
 
 契約の対象は以下に限る。引数、戻り値、既定値と操作の意味は本書の各節に従う。
 
