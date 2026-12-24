@@ -469,9 +469,11 @@ fn render_card_png(
     let circuit = parse_circuit(raw_json)?;
     let svg = build_card_svg(&circuit, is_default_brand);
 
-    let mut options = Options::default();
-    options.fontdb = Arc::clone(fontdb);
-    options.font_family = "Geist".to_string();
+    let options = Options {
+        fontdb: Arc::clone(fontdb),
+        font_family: "Geist".to_string(),
+        ..Options::default()
+    };
 
     let tree = Tree::from_str(&svg, &options).map_err(|e| format!("SVG parse failed: {e}"))?;
     let mut pixmap = Pixmap::new(OGP_WIDTH, OGP_HEIGHT)
