@@ -1976,9 +1976,6 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(
-            urls,
-            vec![("https://qniapp.github.io/qni/", true)]
-        );
+        assert_eq!(urls, vec![("https://qniapp.github.io/qni/", true)]);
     }
 }
