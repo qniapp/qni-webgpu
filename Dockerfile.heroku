@@ -23,10 +23,10 @@ RUN apt-get update && \
   chmod +x /usr/local/bin/trunk && \
   rm -rf /var/lib/apt/lists/*
 
-RUN rustup target add wasm32-unknown-unknown
-
 WORKDIR /src
 COPY . .
+
+RUN rustup target add wasm32-unknown-unknown
 
 RUN cd apps/web && \
   pnpm install --frozen-lockfile && \
