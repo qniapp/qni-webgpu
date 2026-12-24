@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { waitForStartupReady, sampleCanvasPixels } from '../features/support/egui-helpers'
 
-export const TUTORIAL_URL = 'https://qniapp.github.io/qni-tutorial-webgpu/'
+export const TUTORIAL_URL = 'https://qniapp.github.io/qni/'
 export type Rect = { left: number; right: number; top: number; bottom: number }
 const hook = (name: string) => `__qni${name}GeometryJson`
 export const rectangle = async (page: Page, name: string): Promise<Rect | null> =>

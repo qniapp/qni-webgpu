@@ -6,7 +6,7 @@ use crate::constants::SECTION_DIVIDER_WIDTH;
 
 use super::gpu_status_pill::gpu_status_pill;
 
-const TUTORIAL_URL: &str = "https://qniapp.github.io/qni-tutorial-webgpu/";
+const TUTORIAL_URL: &str = "https://qniapp.github.io/qni/";
 const TUTORIAL_TOOLTIP: &str = "Open tutorial in a new tab";
 
 const TOOL_SIZE: egui::Vec2 = egui::vec2(crate::tailwind::SPACING_8, crate::tailwind::SPACING_8);
@@ -1978,7 +1978,7 @@ mod tests {
             .collect();
         assert_eq!(
             urls,
-            vec![("https://qniapp.github.io/qni-tutorial-webgpu/", true)]
+            vec![("https://qniapp.github.io/qni/", true)]
         );
     }
 }
