@@ -1,7 +1,0 @@
-{
-  "include": ["../agent-kit/AGENTS.MD"],
-  "sandbox_mode": "workspace-write",
-  "sandbox_workspace_write": {
-    "writable_roots": ["../agent-kit"]
-  }
-}

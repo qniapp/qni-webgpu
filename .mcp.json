@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "playwright": {
-      "command": "/home/yasuhito/Work/qni-webgpu/scripts/playwright-mcp.sh",
-      "args": []
-    }
-  }
-}

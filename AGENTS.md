@@ -1,9 +1,5 @@
 # AGENTS.md
 
-## 最初に読む
-
-READ ../agent-kit/AGENTS.MD BEFORE ANYTHING.
-
 ## 最重要ルール: GPU-only
 
 - 量子状態のシミュレーションは **GPU (WebGPU compute shader) でのみ** 行う。CPU 側で state vector / 密度行列 / 測定確率 / ブロッホベクトルなどを計算してはならない。「とりあえず CPU で動かしておく」「fallback として残す」も禁止。GPU で書きにくい場合は GPU シェーダを直すか、ユーザーに止めて相談する。
