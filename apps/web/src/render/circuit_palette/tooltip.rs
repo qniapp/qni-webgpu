@@ -35,7 +35,9 @@ impl QniApp {
         let Some(item) = self.palette.item(index) else {
             return;
         };
-        let palette_layout = self.palette.layout(rect.width());
+        let palette_layout = self
+            .palette
+            .layout_with_category(rect.width(), self.palette_category);
         let Some(local) = self.palette.local_pos(index, &palette_layout) else {
             return;
         };

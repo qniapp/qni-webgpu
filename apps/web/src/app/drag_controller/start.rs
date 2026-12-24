@@ -8,7 +8,9 @@ use crate::app::{
 };
 use crate::constants::GATE_SIZE;
 use crate::gates::GateSpan;
-use crate::layout::{gate_visible_rect, gate_width_cols, CarouselHit, PaletteItem};
+use crate::layout::{
+    gate_visible_rect, gate_width_cols, CarouselHit, PaletteCategory, PaletteItem,
+};
 use crate::span_resize::SpanResizeHandles;
 
 #[derive(Clone, Copy, Debug)]
@@ -32,6 +34,7 @@ enum DragStartIntent {
     },
     BreakpointStep(CircuitColumnIndex),
     PalettePage(usize),
+    PaletteCategory(PaletteCategory),
     Pan(Option<CircuitColumnIndex>),
     None,
 }
@@ -215,6 +218,14 @@ impl DragController {
                 }
                 true
             }
+            DragStartIntent::PaletteCategory(category) => {
+                if app.palette_category != category {
+                    app.palette_category = category;
+                    app.hovered_palette_index = None;
+                    ctx.request_repaint();
+                }
+                true
+            }
             DragStartIntent::Pan(step) => {
                 if let Some(pos) = pointer.screen_pos {
                     app.circuit_pan = Some(CircuitPan::new(pos, step));
@@ -317,6 +328,13 @@ fn start_intent(
         block_hover.and_then(|hover| hover.label.map(|slot| (hover.index, slot)))
     {
         return DragStartIntent::CircuitBlockLabel { index, slot };
+    }
+
+    if let Some(category) = pointer
+        .screen_pos
+        .and_then(|pos| geometry.palette_category_at(app, pos))
+    {
+        return DragStartIntent::PaletteCategory(category);
     }
 
     if let Some(index) = pointer

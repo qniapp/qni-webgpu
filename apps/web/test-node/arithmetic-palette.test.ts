@@ -16,11 +16,8 @@ for (const [id, x, token] of [[38, 687, 'rzz'], [36, 735, 'inc'], [37, 783, 'dec
   })
 }
 
-// At 800 px the first group wraps 8/8; at 1280 px all 16 entries fit one row.
+// At 1280 px all 16 Row-1 entries fit one row.
 for (const [cssWidth, id, token, x, y, row] of [
-  [800, 38, 'rzz', 371, 148, 2],
-  [800, 36, 'inc', 419, 148, 2],
-  [800, 37, 'dec', 467, 148, 2],
   [1280, 38, 'rzz', 779, 100, 1],
   [1280, 36, 'inc', 827, 100, 1],
   [1280, 37, 'dec', 875, 100, 1],

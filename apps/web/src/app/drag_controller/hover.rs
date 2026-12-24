@@ -14,6 +14,7 @@ impl DragController {
         app.hovered_amplitude_outcome = None;
         app.hovered_density_cell = None;
         app.hovered_palette_index = None;
+        app.hovered_palette_category = None;
         let step_cleared = app.hovered_step.take().is_some();
         let block_cleared = app.hovered_circuit_block.take().is_some();
         if step_cleared || block_cleared {
@@ -128,14 +129,20 @@ impl DragController {
             }
 
             let previous_palette = app.hovered_palette_index;
+            let previous_category = app.hovered_palette_category;
             let mut hovered_palette = None;
+            let mut hovered_category = None;
             if edit_hover_allowed {
                 if let Some(cursor_screen) = pointer.screen_pos {
-                    hovered_palette = geometry.hovered_palette_entry(app, cursor_screen);
+                    hovered_category = geometry.palette_category_at(app, cursor_screen);
+                    if hovered_category.is_none() {
+                        hovered_palette = geometry.hovered_palette_entry(app, cursor_screen);
+                    }
                 }
             }
             app.hovered_palette_index = hovered_palette;
-            if hovered_palette != previous_palette {
+            app.hovered_palette_category = hovered_category;
+            if hovered_palette != previous_palette || hovered_category != previous_category {
                 ctx.request_repaint();
             }
         } else {
@@ -158,6 +165,8 @@ impl DragController {
             .is_some_and(|hover| hover.label.is_some())
         {
             ctx.set_cursor_icon(egui::CursorIcon::Text);
+        } else if app.hovered_palette_category.is_some() {
+            ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
         } else if app.hovered_gate_id.is_some() || app.hovered_palette_index.is_some() {
             ctx.set_cursor_icon(egui::CursorIcon::Grab);
         }

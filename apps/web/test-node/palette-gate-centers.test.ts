@@ -43,20 +43,20 @@ test('semantic drag helper locates Spacer immediately left of the comment block'
     { x: 841, y: 196 })
 })
 
-test('palette helper keeps gate 7 at the end of the first wrapped row at 800 px', () => {
-  assert.deepEqual(getPaletteGateCenter(800, 7), { x: 467, y: 100 })
+test('palette helper keeps gate 7 on the second row of the Basic tab at 800 px', () => {
+  assert.deepEqual(getPaletteGateCenter(800, 7), { x: 227, y: 176 })
 })
 
-test('palette helper keeps the right section beside the wrapped first gate row', () => {
-  assert.deepEqual(getPaletteGateCenter(800, 25), { x: 525, y: 148 })
+test('palette helper keeps the right section in a fixed 4x2 grid beside the tabbed gates at 800 px', () => {
+  assert.deepEqual(getPaletteGateCenter(800, 25), { x: 477, y: 176 })
 })
 
-test('semantic drag helper moves the drop target below a four-row palette', () => {
-  assert.equal(buildDragOperation({ cssWidth: 800, gate: 'H', wire: 'q0', slot: 0 }).to.y, UI_CONSTANTS.LINE_Y + 96)
+test('semantic drag helper moves the drop target below the compact tabbed palette at 800 px', () => {
+  assert.equal(buildDragOperation({ cssWidth: 800, gate: 'H', wire: 'q0', slot: 0 }).to.y, UI_CONSTANTS.LINE_Y + 28)
 })
 
-test('semantic drag helper moves the drop target below a four-row palette at 844 px', () => {
-  assert.equal(buildDragOperation({ cssWidth: 844, gate: 'H', wire: 'q0', slot: 0 }).to.y, UI_CONSTANTS.LINE_Y + 96)
+test('semantic drag helper moves the drop target below the compact tabbed palette at 844 px', () => {
+  assert.equal(buildDragOperation({ cssWidth: 844, gate: 'H', wire: 'q0', slot: 0 }).to.y, UI_CONSTANTS.LINE_Y + 28)
 })
 
 test('palette helper locates the comment block right after Spacer in the right section', () => {
@@ -102,18 +102,18 @@ test('wide palette keeps the first gates and arithmetic positions unchanged', ()
   ])
 })
 
-// 表示と、見た目のための指示（注釈や空きマス）の各形状を確認する。
+// 表示と、見た目のための指示（注釈や空きマス）は狭い横幅でも 4x2 固定でタブ行の下に並ぶ。
 for (const [cssWidth, positions] of [
-  [480, [[365, 100], [413, 100], [365, 148], [413, 148], [365, 196], [365, 244], [413, 244]]],
-  [640, [[517, 100], [565, 100], [517, 148], [565, 148], [517, 196], [517, 244], [565, 244]]],
+  [640, [[397, 128], [445, 128], [493, 128], [541, 128], [397, 176], [445, 176], [493, 176]]],
+  [800, [[477, 128], [525, 128], [573, 128], [621, 128], [477, 176], [525, 176], [573, 176]]],
 ] as const) {
-  test(`right-side items use the expected grid at ${cssWidth} px`, () => {
+  test(`right-side items use the fixed 4x2 tabbed grid at ${cssWidth} px`, () => {
     assert.deepEqual([16, 20, 33, 24, 25, 21, 39].map(index => getPaletteGateCenter(cssWidth, index)),
       positions.map(([x, y]) => ({ x, y })))
   })
 }
 
-test('palette chooses a shorter two-column layout over an earlier taller layout at 640 px', () => {
+test('compact tabbed palette keeps the circuit offset to 28 px at 640 px', () => {
   assert.equal(buildDragOperation({ cssWidth: 640, gate: 'H', wire: 'q0', slot: 0 }).to.y,
-    UI_CONSTANTS.LINE_Y + 96)
+    UI_CONSTANTS.LINE_Y + 28)
 })

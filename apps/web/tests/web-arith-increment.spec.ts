@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { getPaletteCategoryTabCenter, getPaletteGateCenter } from '../test-support/palette-layout'
 import {
   dragPointer,
-  getPaletteGateCenter,
   waitForStartupReady,
   waitForStateVectorApprox,
   waitForValue,
@@ -22,7 +22,13 @@ for (const width of [1000, 800]) {
           'circuit geometry was not published',
         )
         if (!layout) throw new Error('missing circuit geometry')
-        const center = getPaletteGateCenter(width, index)
+        const advancedTab = getPaletteCategoryTabCenter(width, 'advanced')
+        if (advancedTab) {
+          const box = (await page.locator('#egui-canvas').boundingBox())!
+          await page.mouse.click(box.x + advancedTab.x, box.y + advancedTab.y + 8)
+          await page.waitForTimeout(100)
+        }
+        const center = getPaletteGateCenter(width, index, 'advanced')
         await dragPointer(page, { x: center.x, y: center.y + 8 }, layout.cells[0][0])
         await expect.poll(() => JSON.parse(decodeURIComponent(new URL(page.url()).hash.slice(1))).cols).toEqual([[token]])
       })

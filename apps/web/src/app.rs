@@ -122,6 +122,10 @@ pub(crate) struct QniApp {
     pub(crate) orientation: CircuitOrientation,
     /// Page shown by the vertical layout's palette carousel. UI-only.
     pub(crate) palette_page: usize,
+    /// Active category tab in the compact horizontal tabbed palette.
+    pub(crate) palette_category: crate::layout::PaletteCategory,
+    /// Category tab currently hovered in the compact horizontal tabbed palette.
+    pub(crate) hovered_palette_category: Option<crate::layout::PaletteCategory>,
     /// In-flight press on empty circuit space in the vertical layout.
     pub(crate) circuit_pan: Option<drag_controller::pan::CircuitPan>,
     pub(crate) dragging: Option<DragState>,
@@ -331,6 +335,8 @@ impl QniApp {
             long_range_badge_rects: Vec::new(),
             orientation: CircuitOrientation::Horizontal,
             palette_page: 0,
+            palette_category: crate::layout::PaletteCategory::default(),
+            hovered_palette_category: None,
             circuit_pan: None,
             dragging: None,
             dragging_live_snap: None,

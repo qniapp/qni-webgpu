@@ -26,7 +26,7 @@ use super::{CircuitColumnIndex, QniApp};
 use crate::constants::{GATE_SIZE, PALETTE_ROW_Y, SLOT_SPACING, STEP_OUTSET_Y};
 use crate::layout::{
     layout_metrics, nearest_slot_index, palette_start_x, CarouselHit, CircuitOrientation,
-    CircuitProjection, LayoutMetrics, Palette, PaletteCarousel, PaletteLayout,
+    CircuitProjection, LayoutMetrics, Palette, PaletteCarousel, PaletteCategory, PaletteLayout,
 };
 
 #[derive(Clone, Copy, Debug)]
@@ -69,8 +69,9 @@ impl CircuitInputGeometry {
         layout_qubits: usize,
         min_slots: usize,
         palette: &Palette,
+        palette_category: PaletteCategory,
     ) -> Self {
-        let palette_layout = palette.layout(screen_rect.width());
+        let palette_layout = palette.layout_with_category(screen_rect.width(), palette_category);
         let palette_start_x = palette_start_x(screen_rect.width(), &palette_layout);
         let palette_origin = egui::pos2(
             screen_rect.min.x + palette_start_x,
@@ -101,6 +102,7 @@ impl CircuitInputGeometry {
                 app.layout_qubits(),
                 app.min_circuit_slots(),
                 &app.palette,
+                app.palette_category,
             ),
             CircuitOrientation::Vertical => Self {
                 metrics: app.circuit_layout_metrics(content_rect),
@@ -148,6 +150,20 @@ impl CircuitInputGeometry {
         carousel
             .hit_test(&app.palette, app.palette_page, screen_pos)
             .map(|hit| (carousel, hit))
+    }
+
+    /// Palette category tab under `screen_pos` in the compact horizontal tabbed palette.
+    fn palette_category_at(&self, app: &QniApp, screen_pos: egui::Pos2) -> Option<PaletteCategory> {
+        if app.library.active_locked() || app.palette.is_hidden() {
+            return None;
+        }
+        match &self.palette {
+            PaletteInput::Grid { origin, layout, .. } => {
+                let local = egui::pos2(screen_pos.x - origin.x, screen_pos.y - origin.y);
+                layout.tab_at(local)
+            }
+            PaletteInput::Carousel(_) => None,
+        }
     }
 
     /// Palette entry a press at `screen_pos` picks up.

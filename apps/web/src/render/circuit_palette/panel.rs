@@ -24,7 +24,9 @@ impl QniApp {
             self.draw_palette_carousel(painter, rect, colors);
             return;
         }
-        let layout = self.palette.layout(rect.width());
+        let layout = self
+            .palette
+            .layout_with_category(rect.width(), self.palette_category);
         let palette_start_x = palette_start_x(rect.width(), &layout);
         let palette_rect = egui::Rect::from_min_size(
             rect.min
@@ -49,6 +51,52 @@ impl QniApp {
                 separator.translate(palette_origin.to_vec2()),
                 egui::CornerRadius::ZERO,
                 colors.line,
+            );
+        }
+        if let Some(tab_bar) = layout.tab_bar {
+            let tab_font = egui::FontId::proportional(crate::tailwind::TEXT_XS);
+            for (category, local_rect) in tab_bar.tabs {
+                let tab_rect = local_rect.translate(palette_origin.to_vec2());
+                let active = category == tab_bar.active;
+                let hovered = self.hovered_palette_category == Some(category);
+                let text_color = if active || hovered {
+                    colors.text_strong
+                } else {
+                    colors.text
+                };
+                painter.text(
+                    egui::pos2(tab_rect.left(), tab_rect.center().y - 1.0),
+                    egui::Align2::LEFT_CENTER,
+                    category.label(),
+                    tab_font.clone(),
+                    text_color,
+                );
+                if active {
+                    let galley = painter.layout_no_wrap(
+                        category.label().to_owned(),
+                        tab_font.clone(),
+                        text_color,
+                    );
+                    let underline_rect = egui::Rect::from_min_size(
+                        egui::pos2(tab_rect.left(), tab_rect.bottom() - 2.0),
+                        egui::vec2(galley.size().x, 2.0),
+                    );
+                    painter.rect_filled(
+                        underline_rect,
+                        egui::CornerRadius::same(1),
+                        colors.text_strong,
+                    );
+                }
+            }
+            let display_rect = tab_bar
+                .display_label_rect
+                .translate(palette_origin.to_vec2());
+            painter.text(
+                egui::pos2(display_rect.left(), display_rect.center().y - 1.0),
+                egui::Align2::LEFT_CENTER,
+                "Display",
+                tab_font,
+                colors.semantic_disabled,
             );
         }
 
