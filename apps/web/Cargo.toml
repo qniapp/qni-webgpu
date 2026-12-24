@@ -20,7 +20,7 @@ qni-web-external-gpu-model = { path = "crates/external-gpu-model" }
 bytemuck = { version = "1.14", features = ["derive"] }
 futures-channel = "0.3"
 js-sys = "0.3"
-skrifa = { version = "0.42.1", default-features = false }
+skrifa = { version = "0.43.2", default-features = false }
 tracing = "0.1"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
