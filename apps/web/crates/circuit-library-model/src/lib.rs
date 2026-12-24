@@ -381,7 +381,11 @@ impl CircuitLibrary {
 
     pub fn update_active_unchecked(&mut self, circuit_json: String) {
         let active_id = self.active_id.clone();
-        if let Some(entry) = self.entries.iter_mut().find(|entry| entry.id == active_id) {
+        self.update_entry_circuit_json_unchecked(&active_id, circuit_json);
+    }
+
+    pub fn update_entry_circuit_json_unchecked(&mut self, id: &CircuitId, circuit_json: String) {
+        if let Some(entry) = self.entries.iter_mut().find(|entry| entry.id == *id) {
             entry.circuit_json = circuit_json;
             entry.updated_at = now_millis();
         }
@@ -580,21 +584,42 @@ impl CircuitLibrary {
     }
 
     pub fn resolve_startup_url_payload(&mut self, url_json: String) -> bool {
-        if self.active().circuit_json == url_json {
+        self.resolve_startup_url_payload_with_title(url_json.clone(), &url_json, None)
+    }
+
+    pub fn resolve_startup_url_payload_with_title(
+        &mut self,
+        url_json: String,
+        titleless_url_json: &str,
+        url_title: Option<&str>,
+    ) -> bool {
+        let trimmed_title = url_title.map(str::trim).filter(|title| !title.is_empty());
+        if self.active().circuit_json == url_json
+            || (self.active().circuit_json == titleless_url_json
+                && trimmed_title.is_none_or(|title| self.active().name == title))
+        {
             return false;
         }
-        if let Some(sample_id) = self.find_canonical_sample(&url_json) {
+        if let Some(sample_id) =
+            self.find_canonical_sample_matching(&url_json, titleless_url_json, trimmed_title)
+        {
             let changed = self.active_id != sample_id;
             self.active_id = sample_id;
             return changed;
         }
-        if let Some(user_id) = self.find_user_entry_with_json(&url_json) {
+        if let Some(user_id) =
+            self.find_user_entry_matching(&url_json, titleless_url_json, trimmed_title)
+        {
             let changed = self.active_id != user_id;
             self.active_id = user_id;
             return changed;
         }
         let old_active = self.active_id.clone();
-        self.set_active_current_circuit_preserving_locked(url_json);
+        self.set_active_current_circuit_with_lock_policy_and_name(
+            url_json,
+            true,
+            trimmed_title.map(str::to_owned),
+        );
         self.active_id != old_active
     }
 
@@ -605,10 +630,43 @@ impl CircuitLibrary {
             .map(|entry| entry.id)
     }
 
+    fn find_canonical_sample_matching(
+        &self,
+        circuit_json: &str,
+        titleless_json: &str,
+        url_title: Option<&str>,
+    ) -> Option<CircuitId> {
+        sample_entries(0)
+            .into_iter()
+            .find(|entry| {
+                entry.circuit_json == circuit_json
+                    || (entry.circuit_json == titleless_json
+                        && url_title.is_none_or(|title| entry.name == title))
+            })
+            .map(|entry| entry.id)
+    }
+
     pub fn find_user_entry_with_json(&self, circuit_json: &str) -> Option<CircuitId> {
         self.entries
             .iter()
             .find(|entry| entry.is_user() && entry.circuit_json == circuit_json)
+            .map(|entry| entry.id.clone())
+    }
+
+    fn find_user_entry_matching(
+        &self,
+        circuit_json: &str,
+        titleless_json: &str,
+        url_title: Option<&str>,
+    ) -> Option<CircuitId> {
+        self.entries
+            .iter()
+            .find(|entry| {
+                entry.is_user()
+                    && (entry.circuit_json == circuit_json
+                        || (entry.circuit_json == titleless_json
+                            && url_title.is_some_and(|title| entry.name == title)))
+            })
             .map(|entry| entry.id.clone())
     }
 
@@ -721,17 +779,28 @@ impl CircuitLibrary {
         circuit_json: String,
         preserve_locked_current: bool,
     ) {
+        self.set_active_current_circuit_with_lock_policy_and_name(
+            circuit_json,
+            preserve_locked_current,
+            None,
+        );
+    }
+
+    fn set_active_current_circuit_with_lock_policy_and_name(
+        &mut self,
+        circuit_json: String,
+        preserve_locked_current: bool,
+        preferred_name: Option<String>,
+    ) {
         let mut id = CircuitId::from_known("current");
         if preserve_locked_current && self.entry_locked_by_id(&id) {
             id = self.fresh_id("current");
         }
-        let entry = CircuitEntry::user(
-            id.clone(),
-            self.next_default_circuit_name(Some(id.as_str())),
-            circuit_json,
-            now_millis(),
-            false,
-        );
+        let name = preferred_name
+            .map(|n| n.trim().to_owned())
+            .filter(|n| !n.is_empty())
+            .unwrap_or_else(|| self.next_default_circuit_name(Some(id.as_str())));
+        let entry = CircuitEntry::user(id.clone(), name, circuit_json, now_millis(), false);
         if let Some(existing) = self.entries.iter_mut().find(|entry| entry.id == id) {
             *existing = entry;
         } else {
@@ -922,6 +991,20 @@ fn is_auto_generated_circuit_id(id: &str) -> bool {
     }
     id.strip_prefix("circuit-")
         .is_some_and(|suffix| suffix.parse::<usize>().is_ok())
+}
+
+/// Returns `true` when `name` is an auto-generated placeholder name
+/// (`Circuit 1`, `Circuit 2`, ..., legacy `Untitled`, or blank).
+pub fn is_default_circuit_name(name: &str) -> bool {
+    let trimmed = name.trim();
+    trimmed.is_empty() || trimmed == "Untitled" || default_circuit_number(trimmed).is_some()
+}
+
+/// Returns the URL `title` to synchronize for a library entry name, or `None`
+/// when the entry still has a default placeholder name.
+pub fn url_title_for_name(name: &str) -> Option<&str> {
+    let trimmed = name.trim();
+    (!is_default_circuit_name(trimmed)).then_some(trimmed)
 }
 
 fn default_circuit_number(name: &str) -> Option<usize> {

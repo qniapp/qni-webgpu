@@ -30,7 +30,34 @@ test('circuit URL keeps the trimmed title after the cols', async ({ page }) => {
 test('toolbar clear drops the circuit title like qni', async ({ page }) => {
   await page.goto(titledHash('{"cols":[["H"]],"title":"Bell"}'))
   await waitForStartupReady(page)
-  await page.locator('#egui-canvas').click({ position: { x: 98 + 98, y: 18 } })
+  const clearRect = await page.evaluate(() => {
+    const raw = (window as any).__qniToolbarClearGeometryJson
+    return typeof raw === 'string' ? JSON.parse(raw) : null
+  })
+  expect(clearRect).not.toBeNull()
+  await page.locator('#egui-canvas').click({
+    position: {
+      x: (clearRect.left + clearRect.right) / 2,
+      y: (clearRect.top + clearRect.bottom) / 2,
+    },
+  })
 
   await expect(page).toHaveTitle('Qni')
+})
+
+test('Japanese circuit title from URL populates page title, URL, and My Circuits name', async ({ page }) => {
+  const payload = '{"cols":[["H"],["•","X"]],"title":"グローバー"}'
+  await page.goto(titledHash(payload))
+  await waitForStartupReady(page)
+
+  await expect(page).toHaveTitle('グローバー')
+  await expect.poll(() => decodeURIComponent(new URL(page.url()).hash))
+    .toBe(`#${payload}`)
+  const activeName = await page.evaluate(() => {
+    const getter = (window as any).__qniCircuitPickerSnapshot
+    if (typeof getter !== 'function') return null
+    const snapshot = JSON.parse(getter())
+    return snapshot.entries.find((e: any) => e.id === snapshot.active_id)?.name ?? null
+  })
+  expect(activeName).toBe('グローバー')
 })

@@ -264,8 +264,13 @@ impl QniApp {
             gate_ids,
             blocks: circuit_blocks,
             params: circuit_params,
-            title: circuit_title,
+            title: mut circuit_title,
         } = initial_circuit;
+        if mode.uses_browser_state() && circuit_title.is_empty() {
+            if let Some(name_title) = circuit_library::url_title_for_name(&library.active().name) {
+                circuit_title = name_title.to_owned();
+            }
+        }
         let initial_required_qubits = crate::url_circuit::qubit_count_from_gates(&initial_gates);
         let exec_mode = ExecMode::for_circuit(
             requested_exec_mode.unwrap_or_default(),

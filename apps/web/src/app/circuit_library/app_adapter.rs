@@ -6,9 +6,10 @@ use super::storage::{
     load_persisted_library_state, take_external_library_dirty, PersistedLibraryState,
 };
 use super::test_hooks::{publish_library_snapshot, take_pending_url_payload, take_seeded_library};
-use super::CircuitId;
+use super::{url_title_for_name, CircuitId};
 use crate::app::circuit_history::CircuitRevision;
 use crate::app::QniApp;
+use crate::qubit_count::QubitCount;
 
 impl QniApp {
     pub(crate) fn active_circuit_name(&self) -> &str {
@@ -184,20 +185,67 @@ impl QniApp {
 
     pub(crate) fn commit_circuit_rename(&mut self, entry_id: &CircuitId, next_name: String) {
         self.library.rename(entry_id, &next_name);
+        if let Some(entry) = self
+            .library
+            .entries
+            .iter()
+            .find(|entry| entry.id == *entry_id)
+        {
+            let synced_title = url_title_for_name(&entry.name).unwrap_or("").to_owned();
+            let updated_json = rewrite_circuit_json_title(&entry.circuit_json, &synced_title);
+            let is_active = self.library.active_id == *entry_id;
+            if !entry.locked() {
+                self.library
+                    .update_entry_circuit_json_unchecked(entry_id, updated_json.clone());
+            }
+            if is_active {
+                self.circuit_title = synced_title;
+                self.write_document_title();
+                let current_json = self.current_circuit_json();
+                self.circuit_revision.commit(current_json.clone());
+                if !self.library.active_locked() {
+                    self.library.update_active_unchecked(current_json.clone());
+                }
+                self.write_circuit_to_url(&current_json);
+            }
+        }
         self.persist_library();
         self.picker.finish_rename();
     }
 
-    fn replace_editor_circuit(&mut self, circuit_json: String, ctx: &egui::Context) {
-        self.circuit_revision = CircuitRevision::starting_at(circuit_json.clone());
+    fn replace_editor_circuit(&mut self, circuit_json: String, ctx: &egui::Context) -> String {
         self.load_circuit_json_into_editor(&circuit_json, ctx);
+        let synced_title = url_title_for_name(&self.library.active().name)
+            .unwrap_or("")
+            .to_owned();
+        if self.circuit_title != synced_title {
+            self.circuit_title = synced_title;
+            self.write_document_title();
+        }
+        let synced_json = self.current_circuit_json();
+        self.circuit_revision = CircuitRevision::starting_at(synced_json.clone());
+        synced_json
     }
 
     fn load_selected_circuit(&mut self, circuit_json: String, ctx: &egui::Context) {
         if !self.accepts_circuit_json(&circuit_json) {
             return;
         }
-        self.replace_editor_circuit(circuit_json.clone(), ctx);
-        self.write_circuit_to_url(&circuit_json);
+        let synced_json = self.replace_editor_circuit(circuit_json, ctx);
+        self.write_circuit_to_url(&synced_json);
     }
+}
+
+fn rewrite_circuit_json_title(json: &str, title: &str) -> String {
+    let parsed = crate::url_circuit::parse_circuit_json(json);
+    let qubits =
+        QubitCount::try_new(crate::url_circuit::qubit_count_from_gates(&parsed.gates).max(1))
+            .expect("qubit count is at least one");
+    crate::url_circuit::circuit_to_json_with_params(
+        &parsed.gates,
+        &parsed.blocks,
+        &parsed.params,
+        title,
+        qubits,
+    )
 }

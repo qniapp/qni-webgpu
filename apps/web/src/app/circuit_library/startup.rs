@@ -2,6 +2,7 @@
 
 use super::storage::{load_persisted_library_state, persist_library, PersistedLibraryState};
 use super::CircuitLibrary;
+use crate::qubit_count::QubitCount;
 
 pub(crate) fn for_startup(url_json: String, url_has_payload: bool) -> (CircuitLibrary, String) {
     let load_state = load_persisted_library_state();
@@ -19,7 +20,28 @@ pub(crate) fn for_startup(url_json: String, url_has_payload: bool) -> (CircuitLi
         changed = true;
     }
     let active_json = if url_has_payload {
-        if library.resolve_startup_url_payload(url_json.clone()) {
+        let parsed = crate::url_circuit::parse_circuit_json(&url_json);
+        let url_title = parsed.title.trim();
+        let titleless = if url_title.is_empty() {
+            url_json.clone()
+        } else {
+            let qubits = QubitCount::try_new(
+                crate::url_circuit::qubit_count_from_gates(&parsed.gates).max(1),
+            )
+            .expect("qubit count is at least one");
+            crate::url_circuit::circuit_to_json_with_params(
+                &parsed.gates,
+                &parsed.blocks,
+                &parsed.params,
+                "",
+                qubits,
+            )
+        };
+        if library.resolve_startup_url_payload_with_title(
+            url_json.clone(),
+            &titleless,
+            (!url_title.is_empty()).then_some(url_title),
+        ) {
             changed = true;
         }
         library.active().circuit_json.clone()

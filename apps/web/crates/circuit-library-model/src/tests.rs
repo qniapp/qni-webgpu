@@ -695,3 +695,45 @@ fn rename_rejects_name_string_at_compile_time() {
 
     tests.compile_fail("tests/compile_fail/rename_rejects_name_string.rs");
 }
+
+#[test]
+fn default_circuit_names_are_excluded_from_url_title() {
+    assert!(crate::is_default_circuit_name(""));
+    assert!(crate::is_default_circuit_name("   "));
+    assert!(crate::is_default_circuit_name("Untitled"));
+    assert!(crate::is_default_circuit_name("Circuit 1"));
+    assert!(crate::is_default_circuit_name("Circuit 42"));
+    assert_eq!(crate::url_title_for_name("Circuit 1"), None);
+    assert_eq!(crate::url_title_for_name("Untitled"), None);
+    assert_eq!(crate::url_title_for_name("グローバー"), Some("グローバー"));
+    assert_eq!(
+        crate::url_title_for_name("  Bell state  "),
+        Some("Bell state")
+    );
+}
+
+#[test]
+fn startup_url_with_title_names_new_user_entry() {
+    let mut library = CircuitLibrary::seed();
+    let url_json = r#"{"cols":[["H"]],"title":"グローバー"}"#.to_owned();
+    let titleless = r#"{"cols":[["H"]]}"#;
+
+    library.resolve_startup_url_payload_with_title(url_json.clone(), titleless, Some("グローバー"));
+
+    assert_eq!(library.active().name, "グローバー");
+    assert_eq!(library.active().circuit_json, url_json);
+}
+
+#[test]
+fn startup_url_with_sample_title_selects_canonical_sample() {
+    let mut library = CircuitLibrary::seed();
+    library.set_active_current_circuit(EMPTY_CIRCUIT_JSON.to_owned());
+    let url_json = format!(
+        r#"{},"title":"Bell state"}}"#,
+        BELL_JSON.trim_end_matches('}')
+    );
+
+    library.resolve_startup_url_payload_with_title(url_json, BELL_JSON, Some("Bell state"));
+
+    assert_eq!(library.active_id.as_str(), "bell");
+}
