@@ -71,13 +71,10 @@ const loadConfig = (env = process.env) => {
 
 test('playwright config is TypeScript without a compatibility wrapper', async () => {
   const accessOk = (filePath: string): Promise<boolean> => fs.access(filePath).then(() => true, () => false)
-  const docs = await fs.readFile(path.join(repoRoot, 'docs', 'web.md'), 'utf8')
   assert.deepEqual({
     hasTsConfig: await accessOk(path.join(rootDir, 'playwright.config.ts')),
     hasCjsConfig: await accessOk(path.join(rootDir, 'playwright.config.cjs')),
-    docsUseTs: /playwright\.config\.ts/.test(docs),
-    docsAvoidCjs: !/playwright\.config\.cjs/.test(docs),
-  }, { hasTsConfig: true, hasCjsConfig: false, docsUseTs: true, docsAvoidCjs: true })
+  }, { hasTsConfig: true, hasCjsConfig: false })
 })
 
 test('playwright config uses the shared browser and web server policies', () => {

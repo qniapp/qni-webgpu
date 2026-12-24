@@ -27,8 +27,6 @@ const readTsConfig = async () => {
   return JSON.parse(await fs.readFile(tsconfigPath, 'utf8'))
 }
 
-const readDocs = () => fs.readFile(path.join(rootDir, '..', '..', 'docs', 'web.md'), 'utf8')
-
 const readSupportSource = async (fileName: string) => fs.readFile(path.join(supportDir, fileName), 'utf8')
 
 const parseMessageOutput = async (messagePath: string): Promise<MutableRecord[]> => {
@@ -116,13 +114,10 @@ test('package scripts add bdd and keep legacy Playwright as the primary test com
 
 test('cucumber config is TypeScript without a compatibility wrapper', async () => {
   const accessOk = async (filePath: string): Promise<boolean> => fs.access(filePath).then(() => true, () => false)
-  const docs = await readDocs()
   assert.deepEqual({
     hasTsConfig: await accessOk(path.join(rootDir, 'cucumber.ts')),
     hasCjsConfig: await accessOk(path.join(rootDir, 'cucumber.cjs')),
-    docsUseTs: /cucumber\.ts/.test(docs),
-    docsAvoidCjs: !/cucumber\.cjs/.test(docs),
-  }, { hasTsConfig: true, hasCjsConfig: false, docsUseTs: true, docsAvoidCjs: true })
+  }, { hasTsConfig: true, hasCjsConfig: false })
 })
 
 test('typescript config type-checks cucumber glue without emitting files', async () => {

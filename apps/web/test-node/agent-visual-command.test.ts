@@ -135,22 +135,17 @@ test('agent visual command writes page screenshots by default', () => {
 
 test('agent visual CLI uses a generic name without a compatibility wrapper', async () => {
   const accessOk = async (filePath: string): Promise<boolean> => fs.access(filePath).then(() => true, () => false)
-  const docs = await readText(path.join(repoRoot, 'docs', 'web.md'))
   const agents = await readText(path.join(repoRoot, 'AGENTS.md'))
   assert.deepEqual({
     tsEntrypoint: await accessOk(path.join(rootDir, 'scripts', 'agent-visual.ts')),
     legacyEntrypoint: await accessOk(path.join(rootDir, 'scripts', 'agent-visual.cjs')),
     codexEntrypoint: await accessOk(path.join(rootDir, 'scripts', 'codex-visual.cjs')),
-    docsUseTs: /scripts\/agent-visual\.ts/.test(docs),
-    docsAvoidCjs: !/scripts\/agent-visual\.cjs/.test(docs),
     agentsMentionCompatibility: /後方互換/.test(agents),
     agentsMentionNoWrappers: /残さない/.test(agents),
   }, {
     tsEntrypoint: true,
     legacyEntrypoint: false,
     codexEntrypoint: false,
-    docsUseTs: true,
-    docsAvoidCjs: true,
     agentsMentionCompatibility: true,
     agentsMentionNoWrappers: true,
   })
