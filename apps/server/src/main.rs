@@ -1,18 +1,23 @@
+mod ogp;
+
 use std::env;
 use std::fs;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode, Uri};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
 use percent_encoding::{percent_decode_str, utf8_percent_encode, AsciiSet, CONTROLS};
+use serde::Deserialize;
 use serde_json::Value;
 use tower_http::compression::CompressionLayer;
 use tower_http::services::ServeDir;
+
+use ogp::{OgpRenderer, OGP_HEIGHT, OGP_WIDTH};
 
 const DEFAULT_TITLE: &str = "Qni";
 const DEFAULT_DESCRIPTION: &str = "A quantum live-programming app that runs in your browser.";
@@ -32,9 +37,18 @@ const PATH_ENCODE_SET: &AsciiSet = &CONTROLS
     .add(b'{')
     .add(b'}');
 
+/// Percent-encode set for URL query parameter values containing circuit JSON.
+const QUERY_ENCODE_SET: &AsciiSet = &PATH_ENCODE_SET.add(b'&').add(b'=').add(b'+');
+
 #[derive(Clone)]
 struct AppState {
     index_html: Arc<String>,
+    ogp: Arc<OgpRenderer>,
+}
+
+#[derive(Deserialize)]
+struct OgpQuery {
+    c: String,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -83,8 +97,10 @@ fn build_router(web_root: &Path) -> Result<Router, String> {
     let index_path = web_root.join("index.html");
     let index_html = fs::read_to_string(&index_path)
         .map_err(|err| format!("failed to read {}: {err}", index_path.display()))?;
+    let ogp = Arc::new(OgpRenderer::new(web_root)?);
     let state = AppState {
         index_html: Arc::new(index_html),
+        ogp,
     };
 
     let static_service = ServeDir::new(web_root)
@@ -93,6 +109,8 @@ fn build_router(web_root: &Path) -> Result<Router, String> {
 
     Ok(Router::new()
         .route("/health", get(health))
+        .route("/ogp/default.png", get(serve_default_ogp))
+        .route("/ogp", get(serve_circuit_ogp))
         .route("/", get(serve_index))
         .fallback_service(static_service)
         .with_state(state)
@@ -101,6 +119,32 @@ fn build_router(web_root: &Path) -> Result<Router, String> {
 
 async fn health() -> impl IntoResponse {
     (StatusCode::OK, "ok")
+}
+
+async fn serve_default_ogp(State(state): State<AppState>) -> Response {
+    let bytes = state.ogp.default_png();
+    png_response((*bytes).clone(), "public, max-age=86400")
+}
+
+async fn serve_circuit_ogp(
+    State(state): State<AppState>,
+    Query(query): Query<OgpQuery>,
+) -> Response {
+    match state.ogp.render_circuit_png(&query.c) {
+        Ok(bytes) => png_response((*bytes).clone(), "public, max-age=31536000, immutable"),
+        Err(_) => (StatusCode::BAD_REQUEST, "invalid circuit JSON").into_response(),
+    }
+}
+
+fn png_response(bytes: Vec<u8>, cache_control: &'static str) -> Response {
+    let mut response = bytes.into_response();
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("image/png"));
+    headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static(cache_control),
+    );
+    response
 }
 
 async fn serve_index(State(state): State<AppState>, headers: HeaderMap, uri: Uri) -> Response {
@@ -180,15 +224,32 @@ fn render_index_html(template: &str, origin: &str, circuit: Option<&CircuitMeta>
         html_escape(DEFAULT_TWITTER_TITLE)
     ));
 
-    let (og_url, og_description) = match circuit {
+    let (og_url, og_description, og_image) = match circuit {
         Some(meta) => {
-            let encoded = utf8_percent_encode(&meta.raw_json, PATH_ENCODE_SET).to_string();
+            let encoded_path = utf8_percent_encode(&meta.raw_json, PATH_ENCODE_SET).to_string();
+            let encoded_query = utf8_percent_encode(&meta.raw_json, QUERY_ENCODE_SET).to_string();
             let desc = meta.title.as_deref().unwrap_or("No title");
-            (format!("{origin}/{encoded}"), desc)
+            (
+                format!("{origin}/{encoded_path}"),
+                desc,
+                format!("{origin}/ogp?c={encoded_query}"),
+            )
         }
-        None => (format!("{origin}/"), DEFAULT_DESCRIPTION),
+        None => (
+            format!("{origin}/"),
+            DEFAULT_DESCRIPTION,
+            format!("{origin}/ogp/default.png"),
+        ),
     };
 
+    head_tags.push_str(&format!(
+        "\n    <meta name=\"twitter:description\" content=\"{}\" />",
+        html_escape(og_description)
+    ));
+    head_tags.push_str(&format!(
+        "\n    <meta name=\"twitter:image\" content=\"{}\" />",
+        html_escape(&og_image)
+    ));
     head_tags.push_str(&format!(
         "\n    <meta property=\"og:title\" content=\"{}\" />",
         html_escape(page_title)
@@ -202,9 +263,16 @@ fn render_index_html(template: &str, origin: &str, circuit: Option<&CircuitMeta>
         html_escape(og_description)
     ));
     head_tags.push_str(&format!(
-        "\n    <meta property=\"og:image\" content=\"{}/apple-touch-icon.png\" />",
-        html_escape(origin)
+        "\n    <meta property=\"og:image\" content=\"{}\" />",
+        html_escape(&og_image)
     ));
+    head_tags.push_str(&format!(
+        "\n    <meta property=\"og:image:width\" content=\"{OGP_WIDTH}\" />"
+    ));
+    head_tags.push_str(&format!(
+        "\n    <meta property=\"og:image:height\" content=\"{OGP_HEIGHT}\" />"
+    ));
+    head_tags.push_str("\n    <meta property=\"og:image:type\" content=\"image/png\" />");
     head_tags.push_str(
         "\n    <script defer data-domain=\"qniapp.net\" src=\"https://plausible.io/js/plausible.js\"></script>",
     );
@@ -342,6 +410,14 @@ mod tests {
         assert!(html.contains("<title>Qni</title>"));
         assert!(html.contains("<base href=\"/\" />"));
         assert!(html.contains("property=\"og:url\" content=\"https://qniapp.net/\""));
+        assert!(
+            html.contains("property=\"og:image\" content=\"https://qniapp.net/ogp/default.png\"")
+        );
+        assert!(
+            html.contains("name=\"twitter:image\" content=\"https://qniapp.net/ogp/default.png\"")
+        );
+        assert!(html.contains("property=\"og:image:width\" content=\"1200\""));
+        assert!(html.contains("property=\"og:image:height\" content=\"630\""));
         assert!(html.contains("name=\"twitter:title\" content=\"qniapp.net\""));
         assert!(html.contains(
             "<script defer data-domain=\"qniapp.net\" src=\"https://plausible.io/js/plausible.js\"></script>"
@@ -408,5 +484,61 @@ mod tests {
         let html = body_string(res).await;
         assert!(html.contains("<title>Qni</title>"));
         assert!(html.contains("property=\"og:url\" content=\"https://qniapp.net/\""));
+    }
+
+    #[tokio::test]
+    async fn ogp_default_and_circuit_endpoints_return_png() {
+        let (_dir, app) = test_app();
+
+        let default_res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/ogp/default.png")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(default_res.status(), StatusCode::OK);
+        assert_eq!(
+            default_res.headers().get(header::CONTENT_TYPE).unwrap(),
+            "image/png"
+        );
+        let bytes = default_res.into_body().collect().await.unwrap().to_bytes();
+        assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
+
+        let circuit_res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/ogp?c=%7B%22title%22%3A%22Bell%20State%22%2C%22cols%22%3A%5B%5B%22H%22%5D%2C%5B%22%E2%80%A2%22%2C%22X%22%5D%5D%7D")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(circuit_res.status(), StatusCode::OK);
+        assert_eq!(
+            circuit_res.headers().get(header::CONTENT_TYPE).unwrap(),
+            "image/png"
+        );
+        assert_eq!(
+            circuit_res.headers().get(header::CACHE_CONTROL).unwrap(),
+            "public, max-age=31536000, immutable"
+        );
+        let cbytes = circuit_res.into_body().collect().await.unwrap().to_bytes();
+        assert!(cbytes.starts_with(b"\x89PNG\r\n\x1a\n"));
+
+        let bad_res = app
+            .oneshot(
+                Request::builder()
+                    .uri("/ogp?c=not-json")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(bad_res.status(), StatusCode::BAD_REQUEST);
     }
 }
