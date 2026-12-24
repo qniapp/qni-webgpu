@@ -7,7 +7,7 @@ The circuit editor is written in Rust + egui and delivered as WebAssembly; state
 
 The official successor to [Qni](https://github.com/qniapp/qni) (the WebGL-based qni-gl), it has been redesigned to keep state simulation **entirely on the GPU**.
 
-![qni-webgpu Web UI showing the complete gate palette, a three-qubit quantum teleportation demo, and the resulting state vector](docs/assets/screenshot.png)
+![qni-webgpu Web UI showing the complete gate palette, a three-qubit quantum teleportation demo, and the resulting state vector](apps/web/assets/screenshot.png)
 
 > Example: a quantum teleportation demo adapted from the sample circuit, with message rotations and receiver readouts. The Bloch spheres show the message before and after teleportation; the state-vector panel shows the final three-qubit state.
 
@@ -48,8 +48,6 @@ http://127.0.0.1:4174/
 
 From the repository root, `./scripts/open-web.sh` opens the already running Web UI. It tries `google-chrome-stable` first.
 
-For more on startup and environment variables, see [`docs/web.md`](docs/web.md).
-
 ## Development
 
 Run the main checks together from the repository root:
@@ -64,9 +62,6 @@ Main commands for running checks individually:
 
 - **Web BDD (Cucumber)**: `cd apps/web && pnpm install && pnpm run test:bdd`
 - **Web Playwright**: `cd apps/web && pnpm exec playwright install chromium && xvfb-run -a -s "-screen 0 1920x1080x24" pnpm exec playwright test` (requires Xvfb for `xvfb-run`)
-- **Documentation lint**: `./scripts/lint-docs.sh` (terminology consistency / HTML structure / Markdown style)
-
-See [`docs/rust.md`](docs/rust.md) and [`docs/web.md`](docs/web.md) for details.
 
 ## Qiskit backend (optional)
 
@@ -107,21 +102,6 @@ docker run --gpus all --rm -p 8000:8000 \
 ```
 
 This example enables Basic authentication. The container also starts without credentials, so configure authentication in public environments (`QNI_REQUIRE_BASIC_AUTH=true` rejects startup without credentials).
-
-For deployment details, see:
-
-- [`docs/implementation/abci-deployment-guide.md`](docs/implementation/abci-deployment-guide.md) — ABCI Open OnDemand deployment guide
-- [`docs/implementation/external-gpu-api-compatibility.md`](docs/implementation/external-gpu-api-compatibility.md) — External GPU API compatibility policy
-- [`docs/implementation/qni-gl-migration-notes.md`](docs/implementation/qni-gl-migration-notes.md) — Differences from qni-gl
-
-## Documentation
-
-- [`docs/architecture.md`](docs/architecture.md) — WebGPU architecture overview
-- [`docs/tech-stack.md`](docs/tech-stack.md) — Technology stack (Rust / wgpu / egui / Trunk)
-- [`docs/web.md`](docs/web.md) — Starting and checking the Web app
-- [`docs/rust.md`](docs/rust.md) — Rust checks
-- [`docs/design.md`](docs/design.md) — UI design notes
-- [`apps/qiskit-backend/README.md`](apps/qiskit-backend/README.md) — Qiskit backend API specification
 
 ## Known limitations
 

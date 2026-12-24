@@ -453,7 +453,7 @@ def apply_postselection(
     # A single non-TP Kraus matrix in Aer does NOT renormalize. A valid
     # measurement dilation instead normalizes on-device, with no state readback.
     # This samples acceptance: finite-shot misses and WebGPU's 1e-12 cutoff
-    # cannot be distinguished here (documented in docs/postselection.md).
+    # cannot be distinguished here.
     auxiliary = shared_projector_auxiliary(qc)
     bit = ClassicalRegister(1, f"postselect_{len(postselection_registers(qc))}")
     qc.add_register(bit)

@@ -7,7 +7,7 @@ Rust と egui で書いた回路エディタを WebAssembly として配信し�
 
 [Qni](https://github.com/qniapp/qni) (WebGL ベースの qni-gl) の正式な後継プロジェクトで、状態シミュレーションを **GPU 上で完結させる構成** に刷新しています。
 
-![qni-webgpu の Web UI。ゲートパレット全体、3 量子ビットの量子テレポーテーションの実演回路、実行後の状態ベクトル表示](docs/assets/screenshot.png)
+![qni-webgpu の Web UI。ゲートパレット全体、3 量子ビットの量子テレポーテーションの実演回路、実行後の状態ベクトル表示](apps/web/assets/screenshot.png)
 
 > 画面例: サンプル回路にメッセージの回転操作と受信後の表示ブロックを追加した、量子テレポーテーションの実演です。ブロッホ球で転送前後のメッセージを比較でき、状態ベクトルパネルには実行後の 3 量子ビットの状態を表示しています。
 
@@ -48,8 +48,6 @@ http://127.0.0.1:4174/
 
 リポジトリルートで `./scripts/open-web.sh` を実行すると、起動済みの Web UI が開きます。ブラウザは `google-chrome-stable` が優先されます。
 
-詳しい起動方法と環境変数は [`docs/web.md`](docs/web.md) を参照してください。
-
 ## 開発
 
 主要なチェックは、リポジトリルートで次のコマンドを使ってまとめて実行できます。
@@ -64,9 +62,6 @@ http://127.0.0.1:4174/
 
 - **Web の BDD (Cucumber)**: `cd apps/web && pnpm install && pnpm run test:bdd` を実行します。
 - **Web の Playwright**: `cd apps/web && pnpm exec playwright install chromium && xvfb-run -a -s "-screen 0 1920x1080x24" pnpm exec playwright test` を実行します (`xvfb-run` のため Xvfb が必要です)。
-- **ドキュメント lint**: `./scripts/lint-docs.sh` で用語ゆれ、HTML 構造、Markdown スタイルを確認します。
-
-詳細は [`docs/rust.md`](docs/rust.md) と [`docs/web.md`](docs/web.md) を参照してください。
 
 ## Qiskit バックエンド (任意)
 
@@ -107,21 +102,6 @@ docker run --gpus all --rm -p 8000:8000 \
 ```
 
 この例では Basic 認証を設定しています。コンテナは認証情報が未設定でも起動するため、公開環境では認証を設定してください (`QNI_REQUIRE_BASIC_AUTH=true` を指定すると認証情報なしの起動を拒否できます)。
-
-配備の詳細は次を参照してください。
-
-- [`docs/implementation/abci-deployment-guide.md`](docs/implementation/abci-deployment-guide.md) — ABCI Open OnDemand の配備手順です。
-- [`docs/implementation/external-gpu-api-compatibility.md`](docs/implementation/external-gpu-api-compatibility.md) — 外部 GPU API の互換方針です。
-- [`docs/implementation/qni-gl-migration-notes.md`](docs/implementation/qni-gl-migration-notes.md) — qni-gl との差分です。
-
-## ドキュメント
-
-- [`docs/architecture.md`](docs/architecture.md) — WebGPU 版のアーキテクチャの概要です。
-- [`docs/tech-stack.md`](docs/tech-stack.md) — 技術スタック (Rust、wgpu、egui、Trunk) です。
-- [`docs/web.md`](docs/web.md) — Web アプリの起動・確認手順です。
-- [`docs/rust.md`](docs/rust.md) — Rust 側のチェック手順です。
-- [`docs/design.md`](docs/design.md) — UI 設計メモです。
-- [`apps/qiskit-backend/README.md`](apps/qiskit-backend/README.md) — Qiskit バックエンドの API 仕様です。
 
 ## 既知の制限
 

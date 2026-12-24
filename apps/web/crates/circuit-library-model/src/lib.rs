@@ -72,7 +72,6 @@ pub const QFT4_DECOMPOSED_JSON: &str = concat!(
 /// CNOT、反制御つき √X を経て測定する。同一・対称に作った 2 つのサブシステムが必ず
 /// 反相関（不一致）になる様子を見せる。Quirk の symmetryBreakingLink を移植したもので、
 /// 各組と全体の確率表示で反相関を見せ、注釈用の恒等ラベルは回路ブロックに置き換える。
-/// 解説は docs/implementation/symmetry-breaking.html。
 ///
 /// 制御を伴う操作（2 つの CNOT 層と反制御つき √X）は列を分ける。同じ列に複数の制御を
 /// 置くと qni では列内の全制御が全ターゲットに掛かり、独立した 2 つの操作ではなく
@@ -103,8 +102,7 @@ pub const SYMMETRY_BREAKING_JSON: &str = concat!(
 /// which-path のマークは Quirk と同じ q4 に置く。qni も上のワイヤを最下位ビット
 /// （LSB）として数える q0=LSB 規約になり、Quirk のリトルエンディアンと一致したため、
 /// Quirk が q4（QFT レジスタの上から 3 番目）に置くマークをそのまま q4 に置けば
-/// 干渉縞が 4 本になり Quirk の見た目と一致する。解説は
-/// docs/implementation/delayed-choice-eraser.html。
+/// 干渉縞が 4 本になり Quirk の見た目と一致する。
 pub const DELAYED_CHOICE_ERASER_JSON: &str = concat!(
     r#"{"cols":["#,
     r#"["{two slits"],[1,"H"],[1,"•",1,1,"X"],["}"],"#,

@@ -5,7 +5,7 @@ web_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 crate_dir="$web_dir/verification/kani"
 version=$(cargo kani --version)
 if ! grep -Fxq 'Kani Rust Verifier 0.68.0 (cargo plugin)' <<< "$version"; then
-  echo 'Kani 0.68.0 が必要です。docs/formal-verification.md を参照してください。' >&2
+  echo 'Kani 0.68.0 が必要です (cargo install --locked kani-verifier --version 0.68.0 && cargo kani setup)。' >&2
   exit 1
 fi
 

@@ -15,8 +15,8 @@ export class EmbedRelease {
     ['qni-embed-error.mjs', null, 'text/javascript'],
     ['QniJapaneseFallback-Regular.otf', 'apps/web/assets/QniJapaneseFallback-Regular.otf', 'font/otf'],
     ['h.svg', 'apps/web/assets/icons/h.svg', 'image/svg+xml'],
-    ['design-system.css', 'docs/design-system/design-system.css', 'text/css'],
-    ['h-gate.js', 'docs/design-system/components/h-gate.js', 'text/javascript'],
+    ['design-system.css', 'apps/web/embed/design-system.css', 'text/css'],
+    ['h-gate.js', 'apps/web/embed/h-gate.js', 'text/javascript'],
     ['LICENSE', 'LICENSE', 'text/plain'],
   ]
 

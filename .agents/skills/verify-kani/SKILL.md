@@ -32,7 +32,6 @@ bash apps/web/scripts/verify-kani.sh
 Kani はホスト上で専用の nightly を使う。wasm32 を指定しない。
 
 CI の `web-kani` ジョブも同じスクリプトを実行し、正常版 7 件と故障版 8 件を確認する。
-詳細は [説明文書の CI 節](../../../docs/formal-verification.md#ci-での実行) を参照する。
 
 - 実ソースの各ハーネスに `VERIFICATION:- SUCCESSFUL` が必要で、集計は `Complete - 7 successfully verified harnesses, 0 failures, 7 total.` でなければならない。
 - 8 件の故障版はそれぞれ一時コピーで作り、対象ハーネスだけを実行する。`VERIFICATION:- FAILED` と `Complete - 0 successfully verified harnesses, 1 failures, 1 total.` が必要である。
@@ -60,7 +59,7 @@ CI の `web-kani` ジョブも同じスクリプトを実行し、正常版 7 �
 3. 実ソースのアサーション失敗なら、`cargo kani --manifest-path apps/web/verification/kani/Cargo.toml -Z concrete-playback --concrete-playback=print` で反例を調べる。`inplace` は使わない。
 4. 制御保存では `mask`、`value`、`span_mask` を比較する。範囲内の残存や範囲外の変化は実装の不具合である。
 5. 計画の前提条件では `n`、`wire`、`span`、制御、加減算量を確認する。マスクの幅・位置、制御の残存や消失、加減算量の誤りを記録する。
-6. 添字写像では `i`、`shift`、`mask`、`amount`、制御を確認する。添字写像の 4 種類の `Failed Checks:` 行は[説明文書](../../../docs/formal-verification.md#同じ-rust-ソースからの生成と証明)を参照する。
+6. 添字写像では `i`、`shift`、`mask`、`amount`、制御を確認する。
 7. 実 Rust の取り込みと以下の前提を確認する。成功のためだけに前提を追加したり上限を下げたりしない。
 
 ## 上限・前提と実コードへの対応
@@ -92,7 +91,7 @@ GPU 実行・バッファ配置・振幅の数値精度・回路全体の順序�
 ## 意図的な仕様変更
 
 先に新しい性質と利用側への影響を明文化し、レビューを受ける。
-その後、実コード、`apps/web/verification/kani/lib.rs`、故障注入、このスキルと [説明文書](../../../docs/formal-verification.md) を合わせて更新する。
+その後、実コード、`apps/web/verification/kani/lib.rs`、故障注入、このスキルを合わせて更新する。
 実 Rust の取り込みを維持し、各ハーネスはアサーション 1 つにする。
 各故障注入の置換箇所は一意で、正常版は成功し、故障版は対応するアサーションで失敗することを再確認する。
 
