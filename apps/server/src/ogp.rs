@@ -896,17 +896,24 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
 
     let title_text = truncate_chars(&footer_title, 34);
     let title_size = if title_text.chars().count() > 24 {
-        32
+        30
     } else {
-        40
+        36
     };
+    let sub_font = if is_default_brand {
+        "Geist, QniJapaneseFallback, sans-serif"
+    } else {
+        "Geist Mono, QniJapaneseFallback, monospace"
+    };
+    // Place eyebrow metadata above the title so both stay clear of X/Twitter's
+    // bottom-left domain badge overlay (~y > 558).
     s.push_str(&format!(
-        r##"<text x="52" y="552" font-family="Geist, QniJapaneseFallback, sans-serif" font-size="{title_size}" font-weight="700" fill="{COLOR_TX}">{}</text>"##,
-        xml_escape(&title_text)
+        r##"<text x="52" y="514" font-family="{sub_font}" font-size="16" font-weight="600" fill="{COLOR_TX_2}">{}</text>"##,
+        xml_escape(&footer_sub)
     ));
     s.push_str(&format!(
-        r##"<text x="52" y="590" font-family="Geist, QniJapaneseFallback, sans-serif" font-size="21" fill="{COLOR_TX_2}">{}</text>"##,
-        xml_escape(&footer_sub)
+        r##"<text x="52" y="550" font-family="Geist, QniJapaneseFallback, sans-serif" font-size="{title_size}" font-weight="700" fill="{COLOR_TX}">{}</text>"##,
+        xml_escape(&title_text)
     ));
 
     // Exact Qni icon from apps/web/icon.svg

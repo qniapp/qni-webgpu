@@ -239,7 +239,7 @@ test('locking a My circuit guards runtime URL apply', async ({ page }) => {
     if (typeof apply !== 'function') throw new Error('__qniApplyUrlPayload hook missing')
     apply(json)
   }, X_JSON)
-  await waitForHashPayload(page, H_JSON)
+  await waitForHashPayload(page, '{"cols":[["H"]],"title":"Mine"}')
   const state = await waitForSnapshot(page, (next) => next.active_locked === true, 'locked URL apply rejected')
 
   expect(state.entries.find((entry) => entry.id === 'mine')?.circuit_json).toBe(H_JSON)

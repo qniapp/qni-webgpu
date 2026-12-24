@@ -130,7 +130,8 @@ impl QniApp {
             return false;
         }
         if self.library.active_locked() {
-            self.write_circuit_to_url(&self.library.active().circuit_json);
+            let current = self.current_circuit_json();
+            self.write_circuit_to_url(&current);
             return false;
         }
         self.circuit_revision = CircuitRevision::starting_at(json.clone());
@@ -138,7 +139,7 @@ impl QniApp {
         true
     }
 
-    fn current_circuit_json(&self) -> String {
+    pub(crate) fn current_circuit_json(&self) -> String {
         crate::url_circuit::circuit_to_json_with_params(
             &self.placed_gates,
             &self.circuit_blocks,
