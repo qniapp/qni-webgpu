@@ -30,7 +30,7 @@ RUN rustup target add wasm32-unknown-unknown
 
 RUN cd apps/web && \
   pnpm install --frozen-lockfile && \
-  env -u NO_COLOR TRUNK_COLOR=never trunk build --release --public-url /
+  env -u NO_COLOR TRUNK_COLOR=never TRUNK_BUILD_FEATURES=pages trunk build --release --public-url /
 
 RUN cd apps/server && \
   cargo build --release
