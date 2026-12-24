@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { waitForStartupReady } from './support/web-spec-helpers'
 import { rectangle, waitForRectangle } from '../test-support/toolbar-reachability'
 
-const TUTORIAL_URL = 'https://qniapp.github.io/qni-tutorial-webgpu/'
+const TUTORIAL_URL = 'https://qniapp.github.io/qni/'
 const TOOLTIP = 'Open tutorial in a new tab'
 
 type TutorialGeometry = {
