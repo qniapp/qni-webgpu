@@ -204,7 +204,7 @@ fn parse_circuit(raw_json: &str) -> Result<ParsedCircuit, String> {
     if let Some(map) = obj.get("params").and_then(Value::as_object) {
         for (k, v) in map {
             if let Some(s) = v.as_str() {
-                params.insert(k.clone(), s.to_string());
+                params.insert(k.clone(), s.replace('_', "/"));
             }
         }
     }
@@ -291,12 +291,12 @@ fn parse_token(token: &str, wire: usize) -> ParsedCell {
         (token, None, false)
     };
 
-    // Split optional angle in parentheses: `Rx(π/2)`, `Rzz(γ)`, `P(π/4)`
+    // Split optional angle in parentheses: `Rx(π/2)`, `Ry(-π_2)`, `Rzz(γ)`, `P(π/4)`
     let (head, angle) = if let Some(idx) = base_tok.find('(') {
         if base_tok.ends_with(')') && idx + 1 < base_tok.len() {
             (
                 &base_tok[..idx],
-                Some(base_tok[idx + 1..base_tok.len() - 1].to_string()),
+                Some(base_tok[idx + 1..base_tok.len() - 1].replace('_', "/")),
             )
         } else {
             (base_tok, None)

@@ -1,13 +1,26 @@
 use crate::app::ExecMode;
 
-/// Push the serialised circuit into `location.hash`, Quirk-style but
-/// without the `circuit=` key prefix:
-///   #{"cols":[...]}
+/// Check whether the host page declares `<base href="/">` (injected by
+/// `qni-server` on `qniapp.net`). When present, circuits are written into the
+/// URL path (`/{encodeURIComponent(json)}`) instead of `location.hash` so
+/// shared links include the circuit payload in HTTP requests for dynamic OGP
+/// rendering on Slack, X, and Discord.
+#[cfg(target_arch = "wasm32")]
+fn uses_path_circuit_url(window: &web_sys::Window) -> bool {
+    window
+        .document()
+        .and_then(|doc| doc.query_selector("base[href='/']").ok().flatten())
+        .is_some()
+}
+
+/// Push the serialised circuit into the URL.
 ///
-/// JSON is written raw; falls back to `encodeURIComponent` only when
-/// the payload contains `%` (which would otherwise be interpreted as
-/// the start of a percent-escape sequence on read-back). `&` is no
-/// longer a hazard since we don't split the hash into key=value pairs.
+/// On `qni-server` deployments (`<base href="/">` present), writes an
+/// encoded path segment (`/{encodeURIComponent(json)}`) so social crawlers
+/// receive the circuit JSON for dynamic OGP cards. On static hosts (e.g.
+/// GitHub Pages `/qni-webgpu/` or `trunk serve`), writes Quirk-style
+/// `location.hash` (`#{"cols":[...]}`).
+///
 /// Uses `history.replaceState` so navigation back/forward doesn't fill
 /// up with one entry per drop.
 #[cfg(target_arch = "wasm32")]
@@ -16,20 +29,30 @@ pub(crate) fn write_circuit_to_url(json: &str) {
     let Some(window) = web_sys::window() else {
         return;
     };
-    let payload = if json.contains('%') {
-        js_sys::encode_uri_component(json)
-            .as_string()
-            .unwrap_or_else(|| json.to_string())
-    } else {
-        json.to_string()
-    };
-    let hash = format!("#{payload}");
     let location = window.location();
-    let base = match (location.origin(), location.pathname(), location.search()) {
-        (Ok(o), Ok(p), Ok(s)) => format!("{o}{p}{s}"),
-        _ => return,
+    let url = if uses_path_circuit_url(&window) {
+        let encoded = js_sys::encode_uri_component(json)
+            .as_string()
+            .unwrap_or_else(|| json.to_string());
+        match (location.origin(), location.search()) {
+            (Ok(o), Ok(s)) => format!("{o}/{encoded}{s}"),
+            _ => return,
+        }
+    } else {
+        let payload = if json.contains('%') {
+            js_sys::encode_uri_component(json)
+                .as_string()
+                .unwrap_or_else(|| json.to_string())
+        } else {
+            json.to_string()
+        };
+        let hash = format!("#{payload}");
+        let base = match (location.origin(), location.pathname(), location.search()) {
+            (Ok(o), Ok(p), Ok(s)) => format!("{o}{p}{s}"),
+            _ => return,
+        };
+        format!("{base}{hash}")
     };
-    let url = format!("{base}{hash}");
     let _ = window.history().ok().and_then(|h| {
         h.replace_state_with_url(&JsValue::NULL, "", Some(&url))
             .ok()
