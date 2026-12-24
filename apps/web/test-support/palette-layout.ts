@@ -178,6 +178,39 @@ export const getPaletteGateCenter = (
   }
 }
 
+const TAB_WIDTHS: Record<PaletteCategory, number> = {
+  basic: 44,
+  rotation: 62,
+  measure: 62,
+  advanced: 70,
+}
+const TAB_ORDER: readonly PaletteCategory[] = ['basic', 'rotation', 'measure', 'advanced']
+const TAB_GAP = 10
+
+/** Canvas position of a category tab's centre when the tabbed palette is active. */
+export const getPaletteCategoryTabCenter = (
+  cssWidth: number,
+  category: PaletteCategory,
+): Point | null => {
+  const panelWidth = cssWidth - 2 * PANEL_MARGIN
+  const grid = fullPaletteGridFor(panelWidth, category)
+  if (grid.kind !== 'tabbed') return null
+  const offset = (panelWidth - grid.totalWidth) / 2
+  const startX = PANEL_MARGIN + Math.sign(offset) * Math.round(Math.abs(offset))
+  let x = 0
+  for (const cat of TAB_ORDER) {
+    const w = TAB_WIDTHS[cat]
+    if (cat === category) {
+      return {
+        x: startX + x + w / 2,
+        y: UI_CONSTANTS.PALETTE_ROW_Y + TAB_HEADER_HEIGHT / 2,
+      }
+    }
+    x += w + TAB_GAP
+  }
+  return null
+}
+
 /**
  * How far the full palette moves the circuit down from `LINE_Y` on a
  * `cssWidth` px canvas: `0` while it fits in two rows.

@@ -734,13 +734,6 @@ mod tests {
         (320..=1600).step_by(40).map(|width| width as f32)
     }
 
-    fn cell(palette: &Palette, index: usize, layout: &PaletteLayout) -> egui::Rect {
-        egui::Rect::from_min_size(
-            palette.local_pos(index, layout).unwrap(),
-            egui::vec2(PALETTE_SIZE, PALETTE_SIZE),
-        )
-    }
-
     #[test]
     fn desktop_full_palette_keeps_its_two_row_width() {
         assert_eq!(Palette::Full.layout(DESKTOP).total_width, 1010.0);
