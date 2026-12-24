@@ -16,29 +16,52 @@ const OGP_CACHE_CAPACITY: usize = 256;
 const MAX_VISIBLE_WIRES: usize = 8;
 const MAX_VISIBLE_COLS: usize = 16;
 
-// Flexoki Light palette (matching apps/web/src/colors/flexoki.rs)
-const COLOR_BG: &str = "#FFFCF0";
-const COLOR_BG_2: &str = "#F2F0E5";
-const COLOR_UI: &str = "#E6E4D9";
-const COLOR_UI_2: &str = "#DAD8CE";
-const COLOR_TX_3: &str = "#B7B5AC";
-const COLOR_TX_2: &str = "#6F6E69";
-const COLOR_TX: &str = "#100F0F";
-const COLOR_BLUE: &str = "#205EA6";
-const COLOR_BLUE_BG: &str = "#EDF4F9";
-const COLOR_CYAN: &str = "#24837B";
-const COLOR_CYAN_BG: &str = "#EAF5F4";
-const COLOR_ORANGE: &str = "#BC5215";
-const COLOR_ORANGE_BG: &str = "#FBF1EA";
-const COLOR_PURPLE: &str = "#5E409D";
-const COLOR_PURPLE_BG: &str = "#F3EFFA";
+// Exact Flexoki Light tokens from apps/web/src/colors/flexoki.rs and apps/web/src/colors.rs
+const COLOR_BG: &str = "#FFFCF0"; // surface, gate icon label
+const COLOR_BG_2: &str = "#F2F0E5"; // circuit canvas background, bloch sphere bg
+const COLOR_UI: &str = "#E6E4D9"; // circuit block fill (50%), subtle dividers
+const COLOR_UI_2: &str = "#DAD8CE"; // circuit wire line
+const COLOR_TX_3: &str = "#B7B5AC"; // bloch sphere lines, muted chrome
+const COLOR_TX_2: &str = "#6F6E69"; // secondary text, ket brackets
+const COLOR_TX: &str = "#100F0F"; // strong text, angle labels
+const COLOR_RED_600: &str = "#AF3029"; // semantic_off (|0> digit)
+const COLOR_ORANGE_600: &str = "#BC5215"; // param accent 2
+const COLOR_GREEN_600: &str = "#66800B"; // param accent 5
+const COLOR_CYAN_400: &str = "#3AA99F"; // box_fill (gates, connectors, controls, swap)
+const COLOR_CYAN_600: &str = "#24837B"; // param accent 4
+const COLOR_BLUE_200: &str = "#92BFDB"; // state_fill (probability/amplitude display)
+const COLOR_BLUE_400: &str = "#4385BE"; // circuit_block_border, circuit_block_label
+const COLOR_BLUE_600: &str = "#205EA6"; // semantic_on (|1> digit), param accent 1
+const COLOR_PURPLE_600: &str = "#5E409D"; // semantic_intermediate (Measure), param accent 3
 
-const PARAM_COLORS: [(&str, &str); 4] = [
-    (COLOR_BLUE, COLOR_BLUE_BG),
-    (COLOR_ORANGE, COLOR_ORANGE_BG),
-    (COLOR_CYAN, COLOR_CYAN_BG),
-    (COLOR_PURPLE, COLOR_PURPLE_BG),
+// Exact param_accent_color palette from apps/web/src/colors.rs
+const PARAM_ACCENT_COLORS: [&str; 5] = [
+    COLOR_BLUE_600,
+    COLOR_ORANGE_600,
+    COLOR_PURPLE_600,
+    COLOR_CYAN_600,
+    COLOR_GREEN_600,
 ];
+
+// Embedded 48x48 gate icon SVGs from apps/web/assets/icons/
+const ICON_H: &str = include_str!("../../web/assets/icons/h.svg");
+const ICON_PLUS: &str = include_str!("../../web/assets/icons/plus.svg");
+const ICON_Y: &str = include_str!("../../web/assets/icons/y.svg");
+const ICON_Z: &str = include_str!("../../web/assets/icons/z.svg");
+const ICON_SQRTX: &str = include_str!("../../web/assets/icons/sqrtx.svg");
+const ICON_S: &str = include_str!("../../web/assets/icons/s.svg");
+const ICON_SDAGGER: &str = include_str!("../../web/assets/icons/sdagger.svg");
+const ICON_T: &str = include_str!("../../web/assets/icons/t.svg");
+const ICON_TDAGGER: &str = include_str!("../../web/assets/icons/tdagger.svg");
+const ICON_P: &str = include_str!("../../web/assets/icons/p.svg");
+const ICON_RX: &str = include_str!("../../web/assets/icons/rx.svg");
+const ICON_RY: &str = include_str!("../../web/assets/icons/ry.svg");
+const ICON_RZ: &str = include_str!("../../web/assets/icons/rz.svg");
+const ICON_RZZ: &str = include_str!("../../web/assets/icons/rzz.svg");
+const ICON_QFT: &str = include_str!("../../web/assets/icons/qft.svg");
+const ICON_QFTDAGGER: &str = include_str!("../../web/assets/icons/qftdagger.svg");
+const ICON_DIGIT0: &str = include_str!("../../web/assets/icons/digit0.svg");
+const ICON_DIGIT1: &str = include_str!("../../web/assets/icons/digit1.svg");
 
 const DEFAULT_BELL_JSON: &str = r#"{"cols":[["|0>","|0>"],["H",1],["•","X"],["Bloch","Bloch"]]}"#;
 
@@ -133,10 +156,12 @@ struct ParsedCell {
     span: usize,
     kind: CellKind,
     label: String,
+    icon_svg: Option<&'static str>,
     sub_label: Option<String>,
     flag: Option<String>,
-    is_param_angle: bool,
+    is_write_flag: bool,
     rzz_key: Option<String>,
+    phase_key: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -145,10 +170,15 @@ enum CellKind {
     AntiControl,
     Swap,
     NotX,
-    Write,
+    Phase,
+    Write0,
+    Write1,
     Measure,
     Rzz,
-    Display,
+    Bloch,
+    ProbDisplay,
+    AmpDisplay,
+    DensityDisplay,
     PostSelect,
     Standard,
 }
@@ -218,7 +248,7 @@ fn parse_circuit(raw_json: &str) -> Result<ParsedCircuit, String> {
             if tok.is_empty() || tok == "1" {
                 continue;
             }
-            let cell = parse_token(tok, wire, &params);
+            let cell = parse_token(tok, wire);
             max_wire = max_wire.max(wire + cell.span);
             parsed_col.push(cell);
         }
@@ -247,18 +277,18 @@ fn parse_circuit(raw_json: &str) -> Result<ParsedCircuit, String> {
     })
 }
 
-fn parse_token(token: &str, wire: usize, params: &BTreeMap<String, String>) -> ParsedCell {
+fn parse_token(token: &str, wire: usize) -> ParsedCell {
     // Split classical flag (`>` for measure write, `<` for conditional)
-    let (base_tok, flag) = if let Some((left, right)) = token.split_once('<') {
-        (left, Some(right.to_string()))
+    let (base_tok, flag, is_write_flag) = if let Some((left, right)) = token.split_once('<') {
+        (left, Some(right.to_string()), false)
     } else if let Some((left, right)) = token.split_once('>') {
         if left.starts_with("Measure") {
-            (left, Some(right.to_string()))
+            (left, Some(right.to_string()), true)
         } else {
-            (token, None)
+            (token, None, false)
         }
     } else {
-        (token, None)
+        (token, None, false)
     };
 
     // Split optional angle in parentheses: `Rx(π/2)`, `Rzz(γ)`, `P(π/4)`
@@ -275,168 +305,210 @@ fn parse_token(token: &str, wire: usize, params: &BTreeMap<String, String>) -> P
         (base_tok, None)
     };
 
-    let is_param_angle = angle.as_deref().is_some_and(|a| params.contains_key(a));
+    let make = |kind: CellKind,
+                span: usize,
+                label: &str,
+                icon_svg: Option<&'static str>,
+                sub_label: Option<String>,
+                rzz_key: Option<String>,
+                phase_key: Option<String>| ParsedCell {
+        wire,
+        span,
+        kind,
+        label: label.to_string(),
+        icon_svg,
+        sub_label,
+        flag: flag.clone(),
+        is_write_flag,
+        rzz_key,
+        phase_key,
+    };
 
     match head {
-        "•" => ParsedCell {
-            wire,
-            span: 1,
-            kind: CellKind::Control,
-            label: String::new(),
-            sub_label: None,
-            flag,
-            is_param_angle: false,
-            rzz_key: None,
-        },
-        "◦" => ParsedCell {
-            wire,
-            span: 1,
-            kind: CellKind::AntiControl,
-            label: String::new(),
-            sub_label: None,
-            flag,
-            is_param_angle: false,
-            rzz_key: None,
-        },
-        "Swap" => ParsedCell {
-            wire,
-            span: 1,
-            kind: CellKind::Swap,
-            label: String::new(),
-            sub_label: None,
-            flag,
-            is_param_angle: false,
-            rzz_key: None,
-        },
-        "X" => ParsedCell {
-            wire,
-            span: 1,
-            kind: CellKind::NotX,
-            label: "X".to_string(),
-            sub_label: None,
-            flag,
-            is_param_angle: false,
-            rzz_key: None,
-        },
-        "|0>" => ParsedCell {
-            wire,
-            span: 1,
-            kind: CellKind::Write,
-            label: "|0>".to_string(),
-            sub_label: None,
-            flag: None,
-            is_param_angle: false,
-            rzz_key: None,
-        },
-        "|1>" => ParsedCell {
-            wire,
-            span: 1,
-            kind: CellKind::Write,
-            label: "|1>".to_string(),
-            sub_label: None,
-            flag: None,
-            is_param_angle: false,
-            rzz_key: None,
-        },
-        "Measure" => ParsedCell {
-            wire,
-            span: 1,
-            kind: CellKind::Measure,
-            label: String::new(),
-            sub_label: None,
-            flag,
-            is_param_angle: false,
-            rzz_key: None,
-        },
+        "•" => make(CellKind::Control, 1, "", None, None, None, None),
+        "◦" => make(CellKind::AntiControl, 1, "", None, None, None, None),
+        "Swap" => make(CellKind::Swap, 1, "", None, None, None, None),
+        "X" => make(CellKind::NotX, 1, "X", Some(ICON_PLUS), None, None, None),
+        "H" => make(CellKind::Standard, 1, "H", Some(ICON_H), None, None, None),
+        "Y" => make(CellKind::Standard, 1, "Y", Some(ICON_Y), None, None, None),
+        "Z" => make(CellKind::Standard, 1, "Z", Some(ICON_Z), None, None, None),
+        "X^½" => make(
+            CellKind::Standard,
+            1,
+            "√X",
+            Some(ICON_SQRTX),
+            None,
+            None,
+            None,
+        ),
+        "S" | "Z^½" => make(CellKind::Standard, 1, "S", Some(ICON_S), None, None, None),
+        "S†" | "Z^-½" => make(
+            CellKind::Standard,
+            1,
+            "S†",
+            Some(ICON_SDAGGER),
+            None,
+            None,
+            None,
+        ),
+        "T" | "Z^¼" => make(CellKind::Standard, 1, "T", Some(ICON_T), None, None, None),
+        "T†" | "Z^-¼" => make(
+            CellKind::Standard,
+            1,
+            "T†",
+            Some(ICON_TDAGGER),
+            None,
+            None,
+            None,
+        ),
+        "P" => {
+            let key = angle.clone().unwrap_or_else(|| "π/2".to_string());
+            make(
+                CellKind::Phase,
+                1,
+                "Φ",
+                Some(ICON_P),
+                angle,
+                None,
+                Some(key),
+            )
+        }
+        "Rx" => make(
+            CellKind::Standard,
+            1,
+            "Rx",
+            Some(ICON_RX),
+            angle,
+            None,
+            None,
+        ),
+        "Ry" => make(
+            CellKind::Standard,
+            1,
+            "Ry",
+            Some(ICON_RY),
+            angle,
+            None,
+            None,
+        ),
+        "Rz" => make(
+            CellKind::Standard,
+            1,
+            "Rz",
+            Some(ICON_RZ),
+            angle,
+            None,
+            None,
+        ),
         "Rzz" => {
             let key = angle.clone().unwrap_or_else(|| "π/2".to_string());
-            ParsedCell {
-                wire,
-                span: 1,
-                kind: CellKind::Rzz,
-                label: "ZZ".to_string(),
-                sub_label: angle,
-                flag,
-                is_param_angle,
-                rzz_key: Some(key),
-            }
+            make(
+                CellKind::Rzz,
+                1,
+                "Rzz",
+                Some(ICON_RZZ),
+                angle,
+                Some(key),
+                None,
+            )
         }
-        "Bloch" => ParsedCell {
-            wire,
-            span: 1,
-            kind: CellKind::Display,
-            label: "Bloch".to_string(),
-            sub_label: None,
-            flag: None,
-            is_param_angle: false,
-            rzz_key: None,
-        },
-        "|0><0|" | "|1><1|" | "|+><+|" | "|-><-|" | "|i><i|" | "|-i><-i|" => ParsedCell {
-            wire,
-            span: 1,
-            kind: CellKind::PostSelect,
-            label: head.to_string(),
-            sub_label: None,
-            flag: None,
-            is_param_angle: false,
-            rzz_key: None,
-        },
+        "|0>" => make(
+            CellKind::Write0,
+            1,
+            "0",
+            Some(ICON_DIGIT0),
+            None,
+            None,
+            None,
+        ),
+        "|1>" => make(
+            CellKind::Write1,
+            1,
+            "1",
+            Some(ICON_DIGIT1),
+            None,
+            None,
+            None,
+        ),
+        "Measure" => make(CellKind::Measure, 1, "", None, None, None, None),
+        "Bloch" => make(CellKind::Bloch, 1, "Bloch", None, None, None, None),
+        "QFT" => make(
+            CellKind::Standard,
+            1,
+            "QFT",
+            Some(ICON_QFT),
+            None,
+            None,
+            None,
+        ),
+        "QFT†" => make(
+            CellKind::Standard,
+            1,
+            "QFT†",
+            Some(ICON_QFTDAGGER),
+            None,
+            None,
+            None,
+        ),
+        "|0><0|" | "|1><1|" | "|+><+|" | "|-><-|" | "|i><i|" | "|-i><-i|" => {
+            let sym = match head {
+                "|0><0|" => "0",
+                "|1><1|" => "1",
+                "|+><+|" => "+",
+                "|-><-|" => "−",
+                "|i><i|" => "i",
+                _ => "−i",
+            };
+            make(CellKind::PostSelect, 1, sym, None, None, None, None)
+        }
         _ => {
             if let Some((prefix, span)) = split_trailing_span(head) {
-                let (kind, label) = match prefix {
-                    "Amps" | "Amp" => (CellKind::Display, "Amps".to_string()),
-                    "Chance" | "Probs" => (CellKind::Display, "Prob".to_string()),
-                    "Density" => (CellKind::Display, "ρ".to_string()),
-                    "QFT" => (CellKind::Standard, "QFT".to_string()),
-                    "QFT†" => (CellKind::Standard, "QFT†".to_string()),
-                    "inc" => (CellKind::Standard, "+1".to_string()),
-                    "dec" => (CellKind::Standard, "-1".to_string()),
-                    "+=A" => (CellKind::Standard, "+A".to_string()),
-                    "-=A" => (CellKind::Standard, "-A".to_string()),
-                    "×=A" | "*=A" => (CellKind::Standard, "×A".to_string()),
-                    "inputA" => (CellKind::Standard, "A".to_string()),
-                    "inputB" => (CellKind::Standard, "B".to_string()),
-                    _ => (CellKind::Standard, prefix.to_string()),
-                };
-                return ParsedCell {
-                    wire,
-                    span,
-                    kind,
-                    label,
-                    sub_label: angle,
-                    flag,
-                    is_param_angle,
-                    rzz_key: None,
+                return match prefix {
+                    "Amps" | "Amp" => {
+                        make(CellKind::AmpDisplay, span, "Amps", None, None, None, None)
+                    }
+                    "Chance" | "Probs" => {
+                        make(CellKind::ProbDisplay, span, "Prob", None, None, None, None)
+                    }
+                    "Density" => make(CellKind::DensityDisplay, span, "ρ", None, None, None, None),
+                    "QFT" => make(
+                        CellKind::Standard,
+                        span,
+                        "QFT",
+                        Some(ICON_QFT),
+                        None,
+                        None,
+                        None,
+                    ),
+                    "QFT†" => make(
+                        CellKind::Standard,
+                        span,
+                        "QFT†",
+                        Some(ICON_QFTDAGGER),
+                        None,
+                        None,
+                        None,
+                    ),
+                    "inc" => make(CellKind::Standard, span, "+1", None, None, None, None),
+                    "dec" => make(CellKind::Standard, span, "-1", None, None, None, None),
+                    "+=A" => make(CellKind::Standard, span, "+A", None, None, None, None),
+                    "-=A" => make(CellKind::Standard, span, "-A", None, None, None, None),
+                    "×=A" | "*=A" => make(CellKind::Standard, span, "×A", None, None, None, None),
+                    "inputA" => make(CellKind::Standard, span, "A", None, None, None, None),
+                    "inputB" => make(CellKind::Standard, span, "B", None, None, None, None),
+                    _ => make(CellKind::Standard, span, prefix, None, angle, None, None),
                 };
             }
 
-            let display_label = match head {
-                "Amps" => "Amps",
-                "Chance" | "Probs" => "Prob",
-                "Density" => "ρ",
-                "X^½" => "√X",
-                "X^-½" => "√X†",
-                "Y^½" => "√Y",
-                "Z^½" => "S",
-                "Z^-½" => "S†",
-                "Z^¼" => "T",
-                "Z^-¼" => "T†",
-                other => other,
-            };
-            let kind = if matches!(head, "Amps" | "Chance" | "Probs" | "Density") {
-                CellKind::Display
-            } else {
-                CellKind::Standard
-            };
-            ParsedCell {
-                wire,
-                span: 1,
-                kind,
-                label: display_label.to_string(),
-                sub_label: angle,
-                flag,
-                is_param_angle,
-                rzz_key: None,
+            match head {
+                "Amps" => make(CellKind::AmpDisplay, 1, "Amps", None, None, None, None),
+                "Chance" | "Probs" => {
+                    make(CellKind::ProbDisplay, 1, "Prob", None, None, None, None)
+                }
+                "Density" => make(CellKind::DensityDisplay, 1, "ρ", None, None, None, None),
+                "inc" => make(CellKind::Standard, 1, "+1", None, None, None, None),
+                "dec" => make(CellKind::Standard, 1, "-1", None, None, None, None),
+                other => make(CellKind::Standard, 1, other, None, angle, None, None),
             }
         }
     }
@@ -485,35 +557,33 @@ fn render_card_png(
 }
 
 fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
-    let mut s = String::with_capacity(16 * 1024);
+    let mut s = String::with_capacity(24 * 1024);
     s.push_str(&format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="{OGP_WIDTH}" height="{OGP_HEIGHT}" viewBox="0 0 {OGP_WIDTH} {OGP_HEIGHT}">"##
     ));
 
-    // Background (Flexoki Paper)
+    // Full canvas background: Qni's exact circuit background (#F2F0E5)
+    let footer_y = 486.0_f32;
     s.push_str(&format!(
-        r##"<rect x="0" y="0" width="{OGP_WIDTH}" height="{OGP_HEIGHT}" fill="{COLOR_BG}" />"##
+        r##"<rect x="0" y="0" width="{OGP_WIDTH}" height="{footer_y}" fill="{COLOR_BG_2}" />"##
     ));
 
-    // Top subtle accent bar
+    // Clean white/paper footer band (#FFFCF0) with crisp divider (#E6E4D9)
     s.push_str(&format!(
-        r##"<rect x="0" y="0" width="{OGP_WIDTH}" height="6" fill="{COLOR_BLUE}" />"##
+        r##"<rect x="0" y="{footer_y}" width="{OGP_WIDTH}" height="{}" fill="{COLOR_BG}" />"##,
+        OGP_HEIGHT as f32 - footer_y
+    ));
+    s.push_str(&format!(
+        r##"<line x1="0" y1="{footer_y}" x2="{OGP_WIDTH}" y2="{footer_y}" stroke="{COLOR_UI}" stroke-width="1.5" />"##
     ));
 
-    // Circuit stage card
-    let stage_x = 48.0_f32;
-    let stage_y = 38.0_f32;
-    let stage_w = 1104.0_f32;
-    let stage_h = 434.0_f32;
-    s.push_str(&format!(
-        r##"<rect x="{stage_x}" y="{stage_y}" width="{stage_w}" height="{stage_h}" rx="18" fill="{COLOR_BG_2}" stroke="{COLOR_UI}" stroke-width="1.5" />"##
-    ));
-
-    // Optional shared parameter strip inside top of stage
-    let mut inner_top = stage_y + 24.0;
+    // Optional shared parameter bar inside top-left (matching apps/web/src/render/param_bar.rs)
+    let stage_x = 40.0_f32;
+    let stage_w = 1120.0_f32;
+    let mut inner_top = 34.0_f32;
     if !circuit.params.is_empty() {
-        draw_param_chips(&mut s, &circuit.params, stage_x + 28.0, stage_y + 18.0);
-        inner_top = stage_y + 62.0;
+        draw_param_chips(&mut s, &circuit.params, 52.0, 24.0);
+        inner_top = 72.0;
     }
 
     // Circuit geometry inside stage
@@ -523,22 +593,24 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
     let hidden_cols = circuit.total_cols.saturating_sub(vis_cols);
 
     let has_blocks = circuit.blocks.iter().any(|b| b.start_col < vis_cols);
-    let block_head_pad = if has_blocks { 28.0 } else { 0.0 };
-    let bottom_badge_pad = if hidden_wires > 0 { 30.0 } else { 18.0 };
-    let right_badge_pad = if hidden_cols > 0 { 116.0 } else { 32.0 };
-    let left_label_pad = 64.0_f32;
+    let block_head_pad = if has_blocks { 30.0 } else { 0.0 };
+    let bottom_badge_pad = if hidden_wires > 0 { 36.0 } else { 28.0 };
+    let right_badge_pad = if hidden_cols > 0 { 120.0 } else { 32.0 };
+    let left_pad = 32.0_f32;
 
-    let avail_w = (stage_w - left_label_pad - right_badge_pad - 24.0).max(200.0);
-    let avail_h = (stage_y + stage_h - inner_top - block_head_pad - bottom_badge_pad).max(120.0);
+    let avail_w = (stage_w - left_pad - right_badge_pad).max(200.0);
+    let avail_h = (footer_y - inner_top - block_head_pad - bottom_badge_pad).max(120.0);
 
     let cols_for_scale = vis_cols.max(1) as f32;
     let wires_for_scale = vis_wires.max(1) as f32;
 
-    let max_gate_by_w = avail_w / (cols_for_scale * 1.48);
-    let max_gate_by_h = avail_h / (wires_for_scale * 1.46);
+    // Match qni-webgpu's 40px gate on 56px slot spacing / 64px wire gap ratio (1.40 / 1.56)
+    let max_gate_by_w = avail_w / (cols_for_scale * 1.44);
+    let max_gate_by_h = avail_h / (wires_for_scale * 1.54);
     let gate_size = max_gate_by_w.min(max_gate_by_h).clamp(28.0, 62.0);
-    let col_step = (gate_size * 1.46).min(avail_w / cols_for_scale);
-    let wire_step = (gate_size * 1.44).min(avail_h / wires_for_scale);
+    let col_step = (gate_size * 1.44).min(avail_w / cols_for_scale);
+    let wire_step = (gate_size * 1.52).min(avail_h / wires_for_scale);
+    let scale = gate_size / 40.0;
 
     let grid_w = if vis_cols > 0 {
         (vis_cols.saturating_sub(1) as f32) * col_step + gate_size
@@ -547,64 +619,79 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
     };
     let grid_h = (vis_wires.saturating_sub(1) as f32) * wire_step + gate_size;
 
-    let origin_x = stage_x + left_label_pad + ((avail_w - grid_w) * 0.5).max(0.0);
+    let origin_x = stage_x + left_pad + ((avail_w - grid_w) * 0.5).max(0.0);
     let origin_y = inner_top + block_head_pad + ((avail_h - grid_h) * 0.5).max(0.0);
 
-    let wire_x1 = (origin_x - 24.0).max(stage_x + left_label_pad - 14.0);
-    let wire_x2 = (origin_x + grid_w + 24.0).min(stage_x + stage_w - right_badge_pad + 12.0);
+    let wire_x1 = (origin_x - gate_size * 0.65).max(stage_x + 8.0);
+    let wire_x2 =
+        (origin_x + grid_w + gate_size * 0.65).min(stage_x + stage_w - right_badge_pad + 16.0);
 
-    // 1. Circuit blocks (behind wires)
+    // 1. Circuit blocks (behind wires, matching apps/web/src/render/circuit_blocks.rs)
     for block in &circuit.blocks {
         if block.start_col >= vis_cols {
             continue;
         }
         let end_col = block.end_col.min(vis_cols - 1);
-        let bottom_has_sub = circuit.cols[block.start_col..=end_col].iter().any(|col| {
-            col.iter().any(|c| {
-                c.wire + c.span >= vis_wires && (c.sub_label.is_some() || c.flag.is_some())
-            })
-        });
-        let bx = origin_x + (block.start_col as f32) * col_step - 10.0;
-        let bw = ((end_col - block.start_col) as f32) * col_step + gate_size + 20.0;
-        let by = origin_y - 10.0;
-        let bh = grid_h + 20.0 + if bottom_has_sub { 14.0 } else { 0.0 };
+        let first_cx = origin_x + (block.start_col as f32) * col_step + gate_size * 0.5;
+        let last_cx = origin_x + (end_col as f32) * col_step + gate_size * 0.5;
+        let bx = first_cx - col_step * 0.5;
+        let bw = (last_cx - first_cx) + col_step;
+        let first_wy = origin_y + gate_size * 0.5;
+        let last_wy =
+            origin_y + ((vis_wires.saturating_sub(1)) as f32) * wire_step + gate_size * 0.5;
+        let pad_y = wire_step * 0.5 + 8.0 * scale;
+        let by = first_wy - pad_y;
+        let bh = (last_wy - first_wy) + pad_y * 2.0;
+        let rule_h = (2.0 * scale).clamp(2.0, 3.0);
+
+        // Soft #E6E4D9 50% fill, sharp corners
         s.push_str(&format!(
-            r##"<rect x="{bx:.1}" y="{by:.1}" width="{bw:.1}" height="{bh:.1}" rx="10" fill="{COLOR_BG}" fill-opacity="0.55" stroke="{COLOR_UI_2}" stroke-width="1.5" stroke-dasharray="5 4" />"##
+            r##"<rect x="{bx:.1}" y="{by:.1}" width="{bw:.1}" height="{bh:.1}" fill="{COLOR_UI}" fill-opacity="0.55" />"##
+        ));
+        // Top and bottom BLUE_400 horizontal rules (matching circuit_blocks.rs)
+        s.push_str(&format!(
+            r##"<rect x="{bx:.1}" y="{by:.1}" width="{bw:.1}" height="{rule_h:.1}" fill="{COLOR_BLUE_400}" />"##
+        ));
+        s.push_str(&format!(
+            r##"<rect x="{bx:.1}" y="{:.1}" width="{bw:.1}" height="{rule_h:.1}" fill="{COLOR_BLUE_400}" />"##,
+            by + bh - rule_h
         ));
         if !block.label.is_empty() {
             let label = truncate_chars(&block.label, 18);
+            let font_sz = (12.0 * scale).clamp(11.0, 15.0);
             s.push_str(&format!(
-                r##"<text x="{:.1}" y="{:.1}" font-family="Geist, QniJapaneseFallback, sans-serif" font-size="13" font-weight="700" fill="{COLOR_TX_2}">{}</text>"##,
-                bx + 8.0,
-                by - 6.0,
+                r##"<text x="{:.1}" y="{:.1}" text-anchor="middle" font-family="Geist Mono, QniJapaneseFallback, monospace" font-size="{font_sz:.1}" font-weight="600" fill="{COLOR_BLUE_400}">{}</text>"##,
+                bx + bw * 0.5,
+                by - 7.0,
                 xml_escape(&label)
             ));
         }
     }
 
-    // 2. Qubit wires & labels
-    let wire_label_size = (gate_size * 0.30).clamp(11.0, 15.0);
+    // 2. Qubit wires (matching apps/web/src/render/circuit.rs: 2px UI_2 #DAD8CE)
+    let wire_stroke = (2.0 * scale).clamp(1.8, 3.0);
     for w in 0..vis_wires {
         let wy = origin_y + (w as f32) * wire_step + gate_size * 0.5;
         s.push_str(&format!(
-            r##"<line x1="{wire_x1:.1}" y1="{wy:.1}" x2="{wire_x2:.1}" y2="{wy:.1}" stroke="{COLOR_TX_3}" stroke-width="2" stroke-linecap="round" />"##
-        ));
-        s.push_str(&format!(
-            r##"<text x="{:.1}" y="{:.1}" text-anchor="end" font-family="Geist Mono, monospace" font-size="{wire_label_size:.1}" fill="{COLOR_TX_2}">q{w}</text>"##,
-            wire_x1 - 10.0,
-            wy + wire_label_size * 0.35
+            r##"<line x1="{wire_x1:.1}" y1="{wy:.1}" x2="{wire_x2:.1}" y2="{wy:.1}" stroke="{COLOR_UI_2}" stroke-width="{wire_stroke:.1}" />"##
         ));
     }
 
-    // Parameter color lookup
-    let param_color_map: BTreeMap<&str, (&str, &str)> = circuit
+    // Parameter accent color lookup (exact match to colors::param_accent_color)
+    let param_color_map: BTreeMap<&str, &str> = circuit
         .params
         .keys()
         .enumerate()
-        .map(|(idx, name)| (name.as_str(), PARAM_COLORS[idx % PARAM_COLORS.len()]))
+        .map(|(idx, name)| {
+            (
+                name.as_str(),
+                PARAM_ACCENT_COLORS[idx % PARAM_ACCENT_COLORS.len()],
+            )
+        })
         .collect();
 
-    // 3. Connectors & gates per visible column
+    // 3. Connectors (4px CYAN_400 bar, matching apps/web/src/render/circuit_connectors.rs)
+    let conn_w = (4.0 * scale).clamp(3.0, 6.0);
     for (col_idx, col) in circuit.cols.iter().take(vis_cols).enumerate() {
         let cx = origin_x + (col_idx as f32) * col_step + gate_size * 0.5;
 
@@ -612,39 +699,48 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
             .iter()
             .any(|c| matches!(c.kind, CellKind::Control | CellKind::AntiControl));
 
-        // Vertical connector for controls / targets (including off-screen targets)
         if has_control && col.len() >= 2 {
             let mut min_y = f32::MAX;
             let mut max_y = f32::MIN;
-            let mut has_offscreen_partner = false;
+            let mut has_offscreen = false;
             for c in col {
-                if !matches!(c.kind, CellKind::Display | CellKind::Write) {
+                if !matches!(
+                    c.kind,
+                    CellKind::Bloch
+                        | CellKind::ProbDisplay
+                        | CellKind::AmpDisplay
+                        | CellKind::DensityDisplay
+                        | CellKind::Write0
+                        | CellKind::Write1
+                ) {
                     if c.wire < vis_wires {
                         let cy = origin_y + (c.wire as f32) * wire_step + gate_size * 0.5;
                         min_y = min_y.min(cy);
                         max_y = max_y.max(cy);
                     } else {
-                        has_offscreen_partner = true;
+                        has_offscreen = true;
                     }
                 }
             }
             if min_y < max_y {
                 s.push_str(&format!(
-                    r##"<line x1="{cx:.1}" y1="{min_y:.1}" x2="{cx:.1}" y2="{max_y:.1}" stroke="{COLOR_TX}" stroke-width="2.2" />"##
+                    r##"<rect x="{:.1}" y="{min_y:.1}" width="{conn_w:.1}" height="{:.1}" fill="{COLOR_CYAN_400}" />"##,
+                    cx - conn_w * 0.5,
+                    max_y - min_y
                 ));
             }
-            if has_offscreen_partner && min_y < f32::MAX {
+            if has_offscreen && min_y < f32::MAX {
                 let tail_start = max_y.max(min_y);
                 let tail_end = origin_y + grid_h + 6.0;
                 if tail_end > tail_start {
                     s.push_str(&format!(
-                        r##"<line x1="{cx:.1}" y1="{tail_start:.1}" x2="{cx:.1}" y2="{tail_end:.1}" stroke="{COLOR_TX}" stroke-width="2" stroke-dasharray="4 4" />"##
+                        r##"<line x1="{cx:.1}" y1="{tail_start:.1}" x2="{cx:.1}" y2="{tail_end:.1}" stroke="{COLOR_CYAN_400}" stroke-width="{conn_w:.1}" stroke-dasharray="5 5" />"##
                     ));
                 }
             }
         }
 
-        // Vertical connector for Swap pairs
+        // Swap vertical bar
         let swap_wires: Vec<usize> = col
             .iter()
             .filter(|c| c.kind == CellKind::Swap && c.wire < vis_wires)
@@ -656,11 +752,13 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
             let y1 = origin_y + (min_w as f32) * wire_step + gate_size * 0.5;
             let y2 = origin_y + (max_w as f32) * wire_step + gate_size * 0.5;
             s.push_str(&format!(
-                r##"<line x1="{cx:.1}" y1="{y1:.1}" x2="{cx:.1}" y2="{y2:.1}" stroke="{COLOR_TX}" stroke-width="2.2" />"##
+                r##"<rect x="{:.1}" y="{y1:.1}" width="{conn_w:.1}" height="{:.1}" fill="{COLOR_CYAN_400}" />"##,
+                cx - conn_w * 0.5,
+                y2 - y1
             ));
         }
 
-        // Vertical connector for Rzz groups
+        // Rzz vertical bars (same angle key)
         let mut rzz_groups: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
         for c in col {
             if let Some(key) = c.rzz_key.as_deref() {
@@ -669,18 +767,39 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
                 }
             }
         }
-        for (key, wires) in &rzz_groups {
+        for wires in rzz_groups.values() {
             if wires.len() >= 2 {
                 let min_w = *wires.iter().min().unwrap();
                 let max_w = *wires.iter().max().unwrap();
                 let y1 = origin_y + (min_w as f32) * wire_step + gate_size * 0.5;
                 let y2 = origin_y + (max_w as f32) * wire_step + gate_size * 0.5;
-                let stroke = param_color_map
-                    .get(key)
-                    .map(|(fg, _)| *fg)
-                    .unwrap_or(COLOR_BLUE);
                 s.push_str(&format!(
-                    r##"<line x1="{cx:.1}" y1="{y1:.1}" x2="{cx:.1}" y2="{y2:.1}" stroke="{stroke}" stroke-width="2.6" />"##
+                    r##"<rect x="{:.1}" y="{y1:.1}" width="{conn_w:.1}" height="{:.1}" fill="{COLOR_CYAN_400}" />"##,
+                    cx - conn_w * 0.5,
+                    y2 - y1
+                ));
+            }
+        }
+
+        // Phase-Phase vertical bars (same angle key)
+        let mut phase_groups: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+        for c in col {
+            if let Some(key) = c.phase_key.as_deref() {
+                if c.wire < vis_wires {
+                    phase_groups.entry(key).or_default().push(c.wire);
+                }
+            }
+        }
+        for wires in phase_groups.values() {
+            if wires.len() >= 2 {
+                let min_w = *wires.iter().min().unwrap();
+                let max_w = *wires.iter().max().unwrap();
+                let y1 = origin_y + (min_w as f32) * wire_step + gate_size * 0.5;
+                let y2 = origin_y + (max_w as f32) * wire_step + gate_size * 0.5;
+                s.push_str(&format!(
+                    r##"<rect x="{:.1}" y="{y1:.1}" width="{conn_w:.1}" height="{:.1}" fill="{COLOR_CYAN_400}" />"##,
+                    cx - conn_w * 0.5,
+                    y2 - y1
                 ));
             }
         }
@@ -696,12 +815,11 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
             let gh = gate_size + ((effective_span.saturating_sub(1)) as f32) * wire_step;
             let cy = gy + gate_size * 0.5;
 
-            let param_style = cell
+            let param_color = cell
                 .sub_label
                 .as_deref()
                 .and_then(|k| param_color_map.get(k).copied());
 
-            // For Rzz pairs/groups, only show the angle label on the bottom-most visible box
             let show_sub_label = match cell.rzz_key.as_deref() {
                 Some(key) => rzz_groups
                     .get(key)
@@ -719,33 +837,32 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
                 gh,
                 cx,
                 cy,
-                has_control,
-                param_style,
+                scale,
+                param_color,
                 show_sub_label,
             );
         }
     }
 
-    // Truncation badges if circuit is larger than visible window
+    // Truncation notices for large circuits (>8 qubits or >16 cols)
     if hidden_wires > 0 {
-        let bx = stage_x + 28.0;
-        let by = stage_y + stage_h - 14.0;
         s.push_str(&format!(
-            r##"<text x="{bx:.1}" y="{by:.1}" font-family="Geist Mono, monospace" font-size="14" font-weight="600" fill="{COLOR_TX_2}">… +{hidden_wires} more qubits ({} total)</text>"##,
+            r##"<text x="52" y="{:.1}" font-family="Geist Mono, monospace" font-size="14" font-weight="600" fill="{COLOR_TX_2}">… +{hidden_wires} more qubits ({} total)</text>"##,
+            footer_y - 16.0,
             circuit.total_wires
         ));
     }
     if hidden_cols > 0 {
-        let bx = stage_x + stage_w - 24.0;
+        let bx = stage_x + stage_w - 16.0;
         let by = origin_y + grid_h * 0.5 + 5.0;
         s.push_str(&format!(
-            r##"<rect x="{:.1}" y="{:.1}" width="84" height="30" rx="15" fill="{COLOR_BG}" stroke="{COLOR_UI_2}" stroke-width="1.5" />"##,
-            bx - 84.0,
+            r##"<rect x="{:.1}" y="{:.1}" width="88" height="30" rx="15" fill="{COLOR_BG}" stroke="{COLOR_UI_2}" stroke-width="1.5" />"##,
+            bx - 88.0,
             by - 20.0
         ));
         s.push_str(&format!(
             r##"<text x="{:.1}" y="{by:.1}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="13" font-weight="600" fill="{COLOR_TX_2}">+{hidden_cols} cols</text>"##,
-            bx - 42.0
+            bx - 44.0
         ));
     }
 
@@ -784,25 +901,28 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
         40
     };
     s.push_str(&format!(
-        r##"<text x="52" y="544" font-family="Geist, QniJapaneseFallback, sans-serif" font-size="{title_size}" font-weight="700" fill="{COLOR_TX}">{}</text>"##,
+        r##"<text x="52" y="552" font-family="Geist, QniJapaneseFallback, sans-serif" font-size="{title_size}" font-weight="700" fill="{COLOR_TX}">{}</text>"##,
         xml_escape(&title_text)
     ));
     s.push_str(&format!(
-        r##"<text x="52" y="582" font-family="Geist, QniJapaneseFallback, sans-serif" font-size="21" fill="{COLOR_TX_2}">{}</text>"##,
+        r##"<text x="52" y="590" font-family="Geist, QniJapaneseFallback, sans-serif" font-size="21" fill="{COLOR_TX_2}">{}</text>"##,
         xml_escape(&footer_sub)
     ));
 
-    // Right brand badge: Qni icon (scaled from apps/web/icon.svg) + "Qni" + "qniapp.net"
-    s.push_str(r##"<g transform="translate(954, 514) scale(0.125)">"##);
-    s.push_str(r##"<circle cx="256" cy="256" r="236" fill="#FFFCF0" stroke="#6F6E69" stroke-width="22" />"##);
-    s.push_str(r##"<circle cx="256" cy="256" r="176" fill="#205EA6" />"##);
-    s.push_str(r##"<path d="M256 256 L395 434" stroke="#100F0F" stroke-width="24" stroke-linecap="round" />"##);
+    // Exact Qni icon from apps/web/icon.svg
+    s.push_str(r##"<g transform="translate(954, 522) scale(0.125)">"##);
+    s.push_str(r##"<circle cx="256" cy="256" r="236" fill="#FFFFFF" />"##);
+    s.push_str(r##"<circle cx="256" cy="256" r="180" fill="#1CB0F6" />"##);
+    s.push_str(r##"<path d="M256 256 L395 434" stroke="#4B4B4B" stroke-width="20" stroke-linecap="round" />"##);
+    s.push_str(
+        r##"<circle cx="256" cy="256" r="236" fill="none" stroke="#777777" stroke-width="20" />"##,
+    );
     s.push_str("</g>");
     s.push_str(&format!(
-        r##"<text x="1032" y="551" font-family="Geist, sans-serif" font-size="38" font-weight="700" fill="{COLOR_TX}">Qni</text>"##
+        r##"<text x="1032" y="559" font-family="Geist, sans-serif" font-size="38" font-weight="700" fill="{COLOR_TX}">Qni</text>"##
     ));
     s.push_str(&format!(
-        r##"<text x="1032" y="578" font-family="Geist Mono, monospace" font-size="16" fill="{COLOR_TX_2}">qniapp.net</text>"##
+        r##"<text x="1032" y="586" font-family="Geist Mono, monospace" font-size="16" fill="{COLOR_TX_2}">qniapp.net</text>"##
     ));
 
     s.push_str("</svg>");
@@ -812,14 +932,14 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
 fn draw_param_chips(s: &mut String, params: &BTreeMap<String, String>, start_x: f32, y: f32) {
     let mut x = start_x;
     for (idx, (name, val)) in params.iter().take(6).enumerate() {
-        let (fg, bg) = PARAM_COLORS[idx % PARAM_COLORS.len()];
+        let fg = PARAM_ACCENT_COLORS[idx % PARAM_ACCENT_COLORS.len()];
         let label = format!("{name} = {val}");
-        let chip_w = (label.chars().count() as f32 * 9.5 + 24.0).max(72.0);
-        if x + chip_w > 1120.0 {
+        let chip_w = (label.chars().count() as f32 * 9.5 + 24.0).max(74.0);
+        if x + chip_w > 1140.0 {
             break;
         }
         s.push_str(&format!(
-            r##"<rect x="{x:.1}" y="{y:.1}" width="{chip_w:.1}" height="28" rx="14" fill="{bg}" stroke="{fg}" stroke-width="1.3" />"##
+            r##"<rect x="{x:.1}" y="{y:.1}" width="{chip_w:.1}" height="28" rx="14" fill="{COLOR_BG}" stroke="{fg}" stroke-width="1.4" />"##
         ));
         s.push_str(&format!(
             r##"<text x="{:.1}" y="{:.1}" text-anchor="middle" font-family="Geist Mono, QniJapaneseFallback, monospace" font-size="14" font-weight="700" fill="{fg}">{}</text>"##,
@@ -828,6 +948,26 @@ fn draw_param_chips(s: &mut String, params: &BTreeMap<String, String>, start_x: 
             xml_escape(&label)
         ));
         x += chip_w + 10.0;
+    }
+}
+
+/// Embed one of apps/web/assets/icons/*.svg (viewBox 0 0 48 48) inside `(x, y, size, size)`
+/// colored with `color`.
+fn draw_embedded_svg_icon(s: &mut String, icon_svg: &str, x: f32, y: f32, size: f32, color: &str) {
+    let inner = strip_outer_svg_tags(icon_svg).replace("currentColor", color);
+    let icon_scale = size / 48.0;
+    s.push_str(&format!(
+        r##"<g transform="translate({x:.2}, {y:.2}) scale({icon_scale:.5})">{inner}</g>"##
+    ));
+}
+
+fn strip_outer_svg_tags(svg: &str) -> &str {
+    let start = svg.find('>').map(|i| i + 1).unwrap_or(0);
+    let end = svg.rfind("</svg>").unwrap_or(svg.len());
+    if start <= end {
+        &svg[start..end]
+    } else {
+        svg
     }
 }
 
@@ -841,198 +981,269 @@ fn draw_cell(
     gh: f32,
     cx: f32,
     cy: f32,
-    col_has_control: bool,
-    param_style: Option<(&str, &str)>,
+    scale: f32,
+    param_color: Option<&str>,
     show_sub_label: bool,
 ) {
+    let rx = (6.0 * scale).clamp(4.0, 9.0);
+    let icon_scale = gw / 48.0;
+
     match cell.kind {
         CellKind::Control => {
-            let r = (gw * 0.16).clamp(5.0, 9.5);
+            // Exact CONTROL_RADIUS = 8.0 in 48x48 viewbox, CYAN_400
+            let r = 8.0 * icon_scale;
             s.push_str(&format!(
-                r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="{r:.1}" fill="{COLOR_TX}" />"##
+                r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="{r:.1}" fill="{COLOR_CYAN_400}" />"##
             ));
         }
         CellKind::AntiControl => {
-            let r = (gw * 0.16).clamp(5.0, 9.5);
+            // Hollow circle with BG_2 fill so wire does not cut through
+            let r = 5.0 * icon_scale;
+            let sw = 3.0 * icon_scale;
             s.push_str(&format!(
-                r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="{r:.1}" fill="{COLOR_BG}" stroke="{COLOR_TX}" stroke-width="2.2" />"##
+                r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="{r:.1}" fill="{COLOR_BG_2}" stroke="{COLOR_CYAN_400}" stroke-width="{sw:.1}" />"##
             ));
         }
         CellKind::Swap => {
-            let r = (gw * 0.18).clamp(6.0, 10.0);
+            // Exact Swap X: (12,36)-(36,12) & (12,12)-(36,36), stroke 4.0*scale, CYAN_400
+            let sw = 4.0 * icon_scale;
+            let x1 = gx + 12.0 * icon_scale;
+            let x2 = gx + 36.0 * icon_scale;
+            let y1 = gy + 12.0 * icon_scale;
+            let y2 = gy + 36.0 * icon_scale;
             s.push_str(&format!(
-                r##"<line x1="{:.1}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="{COLOR_TX}" stroke-width="2.4" stroke-linecap="round" />"##,
+                r##"<line x1="{x1:.1}" y1="{y2:.1}" x2="{x2:.1}" y2="{y1:.1}" stroke="{COLOR_CYAN_400}" stroke-width="{sw:.1}" stroke-linecap="round" />"##
+            ));
+            s.push_str(&format!(
+                r##"<line x1="{x1:.1}" y1="{y1:.1}" x2="{x2:.1}" y2="{y2:.1}" stroke="{COLOR_CYAN_400}" stroke-width="{sw:.1}" stroke-linecap="round" />"##
+            ));
+        }
+        CellKind::NotX => {
+            // Exact qni-webgpu X gate: CYAN_400 filled circle + BG white plus.svg
+            let r = gw * 0.5;
+            s.push_str(&format!(
+                r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="{r:.1}" fill="{COLOR_CYAN_400}" />"##
+            ));
+            draw_embedded_svg_icon(s, ICON_PLUS, gx, gy, gw, COLOR_BG);
+        }
+        CellKind::Phase => {
+            // Exact qni-webgpu Phase gate: CYAN_400 filled circle + BG white p.svg
+            let r = gw * 0.5;
+            s.push_str(&format!(
+                r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="{r:.1}" fill="{COLOR_CYAN_400}" />"##
+            ));
+            draw_embedded_svg_icon(s, ICON_P, gx, gy, gw, COLOR_BG);
+        }
+        CellKind::Write0 | CellKind::Write1 => {
+            // Frameless: mask wire with BG_2, draw ket lines in TX_2, digit0 in RED_600 / digit1 in BLUE_600
+            s.push_str(&format!(
+                r##"<rect x="{gx:.1}" y="{gy:.1}" width="{gw:.1}" height="{gw:.1}" fill="{COLOR_BG_2}" />"##
+            ));
+            let sw = 2.0 * icon_scale;
+            let bx = gx + 6.0 * icon_scale;
+            let top = gy + 5.0 * icon_scale;
+            let bot = gy + 43.0 * icon_scale;
+            let kx = gx + 37.4516 * icon_scale;
+            let tip_x = gx + 43.5 * icon_scale;
+            let mid_y = gy + 24.0 * icon_scale;
+            s.push_str(&format!(
+                r##"<line x1="{bx:.1}" y1="{top:.1}" x2="{bx:.1}" y2="{bot:.1}" stroke="{COLOR_TX_2}" stroke-width="{sw:.1}" stroke-linecap="round" />"##
+            ));
+            s.push_str(&format!(
+                r##"<polyline points="{kx:.1},{top:.1} {tip_x:.1},{mid_y:.1} {kx:.1},{bot:.1}" fill="none" stroke="{COLOR_TX_2}" stroke-width="{sw:.1}" stroke-linecap="round" stroke-linejoin="round" />"##
+            ));
+            let (icon, digit_color) = if cell.kind == CellKind::Write0 {
+                (ICON_DIGIT0, COLOR_RED_600)
+            } else {
+                (ICON_DIGIT1, COLOR_BLUE_600)
+            };
+            draw_embedded_svg_icon(s, icon, gx, gy, gw, digit_color);
+        }
+        CellKind::Measure => {
+            // Frameless: mask wire with BG_2, draw exact draw_meter_icon in PURPLE_600
+            let mask_pad = 3.0 * scale;
+            s.push_str(&format!(
+                r##"<rect x="{:.1}" y="{gy:.1}" width="{:.1}" height="{gw:.1}" fill="{COLOR_BG_2}" />"##,
+                gx - mask_pad,
+                gw + mask_pad * 2.0
+            ));
+            let sw = 2.0 * icon_scale;
+            let arc_cx = gx + 24.0 * icon_scale;
+            let arc_cy = gy + 36.0 * icon_scale;
+            let arc_r = 20.0 * icon_scale;
+            s.push_str(&format!(
+                r##"<path d="M {:.1} {arc_cy:.1} A {arc_r:.1} {arc_r:.1} 0 0 1 {:.1} {arc_cy:.1}" fill="none" stroke="{COLOR_PURPLE_600}" stroke-width="{sw:.1}" stroke-linecap="round" />"##,
+                arc_cx - arc_r,
+                arc_cx + arc_r
+            ));
+            let px = gx + 24.625 * icon_scale;
+            let py = gy + 33.5 * icon_scale;
+            let nx = gx + 37.75 * icon_scale;
+            let ny = gy + 11.0 * icon_scale;
+            let pr = 3.5 * icon_scale;
+            s.push_str(&format!(
+                r##"<line x1="{px:.1}" y1="{py:.1}" x2="{nx:.1}" y2="{ny:.1}" stroke="{COLOR_PURPLE_600}" stroke-width="{sw:.1}" stroke-linecap="round" />"##
+            ));
+            s.push_str(&format!(
+                r##"<circle cx="{px:.1}" cy="{py:.1}" r="{pr:.1}" fill="{COLOR_PURPLE_600}" />"##
+            ));
+        }
+        CellKind::Bloch => {
+            // Exact BlochDisplay: circle BG_2 fill, 1.5px TX_3 outline, axes + ellipses + center dot
+            let r = gw * 0.5 - 1.0;
+            s.push_str(&format!(
+                r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="{r:.1}" fill="{COLOR_BG_2}" stroke="{COLOR_TX_3}" stroke-width="1.5" />"##
+            ));
+            let thin = r * 0.36;
+            let diag = r * 0.30;
+            s.push_str(&format!(
+                r##"<line x1="{:.1}" y1="{cy:.1}" x2="{:.1}" y2="{cy:.1}" stroke="{COLOR_TX_3}" stroke-width="1" />"##,
                 cx - r,
+                cx + r
+            ));
+            s.push_str(&format!(
+                r##"<line x1="{cx:.1}" y1="{:.1}" x2="{cx:.1}" y2="{:.1}" stroke="{COLOR_TX_3}" stroke-width="1" />"##,
                 cy - r,
-                cx + r,
                 cy + r
             ));
             s.push_str(&format!(
-                r##"<line x1="{:.1}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="{COLOR_TX}" stroke-width="2.4" stroke-linecap="round" />"##,
-                cx - r,
-                cy + r,
-                cx + r,
-                cy - r
+                r##"<line x1="{:.1}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="{COLOR_TX_3}" stroke-width="1" />"##,
+                cx - diag,
+                cy + diag,
+                cx + diag,
+                cy - diag
+            ));
+            s.push_str(&format!(
+                r##"<ellipse cx="{cx:.1}" cy="{cy:.1}" rx="{thin:.1}" ry="{r:.1}" fill="none" stroke="{COLOR_TX_3}" stroke-width="1" />"##
+            ));
+            s.push_str(&format!(
+                r##"<ellipse cx="{cx:.1}" cy="{cy:.1}" rx="{r:.1}" ry="{thin:.1}" fill="none" stroke="{COLOR_TX_3}" stroke-width="1" />"##
+            ));
+            let dot_r = (4.0 * scale).clamp(3.0, 5.0);
+            s.push_str(&format!(
+                r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="{dot_r:.1}" fill="{COLOR_TX_3}" stroke="{COLOR_TX}" stroke-width="1" />"##
             ));
         }
-        CellKind::NotX if col_has_control && cell.flag.is_none() => {
-            let r = (gw * 0.34).clamp(11.0, 20.0);
+        CellKind::ProbDisplay => {
             s.push_str(&format!(
-                r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="{r:.1}" fill="{COLOR_BG}" stroke="{COLOR_BLUE}" stroke-width="2.4" />"##
+                r##"<rect x="{gx:.1}" y="{gy:.1}" width="{gw:.1}" height="{gh:.1}" rx="{rx:.1}" fill="{COLOR_BG}" stroke="{COLOR_UI_2}" stroke-width="1.4" />"##
+            ));
+            let bars = [0.30_f32, 0.75, 0.55, 0.20];
+            let pad = gw * 0.16;
+            let bar_area_h = gh - pad * 2.0;
+            let bar_h = (bar_area_h / bars.len() as f32) * 0.65;
+            let step = bar_area_h / bars.len() as f32;
+            for (i, w_frac) in bars.iter().enumerate() {
+                let by = gy + pad + (i as f32) * step + (step - bar_h) * 0.5;
+                let bw = (gw - pad * 2.0) * *w_frac;
+                s.push_str(&format!(
+                    r##"<rect x="{:.1}" y="{by:.1}" width="{bw:.1}" height="{bar_h:.1}" rx="2" fill="{COLOR_BLUE_200}" stroke="{COLOR_BLUE_400}" stroke-width="0.8" />"##,
+                    gx + pad
+                ));
+            }
+        }
+        CellKind::AmpDisplay => {
+            s.push_str(&format!(
+                r##"<rect x="{gx:.1}" y="{gy:.1}" width="{gw:.1}" height="{gh:.1}" rx="{rx:.1}" fill="{COLOR_BG}" stroke="{COLOR_UI_2}" stroke-width="1.4" />"##
+            ));
+            let r = (gw * 0.26).clamp(6.0, 15.0);
+            let mid_y = gy + gh * 0.5;
+            s.push_str(&format!(
+                r##"<circle cx="{cx:.1}" cy="{mid_y:.1}" r="{r:.1}" fill="{COLOR_BLUE_200}" stroke="{COLOR_BLUE_400}" stroke-width="1.2" />"##
             ));
             s.push_str(&format!(
-                r##"<line x1="{:.1}" y1="{cy:.1}" x2="{:.1}" y2="{cy:.1}" stroke="{COLOR_BLUE}" stroke-width="2.2" />"##,
-                cx - r * 0.62,
-                cx + r * 0.62
-            ));
-            s.push_str(&format!(
-                r##"<line x1="{cx:.1}" y1="{:.1}" x2="{cx:.1}" y2="{:.1}" stroke="{COLOR_BLUE}" stroke-width="2.2" />"##,
-                cy - r * 0.62,
-                cy + r * 0.62
+                r##"<line x1="{cx:.1}" y1="{mid_y:.1}" x2="{cx:.1}" y2="{:.1}" stroke="{COLOR_TX}" stroke-width="1.6" stroke-linecap="round" />"##,
+                mid_y - r
             ));
         }
-        CellKind::Write => {
-            let rx = (gw * 0.16).clamp(4.0, 8.0);
-            let font = (gw * 0.36).clamp(11.0, 20.0);
+        CellKind::DensityDisplay => {
             s.push_str(&format!(
-                r##"<rect x="{gx:.1}" y="{gy:.1}" width="{gw:.1}" height="{gw:.1}" rx="{rx:.1}" fill="{COLOR_BG}" stroke="{COLOR_TX_2}" stroke-width="1.6" />"##
+                r##"<rect x="{gx:.1}" y="{gy:.1}" width="{gw:.1}" height="{gh:.1}" rx="{rx:.1}" fill="{COLOR_BG}" stroke="{COLOR_UI_2}" stroke-width="1.4" />"##
             ));
+            let font = (gw * 0.36).clamp(12.0, 20.0);
+            let mid_y = gy + gh * 0.5;
             s.push_str(&format!(
-                r##"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="{font:.1}" font-weight="700" fill="{COLOR_TX}">{}</text>"##,
+                r##"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="Geist, sans-serif" font-size="{font:.1}" font-weight="700" fill="{COLOR_BLUE_600}">ρ</text>"##,
+                mid_y + font * 0.35
+            ));
+        }
+        CellKind::PostSelect => {
+            // Frameless: mask wire with BG_2, vertical projector bars in TX_2, symbol colored by semantic
+            s.push_str(&format!(
+                r##"<rect x="{gx:.1}" y="{gy:.1}" width="{gw:.1}" height="{gw:.1}" fill="{COLOR_BG_2}" />"##
+            ));
+            let sw = 2.0 * icon_scale;
+            let y1 = gy + 8.0 * icon_scale;
+            let y2 = gy + 40.0 * icon_scale;
+            for bx in [gx + 4.0 * icon_scale, gx + 44.0 * icon_scale] {
+                s.push_str(&format!(
+                    r##"<line x1="{bx:.1}" y1="{y1:.1}" x2="{bx:.1}" y2="{y2:.1}" stroke="{COLOR_TX_2}" stroke-width="{sw:.1}" stroke-linecap="round" />"##
+                ));
+            }
+            let sym_color = match cell.label.as_str() {
+                "0" => COLOR_RED_600,
+                "1" => COLOR_BLUE_600,
+                _ => COLOR_PURPLE_600,
+            };
+            let font = (gw * 0.42).clamp(12.0, 22.0);
+            s.push_str(&format!(
+                r##"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="{font:.1}" font-weight="700" fill="{sym_color}">{}</text>"##,
                 cy + font * 0.36,
                 xml_escape(&cell.label)
             ));
         }
-        CellKind::Measure => {
-            let rx = (gw * 0.16).clamp(4.0, 8.0);
+        CellKind::Standard | CellKind::Rzz => {
+            // Exact qni-webgpu gate box: CYAN_400 filled rounded rect + BG white embedded SVG icon
             s.push_str(&format!(
-                r##"<rect x="{gx:.1}" y="{gy:.1}" width="{gw:.1}" height="{gw:.1}" rx="{rx:.1}" fill="{COLOR_CYAN_BG}" stroke="{COLOR_CYAN}" stroke-width="1.8" />"##
+                r##"<rect x="{gx:.1}" y="{gy:.1}" width="{gw:.1}" height="{gh:.1}" rx="{rx:.1}" fill="{COLOR_CYAN_400}" />"##
             ));
-            let arc_r = gw * 0.27;
-            let arc_y = cy + gw * 0.12;
-            s.push_str(&format!(
-                r##"<path d="M {:.1} {:.1} A {arc_r:.1} {arc_r:.1} 0 0 1 {:.1} {:.1}" fill="none" stroke="{COLOR_CYAN}" stroke-width="2" stroke-linecap="round" />"##,
-                cx - arc_r,
-                arc_y,
-                cx + arc_r,
-                arc_y
-            ));
-            s.push_str(&format!(
-                r##"<line x1="{cx:.1}" y1="{arc_y:.1}" x2="{:.1}" y2="{:.1}" stroke="{COLOR_TX}" stroke-width="2" stroke-linecap="round" />"##,
-                cx + arc_r * 0.68,
-                arc_y - arc_r * 1.05
-            ));
-        }
-        CellKind::Display => {
-            let rx = (gw * 0.16).clamp(4.0, 8.0);
-            s.push_str(&format!(
-                r##"<rect x="{gx:.1}" y="{gy:.1}" width="{gw:.1}" height="{gh:.1}" rx="{rx:.1}" fill="{COLOR_BG}" stroke="{COLOR_PURPLE}" stroke-width="1.7" />"##
-            ));
-            if cell.label == "Bloch" {
-                let r = (gw * 0.28).clamp(8.0, 16.0);
-                let bcy = gy + gh * 0.5;
-                s.push_str(&format!(
-                    r##"<circle cx="{cx:.1}" cy="{bcy:.1}" r="{r:.1}" fill="{COLOR_PURPLE_BG}" stroke="{COLOR_PURPLE}" stroke-width="1.6" />"##
-                ));
-                s.push_str(&format!(
-                    r##"<ellipse cx="{cx:.1}" cy="{bcy:.1}" rx="{r:.1}" ry="{:.1}" fill="none" stroke="{COLOR_PURPLE}" stroke-width="1" stroke-dasharray="2 2" />"##,
-                    r * 0.36
-                ));
-                s.push_str(&format!(
-                    r##"<line x1="{cx:.1}" y1="{bcy:.1}" x2="{:.1}" y2="{:.1}" stroke="{COLOR_PURPLE}" stroke-width="2" stroke-linecap="round" />"##,
-                    cx + r * 0.55,
-                    bcy - r * 0.55
-                ));
+            let icon_y = gy + (gh - gw) * 0.5;
+            if let Some(svg) = cell.icon_svg {
+                draw_embedded_svg_icon(s, svg, gx, icon_y, gw, COLOR_BG);
             } else {
-                let font = (gw * 0.28).clamp(10.0, 15.0);
+                let chars = cell.label.chars().count();
+                let font = match chars {
+                    0..=2 => (gw * 0.42).clamp(12.0, 24.0),
+                    3 => (gw * 0.30).clamp(10.0, 18.0),
+                    _ => (gw * 0.24).clamp(9.0, 14.0),
+                };
                 let mid_y = gy + gh * 0.5;
                 s.push_str(&format!(
-                    r##"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="Geist, sans-serif" font-size="{font:.1}" font-weight="700" fill="{COLOR_PURPLE}">{}</text>"##,
-                    mid_y + font * 0.35,
+                    r##"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="Geist, QniJapaneseFallback, sans-serif" font-size="{font:.1}" font-weight="700" fill="{COLOR_BG}">{}</text>"##,
+                    mid_y + font * 0.36,
                     xml_escape(&cell.label)
                 ));
             }
         }
-        CellKind::Rzz => {
-            let (fg, bg) = param_style.unwrap_or((COLOR_BLUE, COLOR_BLUE_BG));
-            let r = (gw * 0.34).clamp(10.0, 20.0);
-            let font = (gw * 0.28).clamp(10.0, 15.0);
-            s.push_str(&format!(
-                r##"<rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" rx="6" fill="{bg}" stroke="{fg}" stroke-width="2" />"##,
-                cx - r,
-                cy - r,
-                r * 2.0,
-                r * 2.0
-            ));
-            s.push_str(&format!(
-                r##"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="Geist, sans-serif" font-size="{font:.1}" font-weight="700" fill="{fg}">ZZ</text>"##,
-                cy + font * 0.36
-            ));
-        }
-        CellKind::PostSelect => {
-            let rx = (gw * 0.16).clamp(4.0, 8.0);
-            let font = (gw * 0.24).clamp(9.0, 13.0);
-            s.push_str(&format!(
-                r##"<rect x="{gx:.1}" y="{gy:.1}" width="{gw:.1}" height="{gw:.1}" rx="{rx:.1}" fill="{COLOR_BG}" stroke="{COLOR_ORANGE}" stroke-width="1.6" stroke-dasharray="4 3" />"##
-            ));
-            s.push_str(&format!(
-                r##"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="{font:.1}" font-weight="700" fill="{COLOR_ORANGE}">{}</text>"##,
-                cy + font * 0.35,
-                xml_escape(&cell.label)
-            ));
-        }
-        CellKind::Standard | CellKind::NotX => {
-            let (stroke, fill) = param_style.unwrap_or((COLOR_BLUE, COLOR_BG));
-            let rx = (gw * 0.16).clamp(4.0, 8.0);
-            s.push_str(&format!(
-                r##"<rect x="{gx:.1}" y="{gy:.1}" width="{gw:.1}" height="{gh:.1}" rx="{rx:.1}" fill="{fill}" stroke="{stroke}" stroke-width="2" />"##
-            ));
-            let chars = cell.label.chars().count();
-            let font = match chars {
-                0..=2 => (gw * 0.44).clamp(12.0, 24.0),
-                3 => (gw * 0.32).clamp(10.0, 18.0),
-                _ => (gw * 0.25).clamp(9.0, 14.0),
-            };
-            let mid_y = gy + gh * 0.5;
-            s.push_str(&format!(
-                r##"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="Geist, QniJapaneseFallback, sans-serif" font-size="{font:.1}" font-weight="700" fill="{COLOR_TX}">{}</text>"##,
-                mid_y + font * 0.36,
-                xml_escape(&cell.label)
-            ));
-        }
     }
 
-    // Angle sub-label below gate
+    // Angle sub-label below gate (exact param accent color or TX strong)
+    let mut sub_offset = 0.0_f32;
     if show_sub_label {
         if let Some(angle) = cell.sub_label.as_deref() {
-            let color = param_style
-                .map(|(fg, _)| fg)
-                .unwrap_or(if cell.is_param_angle {
-                    COLOR_ORANGE
-                } else {
-                    COLOR_TX_2
-                });
-            let font = (gw * 0.24).clamp(9.5, 13.0);
+            let color = param_color.unwrap_or(COLOR_TX);
+            let font = (gw * 0.28).clamp(10.5, 14.5);
             s.push_str(&format!(
-                r##"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="{font:.1}" font-weight="700" fill="{color}">{}</text>"##,
+                r##"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="Geist Mono, QniJapaneseFallback, monospace" font-size="{font:.1}" font-weight="700" fill="{color}">{}</text>"##,
                 gy + gh + font + 2.0,
                 xml_escape(&truncate_chars(angle, 10))
             ));
+            sub_offset = font + 3.0;
         }
     }
 
-    // Classical flag badge below gate (or below angle)
+    // Classical flag label below gate (`s0` for Measure>s0, `if s0&!s1` for X<s0&!s1)
     if let Some(flag) = cell.flag.as_deref() {
-        let font = (gw * 0.22).clamp(9.0, 12.0);
-        let extra = if cell.sub_label.is_some() {
-            font + 4.0
+        let font = (gw * 0.24).clamp(9.5, 13.0);
+        let text = if cell.is_write_flag {
+            truncate_chars(flag, 10)
         } else {
-            0.0
+            format!("if {}", truncate_chars(flag, 10))
         };
         s.push_str(&format!(
-            r##"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="{font:.1}" font-weight="700" fill="{COLOR_CYAN}">{}</text>"##,
-            gy + gh + font + 2.0 + extra,
-            xml_escape(&truncate_chars(flag, 10))
+            r##"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="{font:.1}" font-weight="600" fill="{COLOR_TX}">{}</text>"##,
+            gy + gh + font + 2.0 + sub_offset,
+            xml_escape(&text)
         ));
     }
 }
