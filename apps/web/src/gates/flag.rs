@@ -203,6 +203,10 @@ impl GateKind {
                 | GateKind::SqrtXDagger
                 | GateKind::SqrtY
                 | GateKind::SqrtYDagger
+                | GateKind::QuarterX
+                | GateKind::QuarterXDagger
+                | GateKind::QuarterY
+                | GateKind::QuarterYDagger
                 | GateKind::S
                 | GateKind::SDagger
                 | GateKind::T

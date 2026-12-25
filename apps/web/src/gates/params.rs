@@ -137,6 +137,50 @@ fn gate_matrix(kind: GateKind) -> GateMatrix {
             m10: [-0.5, 0.5],
             m11: [0.5, -0.5],
         },
+        GateKind::QuarterX => {
+            let c = 0.5 + 0.5 * inv_sqrt2;
+            let d = 0.5 - 0.5 * inv_sqrt2;
+            let s = 0.5 * inv_sqrt2;
+            GateMatrix {
+                m00: [c, s],
+                m01: [d, -s],
+                m10: [d, -s],
+                m11: [c, s],
+            }
+        }
+        GateKind::QuarterXDagger => {
+            let c = 0.5 + 0.5 * inv_sqrt2;
+            let d = 0.5 - 0.5 * inv_sqrt2;
+            let s = 0.5 * inv_sqrt2;
+            GateMatrix {
+                m00: [c, -s],
+                m01: [d, s],
+                m10: [d, s],
+                m11: [c, -s],
+            }
+        }
+        GateKind::QuarterY => {
+            let c = 0.5 + 0.5 * inv_sqrt2;
+            let d = 0.5 - 0.5 * inv_sqrt2;
+            let s = 0.5 * inv_sqrt2;
+            GateMatrix {
+                m00: [c, s],
+                m01: [-s, -d],
+                m10: [s, d],
+                m11: [c, s],
+            }
+        }
+        GateKind::QuarterYDagger => {
+            let c = 0.5 + 0.5 * inv_sqrt2;
+            let d = 0.5 - 0.5 * inv_sqrt2;
+            let s = 0.5 * inv_sqrt2;
+            GateMatrix {
+                m00: [c, -s],
+                m01: [s, -d],
+                m10: [-s, d],
+                m11: [c, -s],
+            }
+        }
         GateKind::S => GateMatrix {
             m00: [1.0, 0.0],
             m01: [0.0, 0.0],

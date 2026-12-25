@@ -29,6 +29,8 @@ const FULL_LEFT_CELLS: &[CellSlot] = &[
     (0, 1, 0),
     (4, 2, 0),
     (45, 3, 0),
+    (48, 4, 0),
+    (49, 5, 0),
     (10, 6, 0),
     (32, 8, 0),
     (39, 10, 0),
@@ -42,6 +44,8 @@ const FULL_LEFT_CELLS: &[CellSlot] = &[
     (13, 1, 1),
     (46, 2, 1),
     (47, 3, 1),
+    (50, 4, 1),
+    (51, 5, 1),
     (11, 6, 1),
     (14, 8, 1),
     (15, 9, 1),
@@ -90,11 +94,15 @@ const BASIC_TAB_CELLS: &[CellSlot] = &[
 
 const ROTATION_TAB_CELLS: &[CellSlot] = &[
     (10, 0, 0),
-    (32, 3, 0),
+    (48, 2, 0),
+    (49, 3, 0),
+    (32, 5, 0),
     (11, 0, 1),
+    (50, 2, 1),
+    (51, 3, 1),
     (12, 0, 2),
     (38, 1, 2),
-    (31, 3, 2),
+    (31, 5, 2),
 ];
 
 const MEASURE_TAB_CELLS: &[CellSlot] = &[
@@ -856,7 +864,7 @@ mod tests {
 
     #[test]
     fn comment_keeps_stable_id() {
-        assert_eq!(PALETTE_CIRCUIT_BLOCK_INDEX, 48);
+        assert_eq!(PALETTE_CIRCUIT_BLOCK_INDEX, 52);
     }
 
     #[test]
