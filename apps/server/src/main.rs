@@ -26,7 +26,6 @@ const DEFAULT_DESCRIPTION: &str = "A quantum live-programming app that runs in y
 const DEFAULT_TWITTER_TITLE: &str = "qniapp.net";
 const DEFAULT_ORIGIN: &str = "https://qniapp.net";
 
-/// Percent-encode set for URL path segments containing circuit JSON.
 const PATH_ENCODE_SET: &AsciiSet = &CONTROLS
     .add(b' ')
     .add(b'"')
@@ -39,7 +38,6 @@ const PATH_ENCODE_SET: &AsciiSet = &CONTROLS
     .add(b'{')
     .add(b'}');
 
-/// Percent-encode set for URL query parameter values containing circuit JSON.
 const QUERY_ENCODE_SET: &AsciiSet = &PATH_ENCODE_SET.add(b'&').add(b'=').add(b'+');
 
 #[derive(Clone)]
@@ -119,8 +117,6 @@ fn build_router(web_root: &Path) -> Result<Router, String> {
 
 async fn serve_static_or_index(State(state): State<AppState>, req: Request<Body>) -> Response {
     let path = req.uri().path();
-    // Never probe the filesystem for circuit JSON paths or >200-byte segments:
-    // Linux returns ENAMETOOLONG (>255 bytes), which ServeDir surfaces as 500.
     let skip_fs = path.len() > 200
         || path.starts_with("/{")
         || path.starts_with("/%7B")

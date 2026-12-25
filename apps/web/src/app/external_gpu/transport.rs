@@ -145,7 +145,6 @@ pub(super) struct ScriptedTransport {
 #[cfg(all(test, not(target_arch = "wasm32")))]
 impl RunTransport for ScriptedTransport {
     fn start(&mut self, _request: WireRequest, _ctx: egui::Context) -> Result<u64, GpuFailure> {
-        // 検査失敗や実行中の開始拒否から通信へ到達した場合も検出する。
         self.handle
             .0
             .borrow_mut()

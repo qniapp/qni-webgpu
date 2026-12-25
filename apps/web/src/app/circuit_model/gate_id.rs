@@ -1,8 +1,3 @@
-/// 配置済みゲートの同一性。
-///
-/// ゲートは位置・スパン・角度といった可変な属性を持つエンティティで、その属性が
-/// 変わっても同一性は保たれる。等価性・順序・ハッシュは内部値で定める。一意な採番は
-/// [`GateIdAllocator`] へ集約する。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(transparent)]
 pub(crate) struct GateId {
@@ -19,19 +14,16 @@ impl GateId {
     }
 }
 
-/// 一意な [`GateId`] を順に発行するカウンタ。`next_gate_id += 1` をここに閉じ込める。
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct GateIdAllocator {
     next: u32,
 }
 
 impl GateIdAllocator {
-    /// 採番の起点。最初に発行する GateId は `1`（URL 復元の採番と同じ起点）。
     pub(crate) const fn new() -> Self {
         Self { next: 1 }
     }
 
-    /// 一意な GateId を 1 つ発行し、カウンタを進める。
     pub(crate) fn allocate(&mut self) -> GateId {
         let id = GateId::from_u32(self.next);
         self.next += 1;

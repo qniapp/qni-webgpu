@@ -3,24 +3,16 @@ import { readStateVector, waitForStartupReady } from './support/web-spec-helpers
 
 test.use({ viewport: { width: 1280, height: 800 } })
 
-// 同じ列で同じ角度の P ゲートは 1 つの多重制御位相 (CPHASE / CCPHASE) になる
-// (issue #57、qni チュートリアル `cphase.html`)。各ケースは、同じ演算を
-// コントロールゲートで書いた回路と同じ状態ベクトルになることを確かめる。
 const PLUS3 = '["H","H","H"]'
 const circuit = (...cols: string[]): string => `{"cols":[${[PLUS3, ...cols].join(',')}]}`
 
-// hash だけが違う URL への goto はアプリを読み込み直さないので、回路ごとに
-// 新しいページで開く。起動完了後の状態ベクトルは確定しているので一度だけ読む。
-// expect.poll で包むと、並列実行で 1 回の起動が既定の 5 秒を超えたときに落ちる。
 const stateVectorOf = async (context: BrowserContext, json: string): Promise<number[]> => {
   const page = await context.newPage()
   try {
     await page.goto(`/#${encodeURIComponent(json)}`)
     await waitForStartupReady(page, { waitForStateVector: true })
-    // 回路はステップ 0 で開くため、最後の列をクリックして演算結果を比較する。
     await page.mouse.click(170 + 56 * (JSON.parse(json).cols.length - 1), 224)
     await page.mouse.move(1000, 450)
-    // P(π) の虚部は f32 の sin(π) で -0 に丸まることがあるので 0 にそろえる。
     return (await readStateVector(page) as number[]).map((value) => Math.round(value * 1e4) / 1e4 || 0)
   } finally {
     await page.close()

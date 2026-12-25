@@ -1,7 +1,3 @@
-//! 桁数 `cols` はグリッドの寸法であってセル位置の一部ではないため、`GridCell` は桁・行の組
-//! だけを持ち、`cols` は往復変換のたびに引数で受け取る。呼び出し側は `cols >= 1` を保証する
-//! （グリッド寸法が `max(1)` 済み、または `1 << span` で必ず 1 以上）。
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct GridCell {
     col: usize,

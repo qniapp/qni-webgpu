@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test'
 
-/** Chromium interventions can appear only in CDP Log, not page console events. */
 export async function collectBrowserErrors(page: Page) {
   const messages: unknown[] = []
   page.on('console', message => {

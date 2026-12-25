@@ -221,8 +221,6 @@ test('locking a My circuit guards runtime URL apply', async ({ page }) => {
     active_id: 'mine',
   })
   await waitForSnapshot(page, (state) => state.active_locked === false, 'unlocked My active')
-  // ライブラリーのスナップショットはツールバー再描画より先に更新される。
-  // 名前が短くなったあとのボタン座標を待たないと、古い座標で空白を押す。
   await waitForValue(
     () => toolbarGeometry(page, '__qniToolbarLockGeometryJson'),
     (button) => Math.abs(button.left - initialLockButton.left) > 1,

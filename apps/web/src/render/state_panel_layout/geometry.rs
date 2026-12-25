@@ -18,24 +18,9 @@ impl QniApp {
         let state_count = state_count.max(1);
         let qubits = amplitude_qubits(state_count);
 
-        // Cell size + line width follow qni's per-qubit-count table; the
-        // (cols, rows) split is parameterised by `self.state_panel.aspect_index` so
-        // the user can change the layout aspect at runtime. qni's
-        // reference uses gap == stroke (cells touch); we add 1 px so
-        // adjacent stroke rings don't share a pixel boundary at dist ==
-        // outer. Without this slack the GPU-side single-cell render
-        // gives 50 % alpha at the boundary (symmetric smoothstep midpoint
-        // is exactly 0.5), visibly fading the outline. The 1-px seam is
-        // barely perceptible at typical zoom and lets us keep V-sync at
-        // 11+ qubits without paying for 2x2 cell sampling in the
-        // fragment shader.
         let qni = state_circle_layout(qubits, self.state_panel.aspect_index);
         let columns = qni.cols;
         let rows = qni.rows;
-        // Zoom scales every length-y thing in the grid uniformly so cells
-        // grow / shrink together. Stroke has a 0.5 px floor so very-zoomed-
-        // out cells still get a visible outline rather than collapsing into
-        // pure fill.
         let embed = matches!(self.mode, AppMode::Embed { .. });
         let natural_width =
             qni.size * qni.cols as f32 + (qni.line_width + 1.0) * qni.cols.saturating_sub(1) as f32;
@@ -43,17 +28,12 @@ impl QniApp {
             qni.size * qni.rows as f32 + (qni.line_width + 1.0) * qni.rows.saturating_sub(1) as f32;
         let handle_height = STATE_HANDLE_HEIGHT;
 
-        // Make sure the panel is wide enough that the strip's left/right
-        // labels never overlap. Geist Mono at 14px is ≈ 9 px /
-        // glyph; budget a bit extra for the multiplication sign.
         const STRIP_CHAR_WIDTH: f32 = 9.0;
         const STRIP_PADDING_X: f32 = crate::tailwind::SPACING_3;
         const STRIP_LABEL_GAP: f32 = crate::tailwind::SPACING_4;
         let qubits_label = if qubits == 1 { "qubit" } else { "qubits" };
         let states_label = if state_count == 1 { "state" } else { "states" };
         let qubits_chars = format!("{qubits} {qubits_label}").chars().count();
-        // "+ 2" reserves room for the " ▾" suffix on the right text that
-        // signals the aspect popover is openable.
         let states_chars = format!("{columns} × {rows} = {state_count} {states_label}")
             .chars()
             .count()
@@ -141,12 +121,6 @@ impl QniApp {
         }
     }
 
-    /// Where the circle grid's top-left corner should render given the panel
-    /// layout and the user's pan offset. A fitting grid starts centred, but
-    /// pan still applies within the available slack so wheel zoom can keep
-    /// the cursor anchor fixed instead of always expanding from the centre.
-    /// Once the grid overflows, pan is clamped so its edges stay attached to
-    /// the viewport edges (no empty bands beyond the grid).
     pub(crate) fn grid_origin(
         layout: &StatePanelLayout,
         viewport_offset: egui::Vec2,
@@ -160,10 +134,6 @@ impl QniApp {
         )
     }
 
-    /// Convert a desired grid top-left origin into the pan value that
-    /// `grid_origin` expects for a given layout. Used by cursor-anchored zoom
-    /// after the zoomed layout is known, avoiding base-origin drift when the
-    /// grid transitions between "fits and centred" and "overflows" modes.
     pub(crate) fn grid_offset_for_origin(
         layout: &StatePanelLayout,
         viewport_offset: egui::Vec2,
@@ -182,8 +152,6 @@ fn vertical_panel_width(screen_width: f32) -> f32 {
     (screen_width - 2.0 * VERTICAL_SCREEN_INSET).max(1.0)
 }
 
-/// Viewport height of the vertical layout: the natural grid plus padding,
-/// at most a quarter of the screen so the circuit keeps most of it.
 fn vertical_viewport_height(natural_height: f32, screen_height: f32) -> f32 {
     (natural_height + crate::tailwind::SPACING_8)
         .min(screen_height / 4.0)
@@ -195,8 +163,6 @@ fn natural_grid_width(qubits: usize, aspect_index: usize) -> f32 {
     qni.size * qni.cols as f32 + (qni.line_width + 1.0) * qni.cols.saturating_sub(1) as f32
 }
 
-/// Default aspect of the vertical layout: the widest grid, up to the
-/// desktop default, whose natural width fits the panel.
 pub(crate) fn vertical_default_aspect_index(qubits: usize, screen_width: f32) -> usize {
     let panel_width = vertical_panel_width(screen_width);
     (0..=state_circle_default_aspect_index(qubits))
@@ -205,11 +171,6 @@ pub(crate) fn vertical_default_aspect_index(qubits: usize, screen_width: f32) ->
         .unwrap_or(0)
 }
 
-/// Vertical placement `(panel_min_y, viewport_height)` of an embed's state
-/// panel, relative to the canvas top. Small embeds must never hide gates:
-/// the panel keeps the standalone bottom-anchored spot when it clears the
-/// circuit, otherwise it sits right below the circuit and its viewport
-/// shrinks to fit (never below the minimum, clipping at the canvas edge).
 pub(crate) fn embed_panel_vertical(
     canvas_height: f32,
     circuit_bottom: f32,

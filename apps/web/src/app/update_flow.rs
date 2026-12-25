@@ -59,10 +59,6 @@ impl QniApp {
         );
         let mut state_frame = self.prepare_state_panel_frame(screen_rect);
         self.process_state_panel_interactions(ctx, ui, screen_rect, &state_frame);
-        // State-panel interactions can change zoom, aspect, viewport size, or
-        // panel offset. Draw with a fresh layout in the same frame; otherwise
-        // the pan/anchor math is one frame ahead of radius/cell_pitch and the
-        // GPU-rendered circles visibly wobble during wheel zoom.
         state_frame = self.prepare_state_panel_frame(screen_rect);
         #[cfg(target_arch = "wasm32")]
         if !self.mode.uses_browser_state() {
@@ -87,9 +83,6 @@ impl QniApp {
 }
 
 impl QniApp {
-    /// Decides the layout once per frame. Embeds keep the horizontal
-    /// layout, and a gesture in progress keeps the layout it started in
-    /// (a phone keyboard or URL bar may resize the canvas mid-gesture).
     fn update_orientation(&mut self, ctx: &egui::Context) {
         if self.dragging.is_some()
             || self.span_resize_drag.is_some()

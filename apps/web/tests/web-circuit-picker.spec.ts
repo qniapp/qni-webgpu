@@ -480,7 +480,6 @@ test('Move up keeps the displaced bottom item visually idle', async ({ page }) =
     (geometry) => typeof geometry === 'string',
     'circuit picker dropdown paint',
   )
-  // egui は移動とクリックの間に描画を挟むと kebab のホバーを認識する。
   await page.mouse.move(KEBAB_X, ROW_4.y)
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
   await clickCanvas(page, { x: KEBAB_X, y: ROW_4.y })

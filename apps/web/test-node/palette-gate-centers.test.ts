@@ -6,7 +6,6 @@ const { getPaletteGateCenter } = require('../features/support/egui-helpers')
 const { buildDragOperation } = require('../test-support/agent-visual-command')
 const { UI_CONSTANTS } = require('../test-support/generated-ui-constants')
 
-// Flat gate IDs stay stable when a new entry is inserted into a palette row.
 for (const { name, index, x, y, row } of [
   { name: 'ZParityControl', index: 31, x: 207, y: 148, row: 2 },
   { name: 'XParityControl', index: 32, x: 255, y: 148, row: 2 },
@@ -63,7 +62,6 @@ test('palette helper locates the comment block right after Spacer in the right s
   assert.deepEqual(getPaletteGateCenter(1000, 39), { x: 889, y: 196 })
 })
 
-// 表示と、見た目のための指示（注釈や空きマス）は右側に置く。
 for (const [index, x, y] of [
   [16, 981, 100], [20, 1029, 100], [33, 1077, 100], [24, 1125, 100],
   [25, 981, 148], [21, 1029, 148], [39, 1077, 148],
@@ -102,7 +100,6 @@ test('wide palette keeps the first gates and arithmetic positions unchanged', ()
   ])
 })
 
-// 表示と、見た目のための指示（注釈や空きマス）は狭い横幅でも 4x2 固定でタブ行の下に並ぶ。
 for (const [cssWidth, positions] of [
   [640, [[397, 128], [445, 128], [493, 128], [541, 128], [397, 176], [445, 176], [493, 176]]],
   [800, [[477, 128], [525, 128], [573, 128], [621, 128], [477, 176], [525, 176], [573, 176]]],

@@ -1,4 +1,3 @@
-
 struct BlochPopupParams {
   viewport_min: vec2<f32>,
   viewport_size: vec2<f32>,
@@ -92,8 +91,6 @@ fn glyph_dash(idx: u32) -> u32 {
 }
 
 fn azimuth_degrees(x: f32, y: f32) -> f32 {
-  // Manual atan2 equivalent keeps the +X axis at +0.00° across WebGPU
-  // backends while staying entirely inside the GPU shader.
   let eps = 1.0e-6;
   if (abs(x) <= eps) {
     if (y > eps) { return 90.0; }

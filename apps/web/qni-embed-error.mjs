@@ -1,4 +1,3 @@
-// Independent of wasm and the application loader; safe to import before capability checks.
 export const STARTUP_ERROR_CODES = Object.freeze([
   'insecure-context', 'wasm-unavailable', 'webgpu-unsupported', 'gpu-adapter-unavailable',
   'gpu-device-unavailable', 'gpu-device-lost', 'load-failed', 'startup-timeout', 'invalid-embed', 'unknown',
@@ -50,7 +49,7 @@ export async function diagnoseWebGpu(env = globalThis) {
         try {
           const info = adapter.info
           adapterInfo.set(env, info ? [info.vendor, info.architecture, info.device, info.description].filter(Boolean).join(' / ') : '')
-        } catch { /* Adapter metadata is optional. */ }
+        } catch {  }
         return null
       } catch (cause) {
         return new QniStartupError('gpu-adapter-unavailable', `navigator.gpu.requestAdapter() threw: ${messageOf(cause)}`, { cause, detail: { reason: 'threw' } })
@@ -135,7 +134,6 @@ export function startupErrorContent(error, platform = detectPlatform()) {
   return c
 }
 
-// Hover uses the TX overlay instead of the design's unverified blue-700.
 const CSS = `
 :host{--bg:#FFFCF0;--bg-2:#F2F0E5;--ui:#E6E4D9;--ui-3:#CECDC3;--tx-3:#B7B5AC;--tx-2:#6F6E69;--tx:#100F0F;--blue-600:#205EA6;--blue-400:#4385BE;--blue-200:#92BFDB;--purple:#5E409D;--purple-bg:#F0EAEC;--yellow:#D0A215;--orange:#DA702C;--red:#AF3029;display:block;height:100%;min-width:0;color-scheme:light;color:var(--tx);background:var(--bg);font:14px/20px var(--qni-startup-error-font,system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif);text-align:left;letter-spacing:normal;container:qse / inline-size}
 *,*::before,*::after{box-sizing:border-box} .scroller{color:var(--tx);font:14px/20px var(--qni-startup-error-font,system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif);text-align:left;letter-spacing:normal;height:100%;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:16px}.panel{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;max-width:768px;width:100%;margin:auto;flex-shrink:0}.art{width:64px;height:48px;align-self:center}.art svg{width:100%;height:100%;overflow:visible}.copy{display:contents}h2,h3,h4{font-size:16px;line-height:24px;margin:0;font-weight:700;align-self:center}p,ol,details,.actions{grid-column:1 / -1;margin:0}p,li{overflow-wrap:anywhere}.cause,.note,.env{color:var(--tx-2)}.label,.env,details{font-size:12px;line-height:16px}.label{font-weight:700}.steps{padding:0;list-style:none;counter-reset:step;display:grid;gap:8px}.steps li{counter-increment:step;position:relative;padding-left:28px}.steps li::before{content:counter(step);position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;background:var(--ui);text-align:center;font-size:12px;line-height:20px}.actions{display:flex;flex-wrap:wrap;gap:8px}button{font:inherit;line-height:20px;color:var(--tx);background:var(--bg);border:1px solid var(--ui-3);border-radius:6px;min-height:40px;padding:8px 16px;cursor:pointer;white-space:normal}button.primary{color:var(--bg);background:var(--blue-600);border-color:var(--blue-600);width:100%}button:hover{background:var(--ui)}button.primary:hover{background:var(--blue-600);box-shadow:inset 0 0 0 999px rgb(16 15 15 / .1)}button:active{transform:translateY(1px)}button:disabled{opacity:.6;cursor:wait}button:focus-visible,summary:focus-visible{outline:2px solid var(--blue-600);outline-offset:2px}summary{cursor:pointer;padding:8px 0}details{min-width:0}details p{margin:8px 0}.advanced{background:var(--purple-bg);padding:0 12px;border-radius:6px}.raw pre{background:var(--bg-2);padding:12px;max-height:160px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:12px/16px var(--qni-startup-error-mono-font,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace)}.advanced code{overflow-wrap:anywhere;font-family:var(--qni-startup-error-mono-font,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace)}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
@@ -144,7 +142,6 @@ const CSS = `
 @media(pointer:coarse){button{min-height:44px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 `
 
-// Trusted static SVG only. No user, UA or error text enters these fragments.
 function illustration(motif, timeout) {
   const chip = '<rect class="blue" x="110" y="38" width="40" height="44" rx="6"/><path class="blue w3" d="M118 32V38 M130 32V38 M142 32V38 M118 82V88 M130 82V88 M142 82V88 M104 50H110 M104 70H110"/>'
   const shapes = {
@@ -160,7 +157,6 @@ function illustration(motif, timeout) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" aria-hidden="true" focusable="false"><defs><filter id="crayon" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="1" seed="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter></defs><g class="ink" filter="url(#crayon)"><path class="pencil" d="M8 60H76"/><rect class="orange" x="28" y="46" width="28" height="28" rx="4"/><path class="orange w3" d="M36 53V67 M48 53V67 M36 60H48"/><path class="blue draw" pathLength="100" d="M56 60C64 58 70 62 78 60"/>${shapes[motif] ?? shapes.crayon}<path class="mark w3" d="M84 53L92 67 M92 53L84 67"/></g></svg>`
 }
 
-/** Replace a container's contents with an isolated, accessible startup error view. */
 export function renderStartupError(container, error, { onRetry, platform, headingLevel = 3 } = {}) {
   const doc = container.ownerDocument
   const win = doc.defaultView
@@ -229,7 +225,7 @@ export function renderStartupError(container, error, { onRetry, platform, headin
       const selection = root.getSelection?.() ?? win?.getSelection()
       selection?.removeAllRanges()
       selection?.addRange(range)
-    } catch { /* Selection may be denied by the embedding environment. */ }
+    } catch {  }
   }
   function copyButton(label, text, parent, fallback) {
     const b = button(label, parent, async () => {

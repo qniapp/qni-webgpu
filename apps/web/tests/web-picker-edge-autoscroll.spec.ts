@@ -309,7 +309,6 @@ test('my dragged row stays below the My Circuits divider', async ({ page }) => {
 
 test('picker locked row icon matches the footer plus color', async ({ page }) => {
   const geometry = await openPickerWithExamples(page, 1, 1)
-  // Geometry is published before the popup's painted colors have settled.
   const pixels = await pollForValue(
     () => sampleCanvasPixels(page, page.locator('#egui-canvas'), [
       { name: 'lock-icon', ...lockedRowIconSample(geometry) },

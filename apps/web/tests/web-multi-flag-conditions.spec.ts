@@ -30,13 +30,11 @@ test('5-qubit dynamic bit-flip QEC recovers |1> on q0 for errors on q0, q1, and 
     await page.goto(`/#${encodeURIComponent(json)}`)
     await waitForStartupReady(page, { waitForStateVector: true })
 
-    // Verify URL preserves multi-variable conditional tokens
     const cols = await page.evaluate(() =>
       JSON.parse(decodeURIComponent(location.hash.slice(1))).cols,
     )
     expect(cols[7]).toEqual(['X<s0&!s1', 'X<s0&s1', 'X<!s0&s1'])
 
-    // Verify q0 (bit 0) is recovered to |1> with probability ~1.0 in the GPU state vector
     await expect
       .poll(async () => {
         const vec = (await readStateVector(page)) as number[]

@@ -29,9 +29,6 @@ impl QniApp {
             .interactable(false)
             .resizable(false)
             .title_bar(false)
-            // Above the foreground-layer state panel; otherwise the
-            // panel header strip occludes the cpu/svp lines on big
-            // viewports.
             .order(egui::Order::Tooltip)
             .frame(
                 egui::Frame::popup(&ctx.global_style())
@@ -47,16 +44,10 @@ impl QniApp {
                         .monospace()
                         .size(crate::tailwind::TEXT_SM),
                 );
-                let (graph_rect, _) = ui.allocate_exact_size(
-                    egui::vec2(150.0, 50.0),
-                    egui::Sense::hover(),
-                );
+                let (graph_rect, _) =
+                    ui.allocate_exact_size(egui::vec2(150.0, 50.0), egui::Sense::hover());
                 let painter = ui.painter_at(graph_rect);
-                painter.rect_filled(
-                    graph_rect,
-                    0.0,
-                    colors.fps_graph_bg,
-                );
+                painter.rect_filled(graph_rect, 0.0, colors.fps_graph_bg);
                 let axis_color = colors.fps_axis;
                 painter.line_segment(
                     [graph_rect.left_top(), graph_rect.left_bottom()],
@@ -66,9 +57,6 @@ impl QniApp {
                     [graph_rect.left_bottom(), graph_rect.right_bottom()],
                     egui::Stroke::new(1.0_f32, axis_color),
                 );
-                // Y-axis ceiling: round up to next 30 fps step, clamped
-                // to [60, 150] so a single startup spike (sub-ms first
-                // frame → 600+ fps) doesn't wreck the scale.
                 let history_max = self
                     .fps_hud_history
                     .iter()
@@ -85,8 +73,7 @@ impl QniApp {
                         .enumerate()
                         .map(|(i, dt)| {
                             let inst_fps = if *dt > 1e-6 { 1.0 / *dt } else { 0.0 };
-                            let x = graph_rect.left()
-                                + (i as f32 / denom) * graph_rect.width();
+                            let x = graph_rect.left() + (i as f32 / denom) * graph_rect.width();
                             let y = graph_rect.bottom()
                                 - (inst_fps / y_max).clamp(0.0, 1.0) * graph_rect.height();
                             egui::pos2(x, y)
@@ -134,7 +121,6 @@ impl QniApp {
                         .size(crate::tailwind::TEXT_XS),
                 );
             });
-        // Force continuous repaint so the reading stays live.
         ctx.request_repaint();
     }
 }

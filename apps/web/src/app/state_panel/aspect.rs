@@ -4,9 +4,6 @@ use crate::app::QniApp;
 use crate::constants::ASPECT_WHEEL_PER_STEP;
 
 impl QniApp {
-    /// Aspect dims text (right side of the strip): wheel accumulates
-    /// into `aspect_wheel_accum` and steps the aspect each time the
-    /// sum crosses ±`ASPECT_WHEEL_PER_STEP`; click toggles the popover.
     pub(crate) fn process_aspect_dims(
         &mut self,
         ctx: &egui::Context,
@@ -45,14 +42,10 @@ impl QniApp {
                     }
                 }
             } else {
-                // Wheel stopped this frame — drop any sub-step residue
-                // so the next notch starts from zero.
                 self.state_panel.aspect_wheel_accum = 0.0;
             }
             ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
         } else {
-            // Pointer left the dims area — discard pending accum so
-            // re-entering doesn't fire a stale step.
             self.state_panel.aspect_wheel_accum = 0.0;
         }
         if dims_resp.clicked() {
@@ -60,7 +53,6 @@ impl QniApp {
         }
     }
 
-    /// Aspect popover row clicks + outside-click / ESC close.
     pub(crate) fn process_aspect_popover(
         &mut self,
         ctx: &egui::Context,
@@ -91,8 +83,6 @@ impl QniApp {
                     self.state_panel.aspect_popover_open = false;
                 }
             }
-            // Outside click closes. `any_pressed` catches a click that
-            // initiated outside the popover this frame.
             let pressed = ctx.input(|i| i.pointer.any_pressed());
             if pressed {
                 if let Some(pos) = ctx.input(|i| i.pointer.interact_pos()) {

@@ -44,11 +44,6 @@ impl QniApp {
             return;
         }
         if live_drag_gpu_overlay_ready {
-            // The snapped live display preview is rendered by the circuit's
-            // single GPU callback. Do not add a second callback here: egui
-            // prepares callbacks before painting them, and the callbacks use
-            // shared instance buffers, so multiple callbacks in the same frame
-            // overwrite each other's geometry.
             return;
         }
         if gate.kind == GateKind::AmplitudeDisplay && gate.span.get() == 1 {

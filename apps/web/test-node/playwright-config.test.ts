@@ -117,8 +117,6 @@ test('playwright config allows one more worker outside CI', () => {
   assert.equal(config.workers, 3)
 })
 
-// 固まりや描画待ちの取りこぼしは環境の性能で頻度が変わる。上限まで落ちるものは
-// 本当の退行として扱いたいので、再試行の回数を環境ごとに固定する。
 test('playwright config retries a failing test once outside CI', () => {
   const config = loadConfig({ ...process.env, CI: undefined })
 

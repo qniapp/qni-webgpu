@@ -19,9 +19,6 @@ pub(in crate::render) const ANGLE_UNDERLINE_BOTTOM_INSET: f32 = 2.5;
 const ANGLE_LABEL_TOP_OFFSET: f32 = crate::tailwind::SPACING_0;
 const ANGLE_LABEL_BOTTOM_GAP: f32 = 2.0;
 const FLAG_LABEL_TRACKING: f32 = -0.6;
-// qni joins `if` and the flag name with U+2009. The monospace font advances
-// a thin space by a full cell, so paint the two runs apart instead: a 12px
-// thin space (1/5 em = 2.4px) minus the -0.6px tracking.
 const FLAG_LABEL_IF_GAP: f32 = 1.8;
 const ANGLE_LABEL_OUTLINE_OFFSETS: [(f32, f32); 8] = [
     (1.0, 1.0),
@@ -154,8 +151,6 @@ pub(crate) fn flag_label_info(
         projection,
         crate::render::circuit::gate_draw_pos(gate, drag),
     );
-    // A measurement never joins a control connector (qni measurements are not
-    // controllable), so its label always sits on top.
     let connection_sides = if gate.kind == GateKind::Measurement {
         ConnectionSides::default()
     } else {
@@ -440,18 +435,12 @@ fn angle_underline_y(label: &AngleLabelInfo) -> f32 {
 }
 
 fn angle_label_layout(connection_sides: ConnectionSides) -> AngleLabelLayout {
-    // Mirrors qni's `.operation-angleable` placement rules:
-    //   no top connection        → top label
-    //   top + bottom connection  → top label with background outline
-    //   top-only connection      → bottom label
     AngleLabelLayout {
         above_gate: !connection_sides.top || connection_sides.bottom,
         outline_with_background: connection_sides.top && connection_sides.bottom,
     }
 }
 
-/// Label layout and anchor. The vertical layout's connectors run across the
-/// wires, so its labels always sit in the gap after the gate in time.
 fn angle_label_placement(
     projection: CircuitProjection,
     gate_center: egui::Pos2,

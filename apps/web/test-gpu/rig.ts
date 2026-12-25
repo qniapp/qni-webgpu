@@ -1,5 +1,3 @@
-// Shader/layout harness, not recompute emulation: per-op uniforms, no pack.rs staging/copy ordering.
-// Ground init matches clear.rs; explicit initial states are f32 uploads into A. Rust usages gain COPY_SRC|COPY_DST for canaries/readback.
 import { kernels, type Kernel } from './kernels'
 import { pack, rustConst, rustStruct, wgsl } from './app-source'
 import { scoped } from './gpu'
@@ -23,7 +21,6 @@ export type Output = {
   bits: Uint32Array
   context?: string
 }
-// Keep guard words in bits, but expose only the selected output in values.
 export function decodeOutput(name: string, slot: number, offset: number, expected: number, bytes: ArrayBuffer): Output {
   const length = name === 'amplitude' ? slotStride(name) / 4 : expected
   return {

@@ -17,8 +17,6 @@ pub(crate) struct StatePanelLayout {
     pub(super) stroke: f32,
     pub(super) inner_radius: f32,
     pub(super) grid_size: egui::Vec2,
-    /// Inner area below the header strip where circles render. Fixed size;
-    /// when the grid is smaller it gets centred, when larger it pans inside.
     pub(crate) viewport_rect: egui::Rect,
     pub(crate) state_rect: egui::Rect,
     pub(crate) handle_height: f32,
@@ -46,10 +44,6 @@ impl StatePanelLayout {
         )
     }
 
-    /// Cell-to-cell pitch in panel-local pixels: the distance between two
-    /// adjacent cell origins. Used by hover-test code to map a cursor
-    /// position to its `(col, row)` cell.
-    /// Keep the fitted overview reachable, but allow zooming up to 256px cells.
     pub(crate) fn zoom_limits(&self, current_zoom: f32) -> (f32, f32) {
         let (min, max) = crate::constants::state_grid_zoom_limits(self.size / current_zoom);
         (min.min(1.0), max)

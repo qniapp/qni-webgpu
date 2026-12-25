@@ -2,21 +2,11 @@ use std::sync::Arc;
 
 use super::params::MAX_PROBABILITY_OUTCOMES;
 
-/// 外部 GPU（Qiskit）から受け取った、確率表示スロット 1 つ分の測定確率分布。
-///
-/// 不変条件（生成時に強制）:
-/// - 空でない
-/// - 長さが 2 のべき乗（= ある span に対する 2^span 個の測定結果）
-/// - 長さが [`MAX_PROBABILITY_OUTCOMES`] 以下
-/// - 全要素が未定義を表す `-1.0`、または各要素が有限かつ概ね `0.0..=1.0`
-///   （f64→f32 丸めや外部バックエンドの誤差を吸収するため [`UNIT_TOLERANCE`] の余裕を許す）
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct ProbabilityDistribution {
     values: Arc<[f32]>,
 }
 
-/// `0.0..=1.0` 判定の許容誤差。Qiskit の f64→f32 変換やヒストグラム近似で生じる
-/// わずかな逸脱（例: `1.0000001`）を弾いて確率表示が空になる回帰を避けるための余裕。
 const UNIT_TOLERANCE: f32 = 1e-3;
 
 #[derive(Clone, Copy, Debug, PartialEq)]

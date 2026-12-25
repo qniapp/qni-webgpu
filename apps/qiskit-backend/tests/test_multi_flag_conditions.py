@@ -3,7 +3,6 @@ import unittest
 
 from qni_qiskit_backend.circuit import CircuitBuildError, apply_columns_to_qiskit
 
-
 class RecordingCircuit:
     def __init__(self):
         self.ops = []
@@ -25,7 +24,6 @@ class RecordingCircuit:
             yield
         finally:
             self._conds.pop()
-
 
 class MultiFlagConditionTest(unittest.TestCase):
     def test_conjunction_and_negation_nest_if_test(self):
@@ -65,13 +63,10 @@ class MultiFlagConditionTest(unittest.TestCase):
         except ImportError:
             self.skipTest("qiskit / qiskit_aer not installed")
 
-        # 3-qubit repetition code + 2 syndrome ancillas:
-        # Prepare |1> on q0, encode to |111>, inject X error on q1 (syndrome s0=1, s1=1),
-        # measure syndromes into s0 & s1, apply dynamic conditional corrections, decode.
         cols = [
             ["X", 1, 1, 1, 1],
             ["•", "X", "X", 1, 1],
-            [1, "X", 1, 1, 1],  # bit-flip error on q1
+            [1, "X", 1, 1, 1],
             ["•", 1, 1, "X", 1],
             [1, "•", 1, "X", "X"],
             [1, 1, "•", 1, "X"],
@@ -84,11 +79,9 @@ class MultiFlagConditionTest(unittest.TestCase):
         qc.measure(0, 0)
         sim = AerSimulator()
         counts = sim.run(qc, shots=32).result().get_counts()
-        # Every shot must recover q0 == 1 (rightmost bit of the first classical register)
         for bitstring in counts:
             main_reg = bitstring.split()[-1]
             self.assertEqual(main_reg[-1], "1", f"expected q0=1 recovered, got {counts}")
-
 
 if __name__ == "__main__":
     unittest.main()

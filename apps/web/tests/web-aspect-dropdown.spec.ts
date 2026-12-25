@@ -44,8 +44,6 @@ const canvasBox = async (page: Page) => {
 }
 const openAspectDropdown = async (page: Page): Promise<AspectGeometry> => {
   const box = await canvasBox(page)
-  // Default state panel is bottom-centred in the 1000×800 Playwright viewport;
-  // this point lands on the right-aligned "2 × 1 = 2 states ▾" trigger text.
   await page.mouse.click(box.x + ASPECT_TRIGGER.x, box.y + ASPECT_TRIGGER.y)
   const geometry = await waitForValue(
     () => readAspectGeometry(page),

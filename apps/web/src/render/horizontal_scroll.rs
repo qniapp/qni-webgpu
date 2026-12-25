@@ -34,9 +34,6 @@ pub(crate) struct HorizontalScrollGeometry {
     pub(crate) right_button: Option<egui::Rect>,
 }
 
-/// Pure geometry helper for the horizontal scrollbar track and thumb.
-/// Returns `None` when the circuit fits horizontally (`max_scroll <= 0.5`) or
-/// the viewport is too narrow to host a scrollbar.
 pub(crate) fn compute_horizontal_scroll_geometry(
     viewport_rect: egui::Rect,
     band_top: f32,
@@ -109,7 +106,6 @@ pub(crate) fn compute_horizontal_scroll_geometry(
     })
 }
 
-/// Map a desired thumb left X position back to a clamped `circuit_scroll_time`.
 pub(crate) fn thumb_left_to_scroll(
     thumb_left: f32,
     track_left: f32,
@@ -125,8 +121,6 @@ pub(crate) fn thumb_left_to_scroll(
     fraction * max_scroll
 }
 
-/// Target scroll offset when clicking the left (`-1.0`) or right (`+1.0`)
-/// chevron button.
 pub(crate) fn chevron_step_target(
     base_scroll: f32,
     direction: f32,
@@ -222,9 +216,6 @@ fn draw_chevron_button(
 }
 
 impl QniApp {
-    /// Whether the pointer is over an active horizontal scroll control
-    /// (scrollbar track/thumb or `‹`/`›` chevron button) or currently dragging
-    /// the horizontal scrollbar thumb.
     pub(crate) fn horizontal_scroll_ui_contains(&self, pos: egui::Pos2) -> bool {
         self.horizontal_scrollbar_drag.is_some()
             || self
@@ -306,8 +297,6 @@ impl QniApp {
             return;
         };
 
-        // Clamp chevron Y to the visible wires band when wires are shorter than
-        // the full viewport height (e.g. 2-5 qubit embeds or wide desktop views).
         let scrollbar_top = geom.track_rect.min.y;
         let fade_top = wires_top.clamp(
             if self.mode.uses_browser_state() {
@@ -334,7 +323,6 @@ impl QniApp {
             );
         }
 
-        // Handle pointer interaction for scrollbar drag, track click, and chevron clicks.
         let (pointer_pos, primary_pressed, primary_down, primary_clicked) = ctx.input(|i| {
             (
                 i.pointer.latest_pos(),
@@ -450,7 +438,6 @@ impl QniApp {
             }
         }
 
-        // Record interactive hit rects so gate drags / circuit pan never hijack clicks.
         self.horizontal_scroll_ui_rects.push(geom.track_rect);
         if let Some(left) = geom.left_button {
             self.horizontal_scroll_ui_rects.push(left);
@@ -460,7 +447,6 @@ impl QniApp {
         }
         self.horizontal_scroll_debug_geometry = Some(geom);
 
-        // Paint edge fades, chevron buttons, and bottom scrollbar.
         let painter = ui.painter_at(viewport_rect);
 
         if geom.left_button.is_some() {

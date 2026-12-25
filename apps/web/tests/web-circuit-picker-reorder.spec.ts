@@ -308,8 +308,6 @@ test('clicking the open kebab trigger closes its submenu', async ({ page }) => {
   const geometry = (await submenuGeometry(page))!
   await clickCanvas(page, { x: KEBAB_X, y: ROW_1.y })
 
-  // 次のクリックを送る前に閉じた描画を待ち、同じフレームへの入力集約を避ける。
-  // パレットの増えた高さだけ下げ、項目ではなく背後の背景を調べる。
   const closedSubmenuProbeY = MOVE_DOWN_Y + await getCircuitOriginY(page) - UI_CONSTANTS.LINE_Y
   await waitForCondition(page, async () => {
     const pixels = await sampleCanvasPixels(page, page.locator('#egui-canvas'), [

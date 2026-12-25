@@ -11,11 +11,8 @@ pub(crate) struct FlagSources {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum FlagSource {
-    /// Single positive measurement: reuse its aux slot directly.
     Measurement(GateId),
-    /// Negated or multi-literal conjunction: `(measurement_gate_id, expected_bit)`.
     Condition(Vec<(GateId, bool)>),
-    /// Unset flag or contradictory conjunction (`a&!a`): never fires.
     NeverSet,
 }
 

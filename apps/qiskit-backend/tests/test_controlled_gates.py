@@ -8,9 +8,7 @@ from qni_qiskit_backend.runners import QiskitRunner, RunnerUnavailable, load_qis
 
 from test_axis_detectors import build
 
-
 R = math.sqrt(.5)
-
 
 def matrix(gate, theta=math.pi / 2):
     c, s = math.cos(theta / 2), math.sin(theta / 2)
@@ -30,7 +28,6 @@ def matrix(gate, theta=math.pi / 2):
         "Rz": ((c-1j*s, 0), (0, c+1j*s)),
     }[gate]
 
-
 def apply(state, target, gate, controls=(), antis=(), theta=math.pi / 2):
     m = matrix(gate, theta)
     bit = 1 << target
@@ -44,7 +41,6 @@ def apply(state, target, gate, controls=(), antis=(), theta=math.pi / 2):
             if abs(amplitude) > 1e-15:
                 result[index] = amplitude
     return result
-
 
 def detector(state, target, axis, controls=(), antis=()):
     rotated = apply(state, target, "S†") if axis == "Y" else state
@@ -63,20 +59,16 @@ def detector(state, target, axis, controls=(), antis=()):
             branches.append((probability, outcome, restored))
     return branches
 
-
 def dense(state, qubits):
     return [state.get(i, 0j) for i in range(1 << qubits)]
 
-
 def rounded(state):
     return {i: (round(complex(a).real, 8), round(complex(a).imag, 8)) for i, a in state.items()}
-
 
 def distance(actual, expected):
     if len(actual) != len(expected):
         return math.inf
     return max((abs(complex(a)-complex(b)) for a, b in zip(actual, expected)), default=0)
-
 
 class DetectorAuxOrderTests(unittest.TestCase):
     def test_capacity_counts_logical_qubits_with_detector_and_postselection(self):
@@ -128,7 +120,6 @@ class DetectorAuxOrderTests(unittest.TestCase):
             ("h", 9), ("s", 9), ("h", 8),
         ])
 
-
 class SparseReferenceTests(unittest.TestCase):
     def test_control_mask_value_literal(self):
         self.assertEqual(rounded(apply({0: .5, 1: .5j, 5: -.5, 7: -.5j}, 3, "Y", (0, 2), (1,))),
@@ -144,14 +135,11 @@ class SparseReferenceTests(unittest.TestCase):
                          [(.75, 0, {0: (.40824829, 0), 2: (0, .40824829), 1: (.81649658, 0)}),
                           (.25, 1, {0: (.70710678, 0), 2: (0, -.70710678)})])
 
-
 def literal_matrix_test(gate, expected):
     def test(self):
         self.assertEqual(rounded(apply({1: 1}, 0, gate)), expected)
     return test
 
-
-# Literal columns, not expectations calculated with Qiskit or the reference matrix.
 for _gate, _expected in {
     "H": {0: (.70710678, 0), 1: (-.70710678, 0)},
     "X": {0: (1, 0)}, "Y": {0: (0, -1)}, "Z": {1: (-1, 0)},
@@ -165,12 +153,10 @@ for _gate, _expected in {
 }.items():
     setattr(SparseReferenceTests, "test_literal_" + _gate, literal_matrix_test(_gate, _expected))
 
-
 def preparation(qubits):
     """Only two controls superposed: click stays O(1), including at 11 wires."""
     return [["H", "H"] + ["X"]*(qubits-4) + [1, 1],
             ["T", "S"]]
-
 
 def prepared(qubits):
     state = {0: 1}
@@ -181,15 +167,12 @@ def prepared(qubits):
         state = apply(state, wire, gate)
     return state
 
-
 def control_column(qubits, axis):
     return ["•"]*(qubits-2) + ["◦", axis+"Detector"]
-
 
 def expected_branches(qubits, axis):
     branches = detector(prepared(qubits), qubits-1, axis, tuple(range(qubits-2)), (qubits-2,))
     return [(p, o, apply(s, 0, "H")) for p, o, s in branches]
-
 
 def probabilities(branches, qubits):
     values = [0.]*(1 << qubits)
@@ -197,7 +180,6 @@ def probabilities(branches, qubits):
         for index, amplitude in state.items():
             values[index] += p*abs(amplitude)**2
     return values
-
 
 class ControlledAerTests(unittest.TestCase):
     @classmethod
@@ -219,7 +201,6 @@ class ControlledAerTests(unittest.TestCase):
         state = [a/norm for a in state]
         actual, explicit = self.QuantumCircuit(3), self.QuantumCircuit(3)
         apply_columns_to_qiskit(actual, [["QFT2", "•", "X"]], 3)
-        # X controlled on wire 1 first; QFT's span excludes that internal control.
         explicit.cx(1, 2)
         apply_columns_to_qiskit(explicit, [["QFT2"]], 3)
         self.assertLess(distance(Statevector(state).evolve(actual).data,
@@ -262,7 +243,6 @@ class ControlledAerTests(unittest.TestCase):
                                      "seed": 8128, "outputs": {"histogram": True, **(outputs or {})}})
         return QiskitRunner(name="qiskit-cpu-dev", device="CPU").run(request)
 
-
 def controlled_gate_test(gate, theta, angle_token):
     def test(self):
         from qiskit.quantum_info import Statevector
@@ -276,11 +256,9 @@ def controlled_gate_test(gate, theta, angle_token):
         self.assertLess(distance(actual, dense(apply(state, 3, gate, (0, 2), (1,), theta), 4)), 1e-10)
     return test
 
-
 for _gate in ("H", "X", "Y", "Z", "√X", "S", "S†", "T", "T†", "P", "Rx", "Ry", "Rz"):
     for _label, _theta, _token in (("decimal", .7, "0.7"), ("pi_third", math.pi/3, "pi/3")):
         setattr(ControlledAerTests, f"test_controlled_{_gate}_{_label}", controlled_gate_test(_gate, _theta, _token))
-
 
 def detector_case(qubits, axis, check):
     def test(self):
@@ -297,12 +275,10 @@ def detector_case(qubits, axis, check):
         self.assertLessEqual(error, tolerance)
     return test
 
-
 for _qubits in (8, 10, 11):
     for _axis in ("X", "Y"):
         for _check in (("states", "frequency") if _qubits == 8 else ("states", "frequency", "aux")):
             setattr(ControlledAerTests, f"test_detector_{_qubits}_{_axis}_{_check}", detector_case(_qubits, _axis, _check))
-
 
 def runner_detector_case(qubits, axis, output):
     def test(self):
@@ -317,12 +293,10 @@ def runner_detector_case(qubits, axis, output):
         self.assertLess(distance(actual, wanted), .05)
     return test
 
-
 for _qubits in (10, 11):
     for _axis in ("X", "Y"):
         for _output in ("histogram", "probability"):
             setattr(ControlledAerTests, f"test_runner_{_qubits}_{_axis}_{_output}", runner_detector_case(_qubits, _axis, _output))
-
 
 def sharing_columns(axis, order, same):
     detector_column = ["•"]*8 + [axis+"Detector", 1]
@@ -330,11 +304,9 @@ def sharing_columns(axis, order, same):
     if same:
         if order == "detector_first":
             return [["H", "H"] + ["X"]*6 + [1, "H"], detector_column[:9] + ["|0⟩⟨0|"]]
-        # Reverse target wire order without changing predicate size.
         return [["H", "H"] + ["X"]*7 + ["H"], [1]*9 + ["T"],
                 ["|0⟩⟨0|"] + ["•"]*8 + [axis+"Detector"]]
     return [["H", "H"] + ["X"]*6 + [1, "H"]] + ([detector_column, projection] if order == "detector_first" else [projection, detector_column])
-
 
 def sharing_case(axis, order, same, check):
     def test(self):
@@ -351,7 +323,6 @@ def sharing_case(axis, order, same, check):
         self.assertLessEqual(error, 1e-10)
     return test
 
-
 for _axis in ("X", "Y"):
     for _order in ("detector_first", "postselection_first"):
         for _same in (False, True):
@@ -359,10 +330,7 @@ for _axis in ("X", "Y"):
                 setattr(ControlledAerTests, f"test_shared_{_axis}_{_order}_{'same' if _same else 'later'}_{_check}",
                         sharing_case(_axis, _order, _same, _check))
 
-
 def leakage_response(self, axis):
-    # Control wire 1 stays zero: detector is inactive but must allocate its aux.
-    # Postselect wire 0 after a measurement, so filtering is nontrivial.
     n = 10
     columns = [["H"], ["Measure"], ["Sample1"],
                [1] + ["•"]*8 + [axis+"Detector"],
@@ -378,7 +346,6 @@ def leakage_response(self, axis):
                       for i, col in ((7, 2), (8, 5))],
     }
     return self.runner(columns, n, outputs)
-
 
 def leakage_case(axis, check):
     def test(self):
@@ -396,24 +363,20 @@ def leakage_case(axis, check):
             ket = [complex(*pair) for pair in response["amplitudes"][0]["ket"]]
             error, tolerance = min(distance(ket, [1, 0]), distance(ket, [0, 1])), 1e-9
         elif check == "amplitudes":
-            # save_amplitudes returns one shot, not an ensemble average.
-            # Every kept shot at the later save is exactly |1>.
             ket = [complex(*pair) for pair in response["amplitudes"][1]["ket"]]
             error, tolerance = distance(ket, [0, 1]), 1e-9
         elif check == "bloch":
             error = distance([v for d in response["bloch"] for v in d["vector"]], [0, 0, 0, 0, 0, -1])
-            tolerance = .1  # Bloch Z is twice the probability sampling error.
+            tolerance = .1
         else:
             cells = [complex(*pair) for d in response["densities"] for pair in d["cells"]]
             error = distance(cells, [.5, 0, 0, .5, 0, 0, 0, 1])
         self.assertLessEqual(error, tolerance)
     return test
 
-
 for _axis in ("X", "Y"):
     for _check in ("histogram_keys", "survival", "probability_sample", "amplitude_shape", "early_amplitudes", "amplitudes", "bloch", "density"):
         setattr(ControlledAerTests, f"test_aux_leakage_{_axis}_{_check}", leakage_case(_axis, _check))
-
 
 if __name__ == "__main__":
     unittest.main()

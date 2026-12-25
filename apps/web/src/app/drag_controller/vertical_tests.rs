@@ -35,7 +35,6 @@ fn projection(app: &QniApp) -> CircuitProjection {
     app.circuit_projection(CONTENT, app.circuit_scroll_time)
 }
 
-/// Screen centre of the cell at `column` on `wire`.
 fn cell(app: &QniApp, column: usize, wire: usize) -> egui::Pos2 {
     let metrics = CircuitInputGeometry::for_app(app, CONTENT, SCREEN).metrics;
     projection(app).to_screen(egui::pos2(

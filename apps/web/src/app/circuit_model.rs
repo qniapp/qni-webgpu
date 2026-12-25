@@ -26,19 +26,8 @@ pub(crate) struct PlacedGate {
     pub(crate) kind: GateKind,
     pub(crate) column: CircuitColumnIndex,
     pub(crate) wire: WireIndex,
-    /// Vertical span in qubit wires. 1 for ordinary single-qubit gates;
-    /// resizable-span gates (Probability, Amplitude, QFT / QFT†) can grow via hover-revealed
-    /// resize handles.
     pub(crate) span: GateSpan,
-    /// Angle expression for parametric gates (`GateKind::Phase` / `Rx` / `Ry` / `Rz` / `Rzz`).
-    /// `Some` stores a fixed rational-π angle or a symbolic parameter reference.
-    /// Palette-placed parametric gates store the explicit default `π/2` so the
-    /// circuit can show the angle label immediately. `None` still represents a
-    /// bare legacy token and is evaluated as the gate's default.
     pub(crate) angle: Option<AngleExpr>,
-    /// qni measurement variable link: `Measure>name` writes the measured bit
-    /// into `name`; `X<name` applies only when `name` is 1. Always fits
-    /// `kind` (see `GateFlag::fits`).
     pub(crate) flag: Option<GateFlag>,
 }
 
@@ -62,8 +51,6 @@ impl PlacedGate {
         }
     }
 
-    /// Attach a measurement variable link. Returns `None` when `flag` does not
-    /// fit this gate kind (e.g. `If` on a measurement).
     pub(crate) fn with_flag(mut self, flag: GateFlag) -> Option<Self> {
         flag.fits(self.kind).then(|| {
             self.flag = Some(flag);
@@ -96,8 +83,6 @@ pub(crate) struct DragState {
     pub(crate) id: GateId,
     pub(crate) offset: egui::Vec2,
     pub(crate) preview_pos: egui::Pos2,
-    /// Original semantic column for a moved gate. `None` means a palette gate
-    /// or a duplicate that has no committed source column yet.
     pub(crate) original_column: Option<CircuitColumnIndex>,
     pub(crate) click_copy: Option<ClickCopy>,
 }
@@ -127,16 +112,12 @@ pub(crate) enum SpanResizeEdge {
     Bottom,
 }
 
-/// A concrete resizable-span handle under the pointer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct SpanResizeHandle {
     pub(crate) gate_id: GateId,
     pub(crate) edge: SpanResizeEdge,
 }
 
-/// In-flight resize of a resizable-span gate's vertical span. Tracks which
-/// handle was grabbed and the starting grid geometry so per-frame drag math
-/// derives the new span from the *total* cursor delta.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct SpanResizeDrag {
     pub(crate) gate_id: GateId,
@@ -146,21 +127,18 @@ pub(crate) struct SpanResizeDrag {
     pub(crate) start_span: usize,
 }
 
-/// Left or right edge of a circuit block.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum CircuitBlockEdge {
     Left,
     Right,
 }
 
-/// Upper or lower label of a circuit block.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum CircuitBlockLabelSlot {
     Top,
     Bottom,
 }
 
-/// The circuit block under the pointer and the part of it that is hovered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct CircuitBlockHover {
     pub(crate) index: usize,
@@ -168,11 +146,8 @@ pub(crate) struct CircuitBlockHover {
     pub(crate) label: Option<CircuitBlockLabelSlot>,
 }
 
-/// In-flight circuit-block gesture. Positions are circuit-local.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum CircuitBlockDrag {
-    /// The palette's comment block on its way to the circuit. `target` is the
-    /// column range it wraps when dropped now.
     Palette {
         cursor: egui::Pos2,
         target: Option<(CircuitColumnIndex, CircuitColumnIndex)>,
@@ -181,8 +156,6 @@ pub(crate) enum CircuitBlockDrag {
         index: usize,
         edge: CircuitBlockEdge,
     },
-    /// A press on a label: a click opens the editor, a drag moves the block,
-    /// and a drag out of the circuit band removes it.
     Label {
         index: usize,
         slot: CircuitBlockLabelSlot,
@@ -194,7 +167,6 @@ pub(crate) enum CircuitBlockDrag {
     },
 }
 
-/// Inline label editor for a circuit block. UI-only.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct CircuitBlockEditor {
     pub(crate) index: usize,
@@ -221,15 +193,6 @@ pub(crate) struct AngleEditor {
 }
 
 impl QniApp {
-    /// Minimum number of slot centers the layout must expose so every placed
-    /// gate has a valid snap target. Passed to `layout_metrics` so the wire
-    /// stretches all the way past the rightmost gate even when that gate sits
-    /// beyond the canvas's natural right edge.
-    ///
-    /// Each gate's column is semantic state (qni's step index), not a value
-    /// recovered from pixels. Reserve one extra trailing slot as a drop-target
-    /// landing zone (mirrors qni's `appendMinimumSteps`). Circuit blocks may
-    /// end in empty columns, so their columns count too.
     pub(super) fn min_circuit_slots(&self) -> usize {
         let block_slots = (!self.circuit_blocks.is_empty())
             .then(|| self.circuit_blocks.column_count().saturating_add(1));
@@ -296,16 +259,11 @@ impl QniApp {
             .visible_wire_count(self.required_visible_wire_count());
     }
 
-    /// After a successful drop or off-circuit removal, collapse empty columns
-    /// and shift trailing gates left, retaining separators between comment blocks.
     pub(crate) fn compact_empty_steps(&mut self) {
         let occupied = compact_gate_columns(&mut self.placed_gates, &self.circuit_blocks);
         self.circuit_blocks.compact_to(&occupied);
     }
 
-    /// After a resizable gate changes horizontal footprint, move every gate
-    /// that starts at or after the old right edge by the width delta so the
-    /// grown display does not overlap later columns.
     pub(crate) fn shift_trailing_gates_after_width_change(
         &mut self,
         gate_id: GateId,
@@ -383,10 +341,6 @@ impl QniApp {
     }
 }
 
-/// Collapse empty columns except separators between surviving comment blocks.
-/// Returns the pre-compaction columns that survive, so blocks can use the same
-/// renumbering as gates. Empty columns inside blocks and outside their gaps
-/// still collapse.
 pub(super) fn compact_gate_columns(
     gates: &mut [PlacedGate],
     blocks: &CircuitBlocks,
@@ -435,9 +389,6 @@ pub(super) fn compact_gate_columns(
     occupied
 }
 
-/// Column shifts performed by a successful `insert_gate_in`, in order:
-/// `width` columns removed at `removed` (the moved gate's emptied source
-/// column), then `width` columns inserted before `inserted`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct InsertColumnsEdit {
     pub(super) removed: Option<CircuitColumnIndex>,

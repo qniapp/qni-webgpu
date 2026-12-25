@@ -18,9 +18,6 @@ impl QniApp {
         &mut self,
         screen_rect: egui::Rect,
     ) -> StatePanelFrameState {
-        // Resolve the state count / aspect / layout for this frame. A snapped
-        // drag participates in the tentative circuit; a floating drag does
-        // not. Follow both growth and shrinkage without waiting for drop.
         let base_state_count = self.state_count();
         let state_count = if self.dragging.is_some() {
             self.drag_state_count.unwrap_or(base_state_count)
@@ -30,9 +27,6 @@ impl QniApp {
         let recompute = self.gpu_plan.needs_recompute_for(state_count);
         self.clamp_state_viewport_size();
 
-        // Sync aspect_index with the current qubit count. While the user hasn't
-        // customised, follow qni's per-qubit default; once customised, only clamp
-        // to the valid [0, qubits] range so the choice stays sticky.
         let aspect_qubits = amplitude_qubits(state_count).clamp(1, MAX_QUBITS);
         if !self.state_panel.aspect_customized {
             self.state_panel.aspect_index = if self.orientation.is_vertical() {
@@ -91,9 +85,6 @@ impl QniApp {
             ),
         );
 
-        // Order matters: resize handles take priority over strip and viewport
-        // hits. The restart action occupies a separate area inside the strip.
-        // The vertical layout pins the panel, so it neither moves nor resizes.
         let movable = !self.orientation.is_vertical();
         if movable {
             self.process_state_panel_strip_drag(ui, &state_frame.layout, screen_rect, handle_rect);

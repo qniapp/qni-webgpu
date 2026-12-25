@@ -9,7 +9,6 @@ import {
 
 test.use({ viewport: { width: 1280, height: 800 } })
 
-// qni のトップページと同じ、ラベル付きブロックで囲んだベル状態の回路。
 const BELL_BLOCK_JSON =
   '{"cols":[["|0>","|0>"],["{量子もつれ"],["H"],["•","X"],["}"],["Measure"],[1,"Measure"]]}'
 
@@ -26,7 +25,6 @@ test('circuit block visual snapshot', async ({ page }) => {
   await page.mouse.click(170, 280)
   await page.mouse.move(1000, 450)
 
-  // 測定結果は確率的に決まるため、測定ゲートの手前までを撮る。
   await expect(page).toHaveScreenshot('circuit-block-bell.png', {
     clip: { x: 120, y: 228, width: 200, height: 244 },
   })
@@ -63,7 +61,6 @@ test('QFT comment blocks remain visually separated after a gate drop', async ({ 
   })
 })
 
-// コメントブロックの編集。パレットの右下の項目 (通し番号 39) を回路へ運ぶ。
 const COMMENT_BLOCK_PALETTE_INDEX = 39
 const EGUI_PANEL_MARGIN = 8
 const BELL_JSON = '{"cols":[["|0>","|0>"],["H"],["•","X"]]}'
@@ -96,8 +93,6 @@ const openCircuit = async (page: Page, json: string) => {
   await waitForStartupReady(page, { waitForStateVector: true })
 }
 
-// egui の文字入力は eframe の隠し <input> (text agent) が受ける。編集欄が開いた
-// フレームの後でフォーカスが移るため、打鍵の前にフォーカスを待つ。
 const waitForTextAgentFocus = (page: Page) =>
   page.waitForFunction(() => document.activeElement?.tagName === 'INPUT', null, { timeout: 15_000 })
 
@@ -159,7 +154,6 @@ test('Enter that confirms an IME conversion does not commit the comment', async 
   await openLabelEditor(page)
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Input.imeSetComposition', { text: 'べる', selectionStart: 2, selectionEnd: 2 })
-  // 変換確定の Enter は Chrome では keyCode 229 の keydown として届く。
   await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 229 })
   await cdp.send('Input.insertText', { text: 'ベル' })
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 })
@@ -194,7 +188,7 @@ test('hovered circuit block shows its resize handles', async ({ page }) => {
   const body = geometry.blocks[0].body
   await page.mouse.move(body.right - 8, (body.top + body.bottom) / 2 + 20)
   await waitForGeometry(page, (seen) => seen.hovered === 0, 'hovering the block did not reveal its handles')
-  await page.waitForTimeout(400) // ハンドルの出現アニメーション (250ms) を待つ。
+  await page.waitForTimeout(400)
 
   await expect(page).toHaveScreenshot('circuit-block-hover.png', {
     clip: { x: body.left - 40, y: body.top - 32, width: body.right - body.left + 80, height: body.bottom - body.top + 64 },

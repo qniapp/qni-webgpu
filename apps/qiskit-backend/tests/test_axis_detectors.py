@@ -10,7 +10,6 @@ from qni_qiskit_backend.circuit import (
 from qni_qiskit_backend.contract import parse_run_request
 from qni_qiskit_backend.runners import QiskitRunner, RunnerUnavailable, load_qiskit
 
-
 class FakeCircuit:
     def __init__(self):
         self.ops = []
@@ -23,12 +22,10 @@ class FakeCircuit:
     def append(self, instruction, *args):
         self.ops.append(instruction if not args else ("append", instruction, *args))
 
-
 def build(columns, qubits=1):
     circuit = FakeCircuit()
     apply_columns_to_qiskit(circuit, columns, qubits)
     return circuit.ops
-
 
 class AxisDetectorFakeTests(unittest.TestCase):
     def test_x_operation_order(self):
@@ -86,14 +83,12 @@ class AxisDetectorFakeTests(unittest.TestCase):
         with self.assertRaises(CircuitBuildError):
             build([[1, "XDetector"]], 1)
 
-
 def basis_case(axis, controls, initial, expected):
     def test(self):
         basis = initial[:]
         apply_column_to_qiskit(FakeCircuit(), controls + [axis + "Detector"], len(basis), basis)
         self.assertEqual(basis, expected)
     return test
-
 
 for _axis in ("X", "Y"):
     for _name, _controls, _initial, _expected in (
@@ -109,7 +104,6 @@ for _axis in ("X", "Y"):
         setattr(AxisDetectorFakeTests, f"test_{_axis.lower()}_basis_{_name}",
                 basis_case(_axis, _controls, _initial, _expected))
 
-
 def single_gate(state, wire, matrix):
     result = state[:]
     bit = 1 << wire
@@ -120,7 +114,6 @@ def single_gate(state, wire, matrix):
             result[index | bit] = matrix[1][0] * a + matrix[1][1] * b
     return result
 
-
 ROOT_HALF = math.sqrt(0.5)
 MATRICES = {
     "h": ((ROOT_HALF, ROOT_HALF), (ROOT_HALF, -ROOT_HALF)),
@@ -130,7 +123,6 @@ MATRICES = {
     "z": ((1, 0), (0, -1)),
     "t": ((1, 0), (0, cmath.exp(1j * math.pi / 4))),
 }
-
 
 def exact_branches(ops, qubits):
     branches = [(1.0, (), [1 + 0j] + [0j] * ((1 << qubits) - 1))]
@@ -166,22 +158,17 @@ def exact_branches(ops, qubits):
         branches = updated
     return branches
 
-
 def flat(state):
     return [round(part, 4) if abs(part) > 0.00005 else 0
             for value in state for part in (complex(value).real, complex(value).imag)]
 
-
 def snapshot(branches):
     return [(round(weight, 8), outcomes, flat(state)) for weight, outcomes, state in branches]
-
 
 def eigenstate(axis, outcome):
     return [ROOT_HALF, (-1 if outcome else 1) * ROOT_HALF * (1j if axis == "Y" else 1)]
 
-
 def joint_expected(axis, control, outcome):
-    # Literal WebGPU fixtures: wire 0 is control, wire 1 is detector.
     imaginary = axis == "Y"
     if outcome:
         return ([0, 0, 0.7071, 0, 0, 0, 0, -0.7071] if imaginary else
@@ -193,10 +180,8 @@ def joint_expected(axis, control, outcome):
                 [0.4082, 0, 0.8165, 0, 0, 0.4082, 0, 0] if imaginary else
                 [0.4082, 0, 0.8165, 0, 0.4082, 0, 0, 0])
 
-
 class AxisDetectorWebGpuParityTests(unittest.TestCase):
     pass
-
 
 def eigen_test(axis, outcome):
     def test(self):
@@ -205,13 +190,11 @@ def eigen_test(axis, outcome):
                          [(1.0, (outcome,), flat(eigenstate(axis, outcome)))])
     return test
 
-
 def zero_test(axis):
     def test(self):
         self.assertEqual(snapshot(exact_branches(build([[axis + "Detector"]]), 1)),
                          [(0.5, (outcome,), flat(eigenstate(axis, outcome))) for outcome in (0, 1)])
     return test
-
 
 def joint_test(axis, control, outcome):
     def test(self):
@@ -219,7 +202,6 @@ def joint_test(axis, control, outcome):
         self.assertEqual([(round(p, 8), flat(state)) for p, history, state in branches if history == (outcome,)],
                          [(0.25 if outcome else 0.75, joint_expected(axis, control, outcome))])
     return test
-
 
 def decomposition_test(axis):
     def test(self):
@@ -230,7 +212,6 @@ def decomposition_test(axis):
                          snapshot(exact_branches(build(prefix + before + [["Measure"]] + after), 1)))
     return test
 
-
 for _axis in ("X", "Y"):
     setattr(AxisDetectorWebGpuParityTests, f"test_{_axis}_zero_half_click_and_branches", zero_test(_axis))
     setattr(AxisDetectorWebGpuParityTests, f"test_{_axis}_explicit_decomposition", decomposition_test(_axis))
@@ -239,7 +220,6 @@ for _axis in ("X", "Y"):
         for _control, _label in (("•", "positive"), ("◦", "negative")):
             setattr(AxisDetectorWebGpuParityTests, f"test_{_axis}_{_label}_branch_{_outcome}",
                     joint_test(_axis, _control, _outcome))
-
 
 class AxisDetectorAerTests(unittest.TestCase):
     def setUp(self):
@@ -250,7 +230,6 @@ class AxisDetectorAerTests(unittest.TestCase):
 
     def sample_branches(self, axis, controls):
         qubits = len(controls) + 1
-        # Superpose every control: a wrong endian ordering changes the clicked subspace.
         columns = [["H"] * len(controls)] if controls else []
         columns += [controls + [axis + "Detector"]]
         expected = exact_branches(build(columns, qubits), qubits)
@@ -294,7 +273,6 @@ class AxisDetectorAerTests(unittest.TestCase):
     def test_runner_histogram_final_z_frequency(self):
         self.assertLessEqual(abs(self.detector_histogram()["1"] / 256 - 0.5), 0.1)
 
-
 def aer_test(axis, controls, check):
     def test(self):
         count, bad, counts, probabilities = self.sample_branches(axis, controls)
@@ -308,14 +286,12 @@ def aer_test(axis, controls, check):
         self.assertLessEqual(error, tolerance, (count, bad, counts, probabilities))
     return test
 
-
 for _axis in ("X", "Y"):
     for _label, _controls in (("uncontrolled", []), ("positive", ["•"]),
                               ("negative", ["◦"]), ("mixed", ["•", "◦", "•"])):
         for _check in ("states", "shot_count", "frequency"):
             setattr(AxisDetectorAerTests, f"test_{_axis}_{_label}_{_check}",
                     aer_test(_axis, _controls, _check))
-
 
 if __name__ == "__main__":
     unittest.main()

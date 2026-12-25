@@ -1,10 +1,5 @@
 use crate::app::ExecMode;
 
-/// Check whether the host page declares `<base href="/">` (injected by
-/// `qni-server` on `qniapp.net`). When present, circuits are written into the
-/// URL path (`/{encodeURIComponent(json)}`) instead of `location.hash` so
-/// shared links include the circuit payload in HTTP requests for dynamic OGP
-/// rendering on Slack, X, and Discord.
 #[cfg(target_arch = "wasm32")]
 fn uses_path_circuit_url(window: &web_sys::Window) -> bool {
     window
@@ -13,16 +8,6 @@ fn uses_path_circuit_url(window: &web_sys::Window) -> bool {
         .is_some()
 }
 
-/// Push the serialised circuit into the URL.
-///
-/// On `qni-server` deployments (`<base href="/">` present), writes an
-/// encoded path segment (`/{encodeURIComponent(json)}`) so social crawlers
-/// receive the circuit JSON for dynamic OGP cards. On static hosts (e.g.
-/// GitHub Pages `/qni-webgpu/` or `trunk serve`), writes Quirk-style
-/// `location.hash` (`#{"cols":[...]}`).
-///
-/// Uses `history.replaceState` so navigation back/forward doesn't fill
-/// up with one entry per drop.
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn write_circuit_to_url(json: &str) {
     use wasm_bindgen::JsValue;

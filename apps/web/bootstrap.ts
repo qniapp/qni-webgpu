@@ -59,9 +59,6 @@ const loadQniWeb = async (): Promise<QniWebModule> => import(wasmModulePath) as 
 const waitForTrunkInit = async (): Promise<void> => {
   if (window.__qniTrunkStarted) return
   if (window.__qniTrunkInitError) throw window.__qniTrunkInitError
-  // bootstrap から init() を呼ぶと wasm が二重に生成され、後発の instance が glue の wasm を上書きする。
-  // 起動中の app の callback が別 instance を参照し、"FnOnce called more than once" で起動が固まる。
-  // CI の遅い wasm 読み込みを許しつつ、Trunk が起動しない場合もエラー画面へ進める。
   const timeoutMs = 30_000
   await new Promise<void>((resolve, reject) => {
     const timeoutError = 'Error: Trunk wasm initialization did not finish'
@@ -85,7 +82,6 @@ const waitForTrunkInit = async (): Promise<void> => {
       reject(detailError instanceof Error ? detailError : new Error(String(detailError ?? 'Trunk application startup failed')))
     }
     const onError = (event: ErrorEvent): void => {
-      // Trunk の inline module script や wasm glue の未処理エラーは文面によらず初期化失敗。
       if (event.filename !== window.location.href && event.filename !== wasmModulePath) return
       cleanup()
       reject(event.error instanceof Error ? event.error : new Error(event.message))
@@ -159,19 +155,11 @@ const formatStartupError = (err: unknown): string => {
   ].join('\n\n')
 }
 
-// WebGPU の初期化は、アダプタ取得もデバイス取得も応答しないまま固まることがある。
-// 例外も出ないため、この間キャンバスは白いままで利用者には何も伝わらない。
-// 実測では 3 並列 / 4 CPU で 60 回の読み込みのうち 2 回が 90 秒たっても描画に
-// 到達せず、残りは 1.4 秒以内に描画できた。つまり遅いのではなく固まっている。
-// 読み込み直せばほぼ確実に描画できるので、最初のフレームが来ないときは一度だけ
-// 自動で読み込み直し、それでも来なければ明示的なエラーにする。
 const DEFAULT_STARTUP_WATCHDOG_MS = 15_000
 const STARTUP_RETRY_KEY = 'qniStartupRetry'
 
 const startupStage = (): unknown => Reflect.get(window, '__qniStartupStage')
 
-// 監視が先に発火したあとで起動が完了することもある。その場合は起動側を正とし、
-// 監視が立てたエラーを取り消す。取り消し対象を区別するため発火を記録しておく。
 let watchdogError: string | null = null
 
 const readRetryMarker = (): string | null => {
@@ -324,18 +312,14 @@ const run = async (): Promise<void> => {
       return body
     }
     document.addEventListener('keydown', (event) => {
-      // Error dialogs must retain native keyboard navigation.
       if ((statusEl && !statusEl.hidden) || event.key !== 'Tab' || event.shiftKey || event.defaultPrevented) {
         return
       }
-      // Rust routes this request from the current measured toolbar stage.
       if (window.__qniToolbarFocusTarget === 'none') return
       window.__qniExecModeFocusRequested = true
       canvas?.focus()
       event.preventDefault()
     }, { capture: true })
-    // 起動完了フラグ (`__eguiReady`) は Rust 側が最初のフレーム描画後に立てる。
-    // ここで立てると eframe がイベントリスナを張る前になり、入力が失われる。
     if (!canvas) throw new Error('canvas not found')
     const promise = start(canvas)
     watchStartup()

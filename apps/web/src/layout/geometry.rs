@@ -178,14 +178,6 @@ pub(crate) struct LayoutMetrics {
     pub(crate) slot_centers: Vec<f32>,
 }
 
-/// Compute layout metrics for the circuit area.
-///
-/// `min_slots` ensures the wire extends far enough to cover every
-/// placed gate even when the rightmost gate sits past the canvas's
-/// natural `width - LINE_RIGHT_OFFSET` boundary. Callers compute it
-/// from `placed_gates` (e.g. `max_slot_index + 2` so the trailing
-/// empty drop-target slot stays visible). Passing `0` keeps the old
-/// canvas-width-only behaviour.
 pub(crate) fn layout_metrics(width: f32, qubit_count: usize, min_slots: usize) -> LayoutMetrics {
     layout_metrics_with_gutters(
         width,
@@ -265,9 +257,6 @@ pub(crate) fn nearest_line(y: f32, line_ys: &[f32]) -> (f32, f32, usize) {
 mod tests {
     use super::*;
 
-    // Circuit-area widths of the qni tutorial embeds on 1440 px and 390 px
-    // pages: the 1068 px / 354 px canvases minus the central panel's 8 px
-    // margins.
     const WIDE: f32 = 1052.0;
     const NARROW: f32 = 338.0;
     const PANEL_MARGIN: f32 = 8.0;
@@ -288,7 +277,6 @@ mod tests {
         let canvas_width = NARROW + 2.0 * PANEL_MARGIN;
         let gate_right_on_canvas = PANEL_MARGIN + gate_right_on_screen(4, NARROW);
 
-        // 16px between the gate and the canvas edge.
         assert!(gate_right_on_canvas <= canvas_width - 16.0);
     }
 

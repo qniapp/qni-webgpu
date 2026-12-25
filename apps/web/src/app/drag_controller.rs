@@ -1,8 +1,3 @@
-//! Gate drag controller facade.
-//!
-//! The submodules keep qni's SNAP / DROP / RESIZE style event boundaries
-//! explicit while `gate_input` stays a thin egui adapter.
-
 mod circuit_block;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod circuit_block_tests;
@@ -37,8 +32,6 @@ pub(super) struct DragPointer {
     pub(super) start: bool,
     pub(super) shift_at_start: Option<bool>,
     pub(super) released: bool,
-    /// `false` while the vertical layout's pointer is over a panel: columns
-    /// hidden there must not take a snap or a drop.
     pub(super) snap_allowed: bool,
 }
 
@@ -56,8 +49,6 @@ enum PaletteInput {
 pub(super) struct CircuitInputGeometry {
     pub(super) metrics: LayoutMetrics,
     orientation: CircuitOrientation,
-    /// Screen rect of the vertical layout's circuit area. Gates and steps
-    /// outside it are hidden under the panels, so they take no hits.
     pub(super) circuit_clip: Option<egui::Rect>,
     palette: PaletteInput,
 }
@@ -116,8 +107,6 @@ impl CircuitInputGeometry {
         }
     }
 
-    /// Circuit space rotated like the screen, at the circuit-space origin.
-    /// Display blocks lay out their cells upright in this frame.
     pub(super) fn upright(&self) -> CircuitProjection {
         CircuitProjection::new(self.orientation, egui::Pos2::ZERO)
     }
@@ -126,7 +115,6 @@ impl CircuitInputGeometry {
         self.orientation.is_vertical()
     }
 
-    /// Whether a pointer at `screen_pos` may hit gates and steps.
     pub(super) fn circuit_hit_allowed(&self, screen_pos: Option<egui::Pos2>) -> bool {
         match (self.circuit_clip, screen_pos) {
             (Some(clip), Some(pos)) => clip.contains(pos),
@@ -135,7 +123,6 @@ impl CircuitInputGeometry {
         }
     }
 
-    /// Carousel target under `screen_pos` in the vertical layout.
     pub(super) fn carousel_hit(
         &self,
         app: &QniApp,
@@ -152,7 +139,6 @@ impl CircuitInputGeometry {
             .map(|hit| (carousel, hit))
     }
 
-    /// Palette category tab under `screen_pos` in the compact horizontal tabbed palette.
     fn palette_category_at(&self, app: &QniApp, screen_pos: egui::Pos2) -> Option<PaletteCategory> {
         if app.library.active_locked() || app.palette.is_hidden() {
             return None;
@@ -166,7 +152,6 @@ impl CircuitInputGeometry {
         }
     }
 
-    /// Palette entry a press at `screen_pos` picks up.
     fn pressed_palette_entry(&self, app: &QniApp, screen_pos: egui::Pos2) -> Option<usize> {
         match &self.palette {
             PaletteInput::Grid { origin, layout, .. } => {
@@ -180,7 +165,6 @@ impl CircuitInputGeometry {
         }
     }
 
-    /// Palette entry the pointer at `screen_pos` hovers.
     fn hovered_palette_entry(&self, app: &QniApp, screen_pos: egui::Pos2) -> Option<usize> {
         match &self.palette {
             PaletteInput::Grid { rect, .. } if !rect.contains(screen_pos) => None,
@@ -191,8 +175,6 @@ impl CircuitInputGeometry {
 
 pub(super) struct DragController;
 
-/// Column index the pointer is hovering over for step-preview.
-/// Returns `None` when outside the slot row / range.
 fn step_at_cursor(cursor: egui::Pos2, metrics: &LayoutMetrics) -> Option<CircuitColumnIndex> {
     if metrics.slot_centers.is_empty() || metrics.line_ys.is_empty() {
         return None;
@@ -202,9 +184,6 @@ fn step_at_cursor(cursor: egui::Pos2, metrics: &LayoutMetrics) -> Option<Circuit
     if cursor.y < top || cursor.y > bottom {
         return None;
     }
-    // The initial step occupies one full slot width up to the first gate's
-    // left edge. The column-zero step begins at that edge, not half a slot
-    // before its center. Coordinates are circuit-local even in narrow gutters.
     let first_gate_left = metrics.slot_left - GATE_SIZE / 2.0;
     let initial_left = first_gate_left - SLOT_SPACING;
     if cursor.x >= initial_left && cursor.x < first_gate_left {

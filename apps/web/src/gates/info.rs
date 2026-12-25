@@ -32,20 +32,11 @@ pub(crate) struct GateTransition {
 
 impl GateKind {
     pub(crate) fn info(self) -> GateInfo {
-        // qni hard-codes its `QubitTransitionComponent` amplitudes per
-        // gate. We mirror those literals directly as `Amp { re, im }`
-        // structs so the slices live in static memory (a const-fn
-        // helper here doesn't get auto-promoted to `'static`).
-        //
-        // Useful constants:
-        //   |0⟩ = [(1, 0), (0, 0)],  |1⟩ = [(0, 0), (1, 0)]
-        //   INV_SQRT2 ≈ 0.7071 = 1/√2 (qni writes it as the literal
-        //   `0.7071`).
         const INV_SQRT2: f32 = std::f32::consts::FRAC_1_SQRT_2;
         const Z: Amp = Amp { re: 0.0, im: 0.0 };
         const ONE: Amp = Amp { re: 1.0, im: 0.0 };
         const NEG_ONE: Amp = Amp { re: -1.0, im: 0.0 };
-        const PI: Amp = Amp { re: 0.0, im: 1.0 }; // i
+        const PI: Amp = Amp { re: 0.0, im: 1.0 };
         const NEG_I: Amp = Amp { re: 0.0, im: -1.0 };
         const ISQ: Amp = Amp {
             re: INV_SQRT2,

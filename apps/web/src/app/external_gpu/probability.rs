@@ -28,7 +28,6 @@ pub(super) fn collect_probability_requests(
     let n = qubits.get();
     let mut requests = Vec::new();
     for column in analysis.columns() {
-        // Both displays consume the same conditional marginals; Sample draws in the GPU shader.
         for display in column
             .displays(GateKind::ProbabilityDisplay)
             .into_iter()

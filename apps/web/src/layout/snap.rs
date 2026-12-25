@@ -14,7 +14,6 @@ pub(crate) struct SlotSnap {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct InsertSnap {
     pub(crate) index: usize,
-    /// Temporary qni-style snap target between step centers.
     pub(crate) center: f32,
     pub(crate) distance: f32,
 }

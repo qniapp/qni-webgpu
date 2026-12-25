@@ -23,19 +23,14 @@ test('compact horizontal viewport shows tabbed palette and switches categories o
   const panelWidth = box.width - 16
   const tabbedWidth = 482
   const startX = 8 + Math.round((panelWidth - tabbedWidth) / 2)
-  // In canvas-local coords: toolbar (40) + CentralPanel top margin (8) + PALETTE_ROW_Y (40) - 40?
-  // Note: getPaletteGateCenter(800, 0).y = PALETTE_ROW_Y (40) + TAB_CONTENT_Y (28) + 20 = 88 -> with margin + toolbar:
-  // Actually CentralPanel starts below toolbar (top=36..40), let's measure via Basic tab y = rxCenter.y - 20 - 28 + 11.
   const basicH = getPaletteGateCenter(box.width, 0, 'basic')
   const EGUI_PANEL_MARGIN = 8
   const tabCenterY = EGUI_PANEL_MARGIN + basicH.y - UI_CONSTANTS.PALETTE_SIZE / 2 - 28 + 11
 
-  // Click the "Rotation" tab (Basic width=44, gap=10, Rotation width=62).
   const rotationTabX = startX + 44 + 10 + 31
   await page.mouse.click(box.x + rotationTabX, box.y + tabCenterY)
   await page.waitForTimeout(150)
 
-  // Drag Rx (gate index 10) from the Rotation tab onto wire 0, slot 0.
   const rxCenter = getPaletteGateCenter(box.width, 10, 'rotation')
   const target = {
     x: EGUI_PANEL_MARGIN + UI_CONSTANTS.LINE_LEFT_OFFSET + UI_CONSTANTS.GATE_SIZE,

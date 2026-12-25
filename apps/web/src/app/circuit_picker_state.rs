@@ -1,8 +1,3 @@
-//! Circuit picker UI state and drag/rename reducer helpers.
-//!
-//! Kept separate from the persisted `CircuitLibrary` domain model so picker
-//! interaction changes do not touch localStorage serialization code.
-
 use eframe::egui;
 
 use super::circuit_library::{CircuitEntry, CircuitId};

@@ -1,4 +1,3 @@
-
 struct OverlayParams {
   viewport_min: vec2<f32>,
   viewport_size: vec2<f32>,
@@ -33,9 +32,6 @@ struct VsOut {
 fn vs_main(input: VsIn) -> VsOut {
   let local = input.corner * input.outer;
   let world = input.center + local;
-  // egui_wgpu sets the GL viewport to the rect we passed to
-  // `Callback::new_paint_callback`, so NDC -1..1 maps to that rect (not the
-  // full canvas). World coords already include `rect.min`, so subtract it.
   let viewport_pos = world - params.viewport_min;
   let ndc = vec2<f32>(
     (viewport_pos.x / params.viewport_size.x) * 2.0 - 1.0,

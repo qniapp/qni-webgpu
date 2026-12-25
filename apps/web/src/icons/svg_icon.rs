@@ -90,9 +90,6 @@ fn decode_mask(runs: &[u16]) -> Vec<bool> {
     mask
 }
 
-/// Builds the 256×256 R8Unorm signed distance field from a glyph's compact
-/// binary mask using the Felzenszwalb-Huttenlocher exact Euclidean distance
-/// transform. Called once per glyph on first upload to the GPU.
 pub(super) fn build_sdf_bytes(glyph: GateGlyph) -> Vec<u8> {
     let inside = decode_mask(mask_rle(glyph));
     build_sdf_from_mask(&inside, RASTER_SIZE, SDF_PX_RANGE)
@@ -225,7 +222,6 @@ fn texture_id(ctx: &egui::Context, glyph: GateGlyph) -> egui::TextureId {
         return id;
     }
 
-    // load_texture also locks the context, so allocate outside data_mut.
     let texture = ctx.load_texture(
         texture_name(glyph),
         color_image_from_mask(mask_rle(glyph)),

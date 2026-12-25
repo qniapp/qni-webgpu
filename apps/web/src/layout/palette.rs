@@ -34,13 +34,9 @@ impl PaletteCategory {
 
     pub(crate) const fn indices(self) -> &'static [usize] {
         match self {
-            // H, X, Y, Z, √X, S, S†, T, T†, Swap, Control, AntiControl (12)
             Self::Basic => &[0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15],
-            // Phase, Rx, Ry, Rz, Rzz, ZParityControl, XParityControl (7)
             Self::Rotation => &[9, 10, 11, 12, 38, 31, 32],
-            // |0>, |1>, Measure, ZDetectControlReset, XDetector, YDetector (6)
             Self::Measure => &[17, 18, 19, 26, 34, 35],
-            // +1, -1, QFT, QFT†, PostSelectOff, PostSelectOn, PostSelectAntiX, PostSelectX (8)
             Self::Advanced => &[36, 37, 22, 23, 27, 28, 29, 30],
         }
     }
@@ -130,10 +126,6 @@ pub(crate) const PALETTE_CIRCUIT_BLOCK_INDEX: usize = PALETTE_GATE_COUNT;
 pub(crate) enum Palette {
     #[default]
     Full,
-    /// qni tutorial embeds list only the gates a lesson needs (the arguments
-    /// of qni's `mini_qni` Liquid filter). The entries sit in one row and
-    /// wrap into balanced rows when the canvas is too narrow. Empty hides
-    /// the palette panel.
     Restricted(Vec<PaletteItem>),
 }
 
@@ -294,10 +286,6 @@ const FULL_RIGHT_COLUMN_CHOICES: [usize; 2] = [PALETTE_DISPLAY_COLUMNS, 3];
 
 fn full_palette_layout(canvas_width: f32, category: PaletteCategory) -> PaletteLayout {
     let available = palette_content_width(canvas_width);
-    // Use the flat full-palette layout only while both sections have matching
-    // height (2-row wide or 3-row medium) so the vertical divider always spans
-    // the full palette height with no L-shaped void. Below that width, switch
-    // to the fixed 2-row tabbed palette.
     let flat_best = FULL_RIGHT_COLUMN_CHOICES
         .into_iter()
         .flat_map(|right_columns| {
@@ -497,8 +485,6 @@ impl FullPaletteGrid {
 }
 
 pub(crate) fn palette_start_x(width: f32, layout: &PaletteLayout) -> f32 {
-    // Odd-width viewports would otherwise place the palette on a half pixel,
-    // making PNG glyph textures look thinner than the integer-aligned circuit.
     (width / 2.0 - layout.total_width / 2.0).round()
 }
 
@@ -506,9 +492,6 @@ pub(crate) fn palette_start_x(width: f32, layout: &PaletteLayout) -> f32 {
 mod tests {
     use super::*;
 
-    // Circuit-area widths of the qni tutorial embeds on 1440 px and 390 px
-    // pages: the 1068 px / 354 px canvases minus the central panel's 8 px
-    // margins.
     const WIDE: f32 = 1052.0;
     const NARROW: f32 = 338.0;
     const PHASE_PALETTE: [&str; 9] = [
@@ -722,8 +705,6 @@ mod tests {
         );
     }
 
-    // Circuit areas of 1280 px, 1000 px, 844 px and 800 px canvases: the
-    // canvas minus the central panel's 8 px margins.
     const DESKTOP: f32 = 1264.0;
     const LAPTOP: f32 = 984.0;
     const PHONE_LANDSCAPE: f32 = 828.0;

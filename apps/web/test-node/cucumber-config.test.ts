@@ -190,7 +190,6 @@ test('cucumber config uses bounded scenario parallelism on CI', () => {
   assert.equal(config.parallel, 2)
 })
 
-// 起動固まりは Chrome / Dawn 側の待ちで解消できないため 1 回だけ再試行する。
 test('cucumber config retries a failing scenario exactly once', () => {
   const config = loadCucumberConfig()
 

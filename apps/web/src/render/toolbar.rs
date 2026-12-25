@@ -151,7 +151,6 @@ impl QniApp {
             .fixed_pos(viewport.min)
             .constrain(false)
             .show(ctx, |root| {
-                // Area's remembered size is deliberately never a layout input.
                 let measurements = ToolbarMeasurements {
                     standard: self.measure_toolbar(root, colors, false),
                     compact: self.measure_toolbar(root, colors, true),
@@ -394,7 +393,6 @@ impl QniApp {
             .constrain(false)
             .show(ctx, |root| {
                 let background = root.painter().add(egui::Shape::Noop);
-                // Explicit inner rect also makes live menu-content changes history independent.
                 let inner = egui::Rect::from_min_size(
                     pos + egui::vec2(margin.left, margin.top),
                     egui::vec2(width - margin.sum().x, 0.0),

@@ -35,15 +35,6 @@ pub const GROVER_SEARCH_JSON: &str = concat!(
     r#"]}"#,
 );
 
-/// QFT を H と制御位相回転へ分解した 4 量子ビット回路。ネイティブ `QFT4`
-/// ゲートを教材として展開したもので、シミュレータの `linearize_qft` が
-/// `QFT4` を変換する手順そのもの（先頭でビット反転 SWAP を掛けてから、各ビット
-/// に H を当て、より上位のビットを制御とする制御位相 π/2^j を掛ける。
-/// j=1→π/2, j=2→π/4, j=3→π/8）を回路として書き下した。先頭の SWAP で入力を
-/// ビット反転してからラダーを通すことで、真の対称離散フーリエ変換（Quirk の
-/// FourierTransformGates）になる。`QFT4` と数学的に等価であることは Web アプリ側の
-/// `decomposed_qft4_matches_native_qft4_ops` テストで保証する。
-/// 先頭で q1–q3 に H を掛けて周期 2 の入力を作り、入出力の確率表示で変換を見せる。
 pub const QFT4_DECOMPOSED_JSON: &str = concat!(
     r#"{"cols":["#,
     r#"["{input"],[1,"H","H","H"],["Probability4"],["}"],"#,
@@ -67,15 +58,6 @@ pub const QFT4_DECOMPOSED_JSON: &str = concat!(
     r#"]}"#,
 );
 
-/// 対称性の破れ（Symmetry Breaking）4 量子ビット回路。上位 2 本（q0,q1）と下位 2 本
-/// （q2,q3）にまったく同じ H・CNOT で Bell ペアを作り、q1↔q3 の SWAP で結合、再度
-/// CNOT、反制御つき √X を経て測定する。同一・対称に作った 2 つのサブシステムが必ず
-/// 反相関（不一致）になる様子を見せる。Quirk の symmetryBreakingLink を移植したもので、
-/// 各組と全体の確率表示で反相関を見せ、注釈用の恒等ラベルは回路ブロックに置き換える。
-///
-/// 制御を伴う操作（2 つの CNOT 層と反制御つき √X）は列を分ける。同じ列に複数の制御を
-/// 置くと qni では列内の全制御が全ターゲットに掛かり、独立した 2 つの操作ではなく
-/// 多重制御になってしまうため。制御を持たない H と最後の √X は同じ列にまとめてよい。
 pub const SYMMETRY_BREAKING_JSON: &str = concat!(
     r#"{"cols":["#,
     r#"["{two Bell pairs"],["H",1,"H"],["•","X"],[1,1,"•","X"],["}"],"#,
@@ -88,21 +70,6 @@ pub const SYMMETRY_BREAKING_JSON: &str = concat!(
     r#"]}"#,
 );
 
-/// 遅延選択量子消しゴム（Delayed Choice Quantum Eraser）の 9 量子ビット回路。
-/// q0=選択（経路情報を消すか）、q1=経路（光子）、q2–q8=スクリーン（7 量子ビット）。
-/// 経路情報をスクリーンへ刻んで QFT で位置分布を作り、q0 の選択と controlled-√X（消しゴム）で
-/// 経路情報を消すか決め、末尾の条件付き確率表示ブロックが「干渉縞（消去時）／のっぺり
-/// （非消去時）」を仕分けて見せる。
-///
-/// 測定を置かないコヒーレント版で実現している。qni の測定は状態を 1 サンプルに潰すため、
-/// Quirk のようなアンサンブルの干渉縞が 1 画面では出ない。そこで測定を省き、コヒーレントな
-/// 状態への条件付き確率表示で 4 通りを同時に見せる（Quirk が「測定して仕分ける」分布を、
-/// 状態を潰さずに提示）。この形では遅延（スクリーンを先に測定）の演出は省いている。
-///
-/// which-path のマークは Quirk と同じ q4 に置く。qni も上のワイヤを最下位ビット
-/// （LSB）として数える q0=LSB 規約になり、Quirk のリトルエンディアンと一致したため、
-/// Quirk が q4（QFT レジスタの上から 3 番目）に置くマークをそのまま q4 に置けば
-/// 干渉縞が 4 本になり Quirk の見た目と一致する。
 pub const DELAYED_CHOICE_ERASER_JSON: &str = concat!(
     r#"{"cols":["#,
     r#"["{two slits"],[1,"H"],[1,"•",1,1,"X"],["}"],"#,
@@ -175,11 +142,6 @@ pub const REVERSIBLE_ADDITION_JSON: &str = concat!(
     r#"]}"#,
 );
 
-/// 回路ライブラリのエントリ識別子。常に空でない文字列を保持する値オブジェクト。
-///
-/// 保存名や回路 JSON と同じ `String` で取り違えないよう型で区別し、生成時に
-/// 「空でない」不変条件を強制する。JSON では `#[serde(try_from / into)]` により
-/// 従来どおり素の文字列として読み書きし、逆シリアライズの時点で検証する。
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct CircuitId(String);
@@ -426,9 +388,6 @@ impl CircuitLibrary {
         Some(self.active())
     }
 
-    /// Insert a copy of the active entry into the My section; switch active to
-    /// the new unlocked User entry and bump its timestamp. Copy names follow
-    /// the picker/toolbar contract: "Name (copy)", then "Name (copy 2)", …
     pub fn duplicate_active(&mut self) -> CircuitId {
         let index = self.active_index();
         self.duplicate_at_index(index)
@@ -550,14 +509,6 @@ impl CircuitLibrary {
         changed
     }
 
-    /// 永続化された組み込みサンプルを現在のコード定義（`sample_entries`）へ同期する。
-    ///
-    /// 組み込みサンプルの JSON や名前をコード側で更新しても、初回シード後に保存された
-    /// ライブラリは取り残される。ロード時にこの調整を掛けることで、同じ `id` を持つ
-    /// 既存サンプルの name / circuit_json をコード定義へ更新し、保存版に無いサンプルは
-    /// 追加する。ユーザー回路（`CircuitOrigin::User`）には一切触れない。既存サンプルの
-    /// `updated_at` は据え置く（表示はセクション別なので並び順には影響しない）。
-    /// 変更があれば true を返す。
     pub fn reconcile_samples(&mut self) -> bool {
         let mut changed = false;
         for canonical in sample_entries(now_millis()) {
@@ -991,15 +942,11 @@ fn is_auto_generated_circuit_id(id: &str) -> bool {
         .is_some_and(|suffix| suffix.parse::<usize>().is_ok())
 }
 
-/// Returns `true` when `name` is an auto-generated placeholder name
-/// (`Circuit 1`, `Circuit 2`, ..., legacy `Untitled`, or blank).
 pub fn is_default_circuit_name(name: &str) -> bool {
     let trimmed = name.trim();
     trimmed.is_empty() || trimmed == "Untitled" || default_circuit_number(trimmed).is_some()
 }
 
-/// Returns the URL `title` to synchronize for a library entry name, or `None`
-/// when the entry still has a default placeholder name.
 pub fn url_title_for_name(name: &str) -> Option<&str> {
     let trimmed = name.trim();
     (!is_default_circuit_name(trimmed)).then_some(trimmed)

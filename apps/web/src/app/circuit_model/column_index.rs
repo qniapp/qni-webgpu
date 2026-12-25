@@ -5,7 +5,6 @@ pub(crate) struct CircuitColumnIndex {
 }
 
 impl CircuitColumnIndex {
-    /// Initial-state sentinel for breakpoint/hover only, never a gate column.
     pub(crate) const INITIAL: Self = Self { value: usize::MAX };
 
     pub(crate) const ZERO: Self = Self { value: 0 };

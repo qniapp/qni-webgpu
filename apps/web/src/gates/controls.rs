@@ -1,11 +1,5 @@
 use crate::qubit_bit::QubitBit;
 
-/// 1 つの回路列が持つ制御条件。
-///
-/// `mask` は制御ワイヤ全体（`Control` と `AntiControl` の両方）のビット、`value` は
-/// 値 1 を要求するワイヤ（`Control` のみ）のビット。`AntiControl` は `mask` だけ立て
-/// `value` には立てないため、常に `value & !mask == 0`（value のビットは mask の部分集合）
-/// という不変条件が保たれる。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct ColumnControls {
     mask: u32,

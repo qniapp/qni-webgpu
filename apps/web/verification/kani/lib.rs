@@ -4,7 +4,6 @@
 mod qubit_bit;
 
 mod controls {
-    // 子モジュールから非公開フィールドを生成するため、実ソースをこの位置に取り込む。
     include!("../../src/gates/controls.rs");
 
     #[cfg(kani)]
@@ -58,7 +57,6 @@ mod arithmetic_verification {
     use super::arithmetic_field::ArithmeticField;
     use super::controls::symbolic_controls;
 
-    // ここでの 16 はローカル実行の上限。外部 GPU の上限 32 ではない。
     fn dimensions() -> (u32, u32, u32) {
         let n: u32 = kani::any();
         kani::assume(n >= 1 && n <= 16);
@@ -71,7 +69,6 @@ mod arithmetic_verification {
 
     #[kani::proof]
     fn arithmetic_plan_preconditions() {
-        // コンストラクタがクランプするという証明ではない。呼び出し側の前提を置く。
         let (n, wire, span) = dimensions();
         let field = ArithmeticField::new(wire, span);
         let before = symbolic_controls();

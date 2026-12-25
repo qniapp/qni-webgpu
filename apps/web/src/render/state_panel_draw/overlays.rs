@@ -87,10 +87,6 @@ fn paint_cell_popup(
     grid_origin: egui::Pos2,
     screen_rect: egui::Rect,
 ) {
-    // Cell hover popup (B — Paper + 1px border + shadow, with qni-style
-    // amplitude / probability / phase icons). Drawn last so it lifts above the
-    // resize handles + minimap + GPU circle pass. Suppressed while a capacity
-    // error is visible so stale GPU state values never overlap the error card.
     if app.gpu_plan.capacity_error().is_some() {
         return;
     }

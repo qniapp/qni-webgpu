@@ -147,9 +147,6 @@ impl QniApp {
                 hover_frame_corner_radius(gate),
                 colors.gate_hover_border,
             );
-            // ホバー枠の内側はパレット面と同じ色にし、Measurement / Spacer のような
-            // 本体 fill を持たないゲートでも背景が灰色へ変わらないようにする。
-            // 角ばり表示ブロックは内側の抜きも角丸ゼロにして、90° の枠を保つ。
             painter.rect_filled(
                 hover_inner,
                 hover_frame_inner_corner_radius(gate),

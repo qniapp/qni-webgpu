@@ -1,4 +1,3 @@
-
 struct PopupParams {
   viewport_min: vec2<f32>,
   viewport_size: vec2<f32>,
@@ -18,7 +17,6 @@ struct PopupParams {
 @group(0) @binding(3) var atlas_sampler: sampler;
 @group(0) @binding(4) var<storage, read> selected_state_norm: array<vec4<f32>>;
 
-// --- Atlas / glyph constants (must mirror popup_glyph_atlas.rs) ---
 const GLYPH_COUNT: u32 = 20u;
 const GLYPH_DIGIT_0: u32 = 0u;
 const GLYPH_DOT: u32 = 10u;

@@ -14,26 +14,20 @@ from qni_qiskit_backend.runners import (
 from test_conditional_gates import FakeCircuit
 from test_parity_controls import primitive_state, reference, shell
 
-
 def output(column, span=1, base_bit=0, mask=0, value=0, gate_id=7):
     return dict(gate_id=gate_id, column=column, span=span, base_bit=base_bit,
                 control_mask=mask, control_value=value)
 
-
 def request(columns, qubits, outputs):
     return parse_run_request(dict(qubits=qubits, columns=columns, shots=2048,
                                   seed=8128, outputs={"probability": outputs}))
-
 
 def saved_ops(columns, qubits, outputs):
     qc = FakeCircuit()
     add_display_saves(qc, request(columns, qubits, outputs), lambda axis: axis)
     return qc.ops
 
-
 def sample_reference(columns, qubits):
-    # Span coverage is interpreted directly, not via column_parity_targets.
-    # Other covered operations retain their existing compiler semantics.
     effective = []
     for column in columns:
         covered = set()
@@ -44,7 +38,6 @@ def sample_reference(columns, qubits):
                           for wire, token in enumerate(column)])
     return reference(effective, qubits, display_frame=True)
 
-
 def marginal(branches, span, base_bit, mask=0, value=0):
     masses = [0.0] * (1 << span)
     for weight, _, state in branches:
@@ -53,7 +46,6 @@ def marginal(branches, span, base_bit, mask=0, value=0):
                 masses[(index >> base_bit) & ((1 << span) - 1)] += weight * abs(amplitude) ** 2
     total = sum(masses)
     return [mass / total for mass in masses] if total > 1e-12 else masses
-
 
 def saved_marginal(branches, spec, qubits):
     qargs = probability_save_qargs(spec, qubits)
@@ -64,10 +56,8 @@ def saved_marginal(branches, spec, qubits):
             packed[row] += weight * abs(amplitude) ** 2
     return probability_display_response(spec, packed, qubits)["probabilities"]
 
-
 def f32(value):
     return struct.unpack("<f", struct.pack("<f", value))[0]
-
 
 def sample_unit(seed):
     s = ((seed & 0xffffffff) * 0x9E3779B9 + 0x85EBCA6B) & 0xffffffff
@@ -76,9 +66,7 @@ def sample_unit(seed):
     s ^= s >> 16
     return f32(f32(s >> 8) / 16777216.0)
 
-
 INVALID = 0xffffffff
-
 
 def sampled_outcome(probabilities, span, seed):
     if span == 0 or span > SAMPLE_DISPLAY_MAX_SPAN:
@@ -98,7 +86,6 @@ def sampled_outcome(probabilities, span, seed):
         if threshold < cdf:
             return index
     return last
-
 
 class SampleFakeTests(unittest.TestCase):
     def test_save_is_existing_probability_protocol(self):
@@ -162,7 +149,6 @@ class SampleFakeTests(unittest.TestCase):
         state = [complex(math.cos(i), math.sin(i)) / 4 for i in range(16)]
         self.assertLess(max(abs(a-b) for a, b in zip(primitive_state(qc.ops, state), state)), 1e-12)
 
-
 def span_case(span):
     def test(self):
         parsed = request([[f"Sample{span}"]], span, [output(0, span)])
@@ -170,18 +156,15 @@ def span_case(span):
                          ([[f"Sample{span}"]], span))
     return test
 
-
 def drop_case(span):
     def test(self):
         self.assertEqual(column_parity_targets([f"Sample{span}", "xpar", "zpar", "xpar"], 4),
                          [(i, t) for i, t in ((1, "xpar"), (2, "zpar"), (3, "xpar")) if i >= span])
     return test
 
-
 for _span in range(1, SAMPLE_DISPLAY_MAX_SPAN + 1):
     setattr(SampleFakeTests, f"test_parse_span_{_span}", span_case(_span))
     setattr(SampleFakeTests, f"test_parity_drop_span_{_span}", drop_case(_span))
-
 
 def rejected_case(token):
     def test(self):
@@ -189,11 +172,9 @@ def rejected_case(token):
             apply_columns_to_qiskit(FakeCircuit(), [[token]], 4)
     return test
 
-
 for _token in ("Sample", "Sample0", "Sample9", "Sample16", "Sample1<a"):
     setattr(SampleFakeTests, "test_reject_" + _token.replace("<", "_"), rejected_case(_token))
 SampleFakeTests.test_reject_huge_span = rejected_case("Sample" + "1" * 5000)
-
 
 CASES = {
     "positive_control": ([["H", "H"], ["•", "Sample1"]], 2, 1, 1, 1, 1),
@@ -223,7 +204,6 @@ CASES = {
     "measure_then_sample": ([["H"], ["•", "X"], ["Measure"],
                              ["Sample2"]], 2, 2, 0, 0, 0),
 }
-
 
 class SampleReferenceTests(unittest.TestCase):
     def test_little_endian_wire_order(self):
@@ -280,7 +260,6 @@ class SampleReferenceTests(unittest.TestCase):
         threshold = sample_unit(0)
         self.assertEqual(sampled_outcome([threshold, 1-threshold], 1, 0), 1)
 
-
 def reference_case(case):
     def test(self):
         columns, qubits, span, base, mask, value = case
@@ -290,7 +269,6 @@ def reference_case(case):
                                                    marginal(branches, span, base, mask, value))), 1e-12)
     return test
 
-
 def seeded_case(span):
     def test(self):
         values = [0.0] * (1 << span)
@@ -299,12 +277,10 @@ def seeded_case(span):
                          {(1 << span)-1})
     return test
 
-
 for _label, _case in CASES.items():
     setattr(SampleReferenceTests, "test_exact_marginal_" + _label, reference_case(_case))
 for _span in range(1, SAMPLE_DISPLAY_MAX_SPAN + 1):
     setattr(SampleReferenceTests, f"test_seeded_sparse_span_{_span}", seeded_case(_span))
-
 
 class SampleAerTests(unittest.TestCase):
     @classmethod
@@ -344,7 +320,6 @@ class SampleAerTests(unittest.TestCase):
                                  [output(2, gate_id=9), output(0)])["probability"]
         self.assertEqual([(r["gate_id"], r["probabilities"]) for r in result], [(9, [0, 1]), (7, [1, 0])])
 
-
 def aer_case(case):
     def test(self):
         columns, qubits, span, base, mask, value = case
@@ -354,10 +329,8 @@ def aer_case(case):
         self.assertLess(max(abs(a-b) for a, b in zip(got, wanted)), 0.06)
     return test
 
-
 for _label, _case in CASES.items():
     setattr(SampleAerTests, "test_probability_" + _label, aer_case(_case))
-
 
 if __name__ == "__main__":
     unittest.main()

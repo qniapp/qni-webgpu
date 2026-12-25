@@ -11,7 +11,6 @@ from .circuit import CircuitBuildError
 from .contract import RUNNERS, ContractError, parse_run_request
 from .runners import RunnerUnavailable, load_qiskit, select_runner
 
-
 class QiskitBackendHandler(BaseHTTPRequestHandler):
     server_version = "qni-qiskit-backend/0.1"
 
@@ -103,12 +102,10 @@ class QiskitBackendHandler(BaseHTTPRequestHandler):
         if os.environ.get("QNI_QISKIT_BACKEND_LOG"):
             super().log_message(format, *args)
 
-
 class QiskitBackendServer(ThreadingHTTPServer):
     default_runner: str
     allowed_runners: frozenset[str]
     proxy_token: str
-
 
 def parse_allowed_runners(raw: str) -> frozenset[str]:
     names = frozenset(name.strip() for name in raw.split(",") if name.strip())
@@ -119,7 +116,6 @@ def parse_allowed_runners(raw: str) -> frozenset[str]:
         raise argparse.ArgumentTypeError(f"unknown runner: {', '.join(unknown)}")
     return names
 
-
 def make_server(
     host: str,
     port: int,
@@ -129,10 +125,6 @@ def make_server(
 ) -> QiskitBackendServer:
     if default_runner not in allowed_runners:
         raise ValueError("default runner must be one of the allowed runners")
-    # qiskit の初回読み込みはワーカースレッドで行うと次のシミュレーションが
-    # SIGSEGV で落ちる。リクエストを受ける前に main スレッドで済ませておく。
-    # qiskit が入っていない環境ではサーバ自体は起動させ、実行要求の時点で
-    # 従来どおりランナー利用不可のエラーを返す。
     if any(name.startswith("qiskit-") for name in allowed_runners):
         try:
             load_qiskit()
@@ -144,13 +136,11 @@ def make_server(
     server.proxy_token = proxy_token
     return server
 
-
 def read_proxy_token(raw_token: str, token_file: str) -> str:
     if not token_file:
         return raw_token
     with open(token_file, encoding="utf-8") as handle:
         return handle.read().strip()
-
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="QNI local Qiskit backend")

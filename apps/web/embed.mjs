@@ -27,10 +27,7 @@ async function initialize() {
     })
   }
   if (!response.ok) throw new QniStartupError('load-failed', `Wasm download failed: ${response.status}`, { detail: { status: response.status } })
-  // Fetch delivers decoded bytes, whereas Content-Length may describe compressed
-  // bytes. Only use a known identity-encoded length for a percentage.
   const length = Number(response.headers.get('content-length'))
-  // CORS can hide Content-Encoding even when Content-Length is exposed.
   const total = response.type !== 'cors' && !response.headers.get('content-encoding') && length > 0 ? length : null
   let loaded = 0
   let input = response
@@ -46,8 +43,6 @@ async function initialize() {
         publish({ stage: 'compile', loaded, total })
       },
     }))
-    // Keep application/wasm so wasm-bindgen uses instantiateStreaming. This is
-    // a streaming Response, never a collected ArrayBuffer or buffered clone.
     input = new Response(body, { headers: response.headers })
   }
   let value
@@ -68,7 +63,6 @@ async function initialize() {
   return value
 }
 
-/** Start wasm fetching/streaming compilation before a canvas is connected. */
 export function prepareEmbed() {
   const early = preflightSync()
   if (early) return Promise.reject(early)
@@ -82,7 +76,6 @@ export function prepareEmbed() {
   return initialization
 }
 
-// Probe and runner waits have independent GPU deadlines; downloading is never timed.
 function startWithTimeout(start, timeoutMs, dispose = runner => {
   try { runner.destroy() } finally { runner.free() }
 }) {
@@ -105,25 +98,13 @@ function startWithTimeout(start, timeoutMs, dispose = runner => {
     }, error => {
       clearTimeout(timer)
       reject(error)
-    }).catch(() => {}) // Late cleanup must not produce an unhandled rejection.
+    }).catch(() => {})
   })
 }
 
-/**
- * Start a local WebGPU editor on a connected canvas, including in a shadow root.
- * @param {HTMLCanvasElement} canvas
- * @param {string} circuit Quirk-style JSON, e.g. '{"cols":[["H"]]}'.
- * @param {{showStatePanel?: boolean, palette?: string[], maxWireCount?: number, showRestartButton?: boolean, onRestart?: function, onProgress?: function, onDeviceLost?: function, startupTimeoutMs?: number}} settings
- *   `palette` lists gate tokens like qni's `mini_qni` filter, e.g. ['|0>', 'H'].
- *   `maxWireCount` is qni's `data-max-wire-count`: the editor adds no empty
- *   wire beyond it, e.g. 1 keeps a one-qubit circuit on one wire while dragging.
- * @returns {Promise<{destroy(): void, circuitJSON(): string, preferredHeight(widthCssPx: number): number, selectStep(n: number): void, selectedStep(): number | null, stepCount(): number, readStateVector(): Promise<Float32Array>}>}
- */
 export async function startEmbed(canvas, circuit, { showStatePanel = true, palette, maxWireCount, showRestartButton = false, onRestart, onProgress, onDeviceLost, startupTimeoutMs = 20_000 } = {}) {
   let destroyed = false
   let deviceLost = false
-  // Defer host actions until egui releases its mutable app borrow. The host
-  // may synchronously export the circuit and destroy/recreate this runner.
   const restart = showRestartButton && onRestart ? () => queueMicrotask(() => {
     if (!destroyed && !deviceLost) onRestart()
   }) : undefined
@@ -178,7 +159,6 @@ export async function startEmbed(canvas, circuit, { showStatePanel = true, palet
     selectStep(n) { requireRunner(); return runner.selectStep(n) },
     selectedStep() { requireRunner(); return runner.selectedStep() ?? null },
     stepCount() { requireRunner(); return runner.stepCount() },
-    // Explicitly requested GPU readback, never part of rendering.
     async readStateVector() { requireRunner(); return runner.read_state_vector() },
     destroy() {
       if (destroyed) return

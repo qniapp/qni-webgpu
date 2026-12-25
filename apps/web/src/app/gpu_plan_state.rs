@@ -1,9 +1,3 @@
-//! GPU plan state owned by `QniApp`.
-//!
-//! This keeps the dirty flag, latest linearised op stream, and per-gate GPU
-//! output slots together. The actual simulation still runs only in WebGPU;
-//! this state only tracks what the next recompute should dispatch.
-
 use std::collections::HashMap;
 
 use crate::app::GateId;
@@ -18,20 +12,12 @@ pub(crate) struct GpuPlanState {
     revision: u64,
     snapshot_slot_count: usize,
     bloch_slots: HashMap<GateId, SlotIndex<Bloch>>,
-    /// Same idea for measurement gates → `measurement_aux_buffer` slot.
     measurement_slots: HashMap<GateId, SlotIndex<Measurement>>,
-    /// Multi-variable / negated conditional gates → evaluated aux slot.
     condition_slots: HashMap<GateId, SlotIndex<Measurement>>,
     postselection_slots: HashMap<GateId, SlotIndex<crate::gpu::Postselection>>,
-    /// Probability displays → `probability_output` slot.
     probability_slots: HashMap<GateId, SlotIndex<Probability>>,
-    /// Amplitude displays → `amplitude_output` slot.
     amplitude_slots: HashMap<GateId, SlotIndex<Amplitude>>,
-    /// Density Matrix displays → `density_output` slot.
     density_slots: HashMap<GateId, SlotIndex<Density>>,
-    /// Conditional gate → measurement it reads, for the latest `sim_ops`.
-    /// Lets the circuit paint a skipped conditional gate in qni's disabled
-    /// colour; the outcome itself is read on the GPU.
     flag_sources: FlagSources,
     capacity_error: Option<String>,
 }
@@ -72,11 +58,6 @@ impl GpuPlanState {
     }
 
     pub(crate) fn mark_live_drag_dirty(&mut self) {
-        // A snapped drag needs a fresh GPU plan, but the circuit is drawn once
-        // before the recompute callback replaces slot maps. Keep the previous
-        // display slots so Probability / Amplitude / Density / Bloch blocks
-        // keep showing the last GPU result instead of flashing to their static
-        // fallback icon for that frame.
         self.needs_recompute = true;
         self.capacity_error = None;
     }
@@ -209,8 +190,6 @@ impl GpuPlanState {
         self.measurement_slots.get(&gate_id).copied()
     }
 
-    /// What conditional gate `gate_id` reads in the latest plan; `None` before
-    /// the gate has been planned.
     pub(crate) fn flag_source(&self, gate_id: GateId) -> Option<&FlagSource> {
         self.flag_sources.source(gate_id)
     }

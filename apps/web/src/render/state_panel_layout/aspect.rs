@@ -3,10 +3,6 @@ use eframe::egui;
 use crate::app::QniApp;
 
 impl QniApp {
-    /// Aspect popover layout. Anchored just below the dimensions trigger and
-    /// expanded left from the state-vector panel's right edge so the trigger
-    /// remains clickable for close/toggle while the popover right edge still
-    /// matches the panel right edge. Chrome and rows mirror the Circuit picker.
     pub(crate) fn aspect_popover_layout(
         panel_rect: egui::Rect,
         dims_rect: egui::Rect,

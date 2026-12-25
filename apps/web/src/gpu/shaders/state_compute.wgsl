@@ -1,4 +1,3 @@
-
 struct GateParams {
   m00: vec2<f32>,
   m01: vec2<f32>,
@@ -12,7 +11,6 @@ struct GateParams {
   condition_slot: u32,
 };
 
-// Rust `GATE_UNCONDITIONAL` (`u32::MAX`).
 const UNCONDITIONAL: u32 = 0xFFFFFFFFu;
 
 @group(0) @binding(0) var<storage, read> state_in: array<vec2<f32>>;
@@ -53,7 +51,6 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       return;
     }
   }
-  // Write1 retains its per-pair conditional swap. Write0 uses measurement + X.
   if (params.mode == 2u) {
     let mag0 = a0.x * a0.x + a0.y * a0.y;
     let mag1 = a1.x * a1.x + a1.y * a1.y;

@@ -5,8 +5,6 @@ pub(crate) mod flexoki;
 #[cfg(test)]
 mod regression_tests;
 
-/// Currently shipped visual theme. Additional themes should add another
-/// `ThemeKind` variant and a sibling constructor next to `flexoki_light`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ThemeKind {
     FlexokiLight,
@@ -14,9 +12,6 @@ pub(crate) enum ThemeKind {
 
 pub(crate) const DEFAULT_THEME: ThemeKind = ThemeKind::FlexokiLight;
 
-/// Resolved application colours. Call sites consume semantic roles only; raw
-/// palette tones live in `colors/flexoki.rs` so future theme switching
-/// stays a data change instead of a render-code hunt.
 #[derive(Clone, Copy)]
 pub(crate) struct Colors {
     pub(crate) background: egui::Color32,
@@ -127,7 +122,6 @@ impl Theme {
         visuals.faint_bg_color = self.colors.surface;
         visuals.extreme_bg_color = self.colors.background;
         visuals.hyperlink_color = self.colors.semantic_on;
-        // Pale selection keeps near-black glyphs readable.
         visuals.selection.bg_fill = flexoki::BLUE_100;
         visuals.selection.stroke = egui::Stroke::NONE;
         ctx.set_visuals(visuals);
@@ -162,7 +156,6 @@ pub(crate) fn lerp_color(a: egui::Color32, b: egui::Color32, t: f32) -> egui::Co
     )
 }
 
-/// Strict Flexoki Light using named tones from `colors/flexoki.rs`.
 fn flexoki_light() -> Colors {
     Colors {
         background: flexoki::BG_2,
@@ -250,7 +243,6 @@ fn flexoki_light() -> Colors {
     }
 }
 
-/// Distinct Flexoki accent colors for shared circuit parameters (`γ`, `β`, ...).
 pub(crate) fn param_accent_color(index: usize) -> egui::Color32 {
     const PALETTE: [egui::Color32; 5] = [
         flexoki::BLUE_600,

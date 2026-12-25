@@ -23,10 +23,6 @@ impl QniApp {
             .unwrap_or(0)
     }
 
-    /// Refresh the simulation operation list + per-gate slot lookups when
-    /// something changed (qubits added, gates rearranged, etc.). Returns the
-    /// recompute flag to pass into rendering; false if we punted because the GPU
-    /// target wasn't ready yet.
     pub(crate) fn process_gpu_recompute(
         &mut self,
         target_format: Option<eframe::wgpu::TextureFormat>,
@@ -54,9 +50,6 @@ impl QniApp {
                 if let Some(drag) = self.dragging.filter(|_| self.dragging_live_snap.is_none()) {
                     gpu_gates.to_mut().retain(|gate| gate.id != drag.id);
                 }
-                // Cache every semantic step snapshot on the GPU, qni-style.
-                // Hover / breakpoint changes later select a cached slot via
-                // copy-only preview updates instead of rerunning simulation.
                 let snapshot_slot_count = Self::step_snapshot_slot_count_for(gpu_gates.as_ref());
                 if snapshot_slot_count > MAX_STEP_SNAPSHOT_SLOTS {
                     let message = format!(

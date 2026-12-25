@@ -43,7 +43,6 @@ impl QniApp {
                 .iter()
                 .any(|g| g.id == gate_id && g.flag.is_some());
         }
-        // Highlight source measurements when hovering a conditional gate
         if self
             .gpu_plan
             .flag_sources()
@@ -52,7 +51,6 @@ impl QniApp {
         {
             return true;
         }
-        // Highlight downstream conditional gates when hovering a Measure>flag gate
         self.gpu_plan
             .flag_sources()
             .referenced_measurements(gate_id)
@@ -99,7 +97,6 @@ impl QniApp {
                     continue;
                 }
 
-                // 1) Click existing flag label to edit immediately
                 if let Some(info) =
                     flag_label_info(gate, &render_columns, metrics, projection, None)
                 {
@@ -118,7 +115,6 @@ impl QniApp {
                     }
                 }
 
-                // 2) Double-click or right-click gate body to add/edit flag on any Measure / is_ifable gate
                 let center = gate_square_center(projection, gate_draw_pos(gate, None));
                 let body_rect =
                     egui::Rect::from_center_size(center, egui::vec2(GATE_SIZE, GATE_SIZE));
@@ -229,7 +225,6 @@ impl QniApp {
                     .show(ui, |ui| {
                         ui.set_width(inner_w);
 
-                        // Row 1: prefix + monospace input + clear button
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 5.0;
                             ui.visuals_mut().widgets.inactive.bg_stroke =
@@ -271,7 +266,6 @@ impl QniApp {
                             }
                         });
 
-                        // Row 2: 1-click 3-state toggle chips for earlier measured flags
                         if !is_measure && !available_flags.is_empty() {
                             ui.add_space(6.0);
                             let parsed_cond = FlagCondition::parse(&ed.draft);

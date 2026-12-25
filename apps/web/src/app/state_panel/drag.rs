@@ -4,9 +4,6 @@ use crate::app::QniApp;
 use crate::render::StatePanelLayout;
 
 impl QniApp {
-    /// Drag-to-move the panel via the header strip. The corner-handle
-    /// areas are excluded so dragging from a corner is interpreted as
-    /// resize (handled separately).
     pub(crate) fn process_state_panel_strip_drag(
         &mut self,
         ui: &mut egui::Ui,

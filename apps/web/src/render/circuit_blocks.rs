@@ -27,10 +27,6 @@ pub(crate) fn circuit_block_label_font() -> egui::FontId {
     egui::FontId::monospace(CIRCUIT_BLOCK_LABEL_FONT_SIZE)
 }
 
-/// Circuit-local rect of a block body, borders included. Spans the block's
-/// columns edge to edge horizontally and, vertically, the step-preview bars
-/// plus padding and rules.
-/// `None` when the layout has no wires or does not reach the block yet.
 pub(crate) fn circuit_block_rect(
     block: &CircuitBlock,
     metrics: &LayoutMetrics,
@@ -73,8 +69,6 @@ pub(crate) fn circuit_block_label_center(
     }
 }
 
-/// Clickable line box of a label: the block width, or the text width when
-/// the label overflows the block.
 pub(crate) fn circuit_block_label_rect(
     body: egui::Rect,
     slot: CircuitBlockLabelSlot,
@@ -89,8 +83,6 @@ pub(crate) fn circuit_block_label_rect(
     )
 }
 
-/// Screen-space hit box for the single, upright label left of a portrait block.
-/// Portrait labels use the `Top` editor slot.
 pub(crate) fn circuit_block_vertical_label_rect(body: egui::Rect, text_width: f32) -> egui::Rect {
     egui::Rect::from_min_size(
         egui::pos2(
@@ -137,10 +129,6 @@ pub(crate) fn circuit_block_label_width(ctx: &egui::Context, label: &str) -> f32
 }
 
 impl QniApp {
-    /// The block part under a circuit-local `cursor`. Handles win over
-    /// labels and bodies of every block, since they overhang the block edges;
-    /// where two touching blocks share an edge, the block under the cursor
-    /// owns it.
     pub(crate) fn circuit_block_hover_at(
         &self,
         cursor: egui::Pos2,

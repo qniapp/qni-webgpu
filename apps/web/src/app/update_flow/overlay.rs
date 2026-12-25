@@ -64,7 +64,6 @@ impl QniApp {
         }
         if !self.state_panel_visible() && self.local_state_vector_active() {
             if let Some(target_format) = target_format {
-                // Hidden panels still maintain GPU snapshots for displays and the runner API.
                 let callback = crate::gpu::StateVectorComputeCallback {
                     update: self.state_vector_update(),
                     target_format,
@@ -103,10 +102,6 @@ impl QniApp {
         if let Some(content_rect) = circuit_frame.content_rect {
             let projection = self.circuit_projection(content_rect, self.circuit_scroll_time);
             self.draw_circuit_block_drag_overlay(&overlay_painter, projection, colors);
-            // Paint display popovers in the foreground overlay so they sit above
-            // the palette. Use the full screen rect as the GPU value viewport:
-            // scrolled circuit content can have a negative rect origin, while
-            // egui clamps callback viewports to the visible screen.
             self.draw_bloch_hover_popup(
                 &overlay_painter,
                 screen_rect,
@@ -130,8 +125,6 @@ impl QniApp {
             );
         }
 
-        // Tooltip is drawn last so it sits on top of the drag preview / state
-        // panel / everything else in the overlay layer.
         self.draw_palette_tooltip(&overlay_painter, screen_rect, colors);
     }
 }

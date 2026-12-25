@@ -13,7 +13,6 @@ export function aggregateExpectedRows(instance: AggregateInstance, input: number
       for (const position of [y, Math.min(y + 1, body)]) {
         const ratio = position / rowH
         const gap = Math.abs(ratio - Math.round(ratio))
-        // Exact boundaries are safe (and unavoidable for aligned integer-height fixtures).
         if (gap > 0 && gap < 1e-3) {
           throw Error(`case error aggregate slot ${instance.slot}: row ${y} near boundary (${ratio})`)
         }

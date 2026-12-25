@@ -6,11 +6,6 @@ use crate::colors::Colors;
 use crate::constants::{STATE_PANEL_CORNER_RADIUS, STATE_RESIZE_HIT_PAD};
 
 impl QniApp {
-    /// Hit rect for the strip's dimensions text ("C × R = N states ▾"),
-    /// which is wheel-scrollable for aspect ±1 and click-able to open the
-    /// aspect popover. Computed by measuring the text with the actual font
-    /// so the rect exactly tracks the rendered glyphs; expanded by a few
-    /// px on all sides for forgiving clicks.
     pub(crate) fn dims_text(layout: &StatePanelLayout) -> String {
         let states_label = if layout.state_count == 1 {
             "state"
@@ -35,9 +30,6 @@ impl QniApp {
             egui::vec2(state_rect.width(), layout.handle_height.max(6.0)),
         );
         let strip_padding_x = STATE_PANEL_CORNER_RADIUS + 6.0;
-        // Must mirror the strip_font in state_panel_draw.rs — both must
-        // sit at 14px for the hit-test rect to line
-        // up with what the user actually sees.
         let font = egui::FontId::monospace(crate::tailwind::TEXT_SM);
         let text = Self::dims_text(layout);
         let measure_color = Colors::new().aspect_text_current;
@@ -52,11 +44,6 @@ impl QniApp {
         hit.intersect(handle_rect)
     }
 
-    /// Hit rect for grabbing one corner. The visible handle is an arc of
-    /// the panel's rounded inner edge, but for clicks we expose the full
-    /// `R × R` square at the corner (the panel's rounded-corner bounding
-    /// box) inflated by `STATE_RESIZE_HIT_PAD` so the corner is forgiving
-    /// to grab even when the cursor isn't right on the curve.
     pub(crate) fn resize_handle_hit_rect(
         layout: &StatePanelLayout,
         offset: egui::Vec2,

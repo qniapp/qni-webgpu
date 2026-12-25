@@ -27,7 +27,6 @@ async function main() {
     options[match[1]] = match[2]
   }
   if (!options.output) throw Error('--output=PATH is required')
-  // Check explicit inputs before invoking Cargo or opening a device.
   const load = (path: string) => {
     const code = readFileSync(path, 'utf8')
     if (!code.trim()) throw Error(`Empty shader: ${path}`)
@@ -57,14 +56,12 @@ async function main() {
               const b = device.createBuffer({ size, usage }); buffers.push(b); return b
             }
             const states = [0, 1].map(() => buffer(count * 8, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST))
-            // Seed a selected basis state; all remaining bytes are WebGPU-zero-initialized.
             device.queue.writeBuffer(states[0], params.control_value * 8, new Float32Array([1, 0]))
             const data = pack('ArithmeticParams', params)
             const uniform = buffer(data.byteLength, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST)
             device.queue.writeBuffer(uniform, 0, data)
             const groups = [0, 1].map((i) => device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
               entries: [states[i], states[1 - i], uniform].map((b, binding) => ({ binding, resource: { buffer: b } })) }))
-            // Command buffers are single-use: pre-encode every warmup and measured batch.
             return Array.from({ length: warmupCount + sampleCount }, () => {
               const encoder = device.createCommandEncoder(), pass = encoder.beginComputePass()
               pass.setPipeline(pipeline)
@@ -85,7 +82,6 @@ async function main() {
             assertHealthy()
             return ms
           }
-          // No compilation, allocation, encoding, or readback inside the timed region.
           for (let i = 0; i < warmupCount; i++) {
             const order = commands.length === 2 && i % 2 ? [1, 0] : commands.map((_, j) => j)
             for (const j of order) await submit(j)

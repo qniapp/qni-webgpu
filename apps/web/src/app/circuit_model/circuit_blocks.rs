@@ -1,16 +1,3 @@
-//! Labelled circuit blocks (qni `circuit-block`).
-//!
-//! A block groups a contiguous run of circuit columns under a label. In the
-//! circuit JSON it is written as an `["{<label>"]` column before its first
-//! gate column and a `["}"]` column after its last one; neither marker is a
-//! circuit step. Blocks are purely presentational and never reach the
-//! simulation plan.
-//!
-//! Blocks are stored as half-open column ranges `[start, end)` over the same
-//! semantic column index the gates use. Every editor operation that shifts
-//! gate columns applies the same column transform here, so a block keeps
-//! wrapping the gates it was drawn around.
-
 use std::collections::BTreeSet;
 
 use super::CircuitColumnIndex;
@@ -31,7 +18,6 @@ impl CircuitBlock {
         CircuitColumnIndex::new(self.start)
     }
 
-    /// First column after the block (exclusive end).
     pub(crate) fn end(&self) -> CircuitColumnIndex {
         CircuitColumnIndex::new(self.end)
     }
@@ -39,23 +25,17 @@ impl CircuitBlock {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum CircuitBlockError {
-    /// `start >= end`: a block must contain at least one column.
     Empty,
-    /// The block starts before the previous block ends. Blocks never nest or
-    /// overlap.
     Overlap,
-    /// No block has the given index.
     Missing,
 }
 
-/// Ordered, non-overlapping, non-empty circuit blocks.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct CircuitBlocks {
     blocks: Vec<CircuitBlock>,
 }
 
 impl CircuitBlocks {
-    /// Append a block after every existing block.
     pub(crate) fn push(
         &mut self,
         label: String,
@@ -73,7 +53,6 @@ impl CircuitBlocks {
         Ok(())
     }
 
-    /// Insert a block anywhere between the existing ones and return its index.
     pub(crate) fn insert(
         &mut self,
         label: String,
@@ -93,7 +72,6 @@ impl CircuitBlocks {
         Ok(index)
     }
 
-    /// Whether no block covers any of the columns `[start, end)`.
     pub(crate) fn is_free(&self, start: usize, end: usize) -> bool {
         self.blocks
             .iter()
@@ -113,7 +91,6 @@ impl CircuitBlocks {
         Ok(())
     }
 
-    /// Change the column range of a block without passing its neighbours.
     pub(crate) fn resize(
         &mut self,
         index: usize,
@@ -143,8 +120,6 @@ impl CircuitBlocks {
         Ok(())
     }
 
-    /// Move a block so it starts at `start`, keeping its width, and return its
-    /// new index. The block may jump over a neighbour but never overlap one.
     pub(crate) fn move_to(
         &mut self,
         index: usize,
@@ -181,14 +156,10 @@ impl CircuitBlocks {
         self.blocks.clear();
     }
 
-    /// Exclusive end of the last block, or 0 when there are no blocks.
     pub(crate) fn column_count(&self) -> usize {
         self.blocks.last().map_or(0, |block| block.end)
     }
 
-    /// `width` new columns were inserted before column `at`. An insertion
-    /// strictly inside a block widens it; one at or before a block's first
-    /// column moves the whole block right.
     pub(crate) fn insert_columns(&mut self, at: CircuitColumnIndex, width: usize) {
         let at = at.as_usize();
         for block in &mut self.blocks {
@@ -201,9 +172,6 @@ impl CircuitBlocks {
         }
     }
 
-    /// The gate starting at `column` grew `delta` columns wider. The new
-    /// columns belong to whatever block holds `column`; later blocks move
-    /// right.
     pub(crate) fn widen_column(&mut self, column: CircuitColumnIndex, delta: usize) {
         let column = column.as_usize();
         for block in &mut self.blocks {
@@ -216,8 +184,6 @@ impl CircuitBlocks {
         }
     }
 
-    /// Columns `[at, at + width)` were removed and later columns shifted left.
-    /// Blocks left without any column disappear.
     pub(crate) fn remove_columns(&mut self, at: CircuitColumnIndex, width: usize) {
         let at = at.as_usize();
         let removed_end = at.saturating_add(width);
@@ -225,9 +191,6 @@ impl CircuitBlocks {
         self.remap(remap);
     }
 
-    /// Empty columns were collapsed so that only `occupied` columns remain,
-    /// renumbered densely from 0. Blocks left without any occupied column
-    /// disappear (qni drops empty blocks the same way on `removeEmptySteps`).
     pub(crate) fn compact_to(&mut self, occupied: &BTreeSet<usize>) {
         self.remap(|column| occupied.range(..column).count());
     }

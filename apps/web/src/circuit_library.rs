@@ -1,11 +1,3 @@
-//! Browser-local named circuit library backed by localStorage.
-//!
-//! This is intentionally UI-free. Future menu/command surfaces call these
-//! functions; the editor state, URL, undo stack, and GPU plan remain owned by
-//! `QniApp`. The stored circuit body is the same canonical `{"cols":[...]}`
-//! JSON used in URL hashes, so the library does not introduce a second circuit
-//! format.
-
 #[cfg(target_arch = "wasm32")]
 mod wasm {
     use std::cell::Cell;

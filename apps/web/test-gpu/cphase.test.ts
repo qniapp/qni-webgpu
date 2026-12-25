@@ -1,8 +1,3 @@
-// Same-column P gates with one angle form a multi-controlled phase (issue #57).
-// `linearize_ops` emits each group as one phase gate on the top wire controlled
-// by the other members (plus the column's • / ◦); these cases run that op shape
-// on the real WGSL kernels and compare against closed-form CPHASE amplitudes,
-// not against a replay of the same ops.
 import { test } from 'node:test'
 import { openGpu } from './gpu'
 import { createRig } from './rig'
@@ -11,7 +6,6 @@ import type { C } from './reference'
 import { compare } from './check'
 import { wgsl } from './app-source'
 
-// e^{iφ} applies to basis index i when (i & mask) === value.
 type Phase = { angle: number; mask: number; value: number }
 
 const uniform = (qubits: number): C[] =>
@@ -32,7 +26,6 @@ type Case = RecomputeCase & { init: C[]; phases: Phase[] }
 
 const cases: Case[] = [
   {
-    // Tutorial cphase.html: P(π/4) on bits 0 and 2 of |+++>.
     name: 'CPHASE P(π/4) · P(π/4)',
     qubits: 3,
     init: uniform(3),
@@ -74,7 +67,6 @@ const cases: Case[] = [
     { outcome: 1, name: 'conditional CPHASE applies after measuring 1' },
     { outcome: 0, name: 'conditional CPHASE is skipped after measuring 0' },
   ].map(({ outcome, name }) => {
-    // Bit 0 holds a definite `outcome`; bits 1, 2 are |+>.
     const init: C[] = Array.from({ length: 8 }, (_, i) =>
       (i & 1) === outcome ? [Math.fround(0.5), 0] : [0, 0],
     )

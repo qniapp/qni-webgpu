@@ -23,14 +23,11 @@ MAX_DENSITY_OUTPUTS = 16
 MAX_DENSITY_SPAN = 8
 RUNNERS = frozenset({"mock", "qiskit-cpu-dev", "qiskit-gpu"})
 
-
 class ContractError(ValueError):
     pass
 
-
 class QubitCountError(ValueError):
     pass
-
 
 @dataclass(frozen=True)
 class QubitCapacity:
@@ -54,7 +51,6 @@ class QubitCapacity:
 
     def contains(self, count: QubitCount) -> bool:
         return count.value <= self.value
-
 
 @dataclass(frozen=True)
 class QubitCount:
@@ -85,7 +81,6 @@ class QubitCount:
     def __int__(self) -> int:
         return self.value
 
-
 @dataclass(frozen=True)
 class AmplitudeOutputRequest:
     gate_id: int
@@ -96,7 +91,6 @@ class AmplitudeOutputRequest:
     control_value: int
     phase_lock_enabled: bool
 
-
 @dataclass(frozen=True)
 class BlochOutputRequest:
     gate_id: int
@@ -104,7 +98,6 @@ class BlochOutputRequest:
     wire: int
     control_mask: int
     control_value: int
-
 
 @dataclass(frozen=True)
 class ProbabilityOutputRequest:
@@ -115,7 +108,6 @@ class ProbabilityOutputRequest:
     control_mask: int
     control_value: int
 
-
 @dataclass(frozen=True)
 class DensityOutputRequest:
     gate_id: int
@@ -124,7 +116,6 @@ class DensityOutputRequest:
     base_bit: int
     control_mask: int
     control_value: int
-
 
 @dataclass(frozen=True)
 class RunRequest:
@@ -137,7 +128,6 @@ class RunRequest:
     bloch_outputs: list[BlochOutputRequest]
     probability_outputs: list[ProbabilityOutputRequest]
     density_outputs: list[DensityOutputRequest]
-
 
 def parse_run_request(
     payload: dict[str, Any],
@@ -206,7 +196,6 @@ def parse_run_request(
         density_outputs=density_outputs,
     )
 
-
 def parse_amplitude_outputs(
     outputs: dict[str, Any], columns: list[list[Any]], qubits: QubitCount
 ) -> list[AmplitudeOutputRequest]:
@@ -222,7 +211,6 @@ def parse_amplitude_outputs(
     if len(raw_outputs) > MAX_AMPLITUDE_OUTPUTS:
         raise ContractError(f"at most {MAX_AMPLITUDE_OUTPUTS} amplitude outputs are supported")
     return [parse_amplitude_output(raw, columns, qubits) for raw in raw_outputs]
-
 
 def parse_amplitude_output(
     raw: Any, columns: list[list[Any]], qubits: QubitCount
@@ -263,7 +251,6 @@ def parse_amplitude_output(
         phase_lock_enabled=phase_lock_enabled,
     )
 
-
 def parse_bloch_outputs(
     outputs: dict[str, Any], columns: list[list[Any]], qubits: QubitCount
 ) -> list[BlochOutputRequest]:
@@ -275,7 +262,6 @@ def parse_bloch_outputs(
     if len(raw_outputs) > MAX_BLOCH_OUTPUTS:
         raise ContractError(f"at most {MAX_BLOCH_OUTPUTS} bloch outputs are supported")
     return [parse_bloch_output(raw, columns, qubits) for raw in raw_outputs]
-
 
 def parse_bloch_output(
     raw: Any, columns: list[list[Any]], qubits: QubitCount
@@ -300,7 +286,6 @@ def parse_bloch_output(
         raise ContractError("bloch control_value is out of range")
     if control_value & ~control_mask:
         raise ContractError("bloch control_value must be a subset of control_mask")
-    # q0=LSB: web ビット位置 = wire（恒等写像）。runners.py の bloch_control_bits と同じ。
     target_bit = wire
     non_target_control_count = sum(
         1 for bit in range(qubits.value) if control_mask & (1 << bit) and bit != target_bit
@@ -317,7 +302,6 @@ def parse_bloch_output(
         control_value=control_value,
     )
 
-
 def parse_probability_outputs(
     outputs: dict[str, Any], columns: list[list[Any]], qubits: QubitCount
 ) -> list[ProbabilityOutputRequest]:
@@ -329,7 +313,6 @@ def parse_probability_outputs(
     if len(raw_outputs) > MAX_PROBABILITY_OUTPUTS:
         raise ContractError(f"at most {MAX_PROBABILITY_OUTPUTS} probability outputs are supported")
     return [parse_probability_output(raw, columns, qubits) for raw in raw_outputs]
-
 
 def parse_probability_output(
     raw: Any, columns: list[list[Any]], qubits: QubitCount
@@ -374,7 +357,6 @@ def parse_probability_output(
         control_value=control_value,
     )
 
-
 def parse_density_outputs(
     outputs: dict[str, Any], columns: list[list[Any]], qubits: QubitCount
 ) -> list[DensityOutputRequest]:
@@ -386,7 +368,6 @@ def parse_density_outputs(
     if len(raw_outputs) > MAX_DENSITY_OUTPUTS:
         raise ContractError(f"at most {MAX_DENSITY_OUTPUTS} density outputs are supported")
     return [parse_density_output(raw, columns, qubits) for raw in raw_outputs]
-
 
 def parse_density_output(
     raw: Any, columns: list[list[Any]], qubits: QubitCount
@@ -433,12 +414,10 @@ def parse_density_output(
         control_value=control_value,
     )
 
-
 def optional_int(raw: dict[str, Any], key: str, subject: str, *, default: int) -> int:
     if key not in raw:
         return default
     return required_int(raw, key, subject)
-
 
 def required_int(raw: dict[str, Any], key: str, subject: str) -> int:
     value = raw.get(key)

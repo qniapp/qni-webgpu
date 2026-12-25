@@ -28,7 +28,6 @@ use crate::startup_error::{startup_error, StartupErrorCode};
 #[cfg(any(target_arch = "wasm32", test))]
 fn web_wgpu_setup() -> eframe::egui_wgpu::WgpuSetup {
     let mut setup = eframe::egui_wgpu::WgpuSetupCreateNew::without_display_handle();
-    // Quantum compute shaders require WebGPU; WebGL cannot run this app.
     setup.instance_descriptor.backends = eframe::wgpu::Backends::BROWSER_WEBGPU;
     eframe::egui_wgpu::WgpuSetup::CreateNew(setup)
 }
@@ -50,7 +49,6 @@ mod web_backend_tests {
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::prelude::*;
 
-/// Owns one canvas runner. Call `destroy` before removing its canvas.
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
 pub struct QniRunner {
@@ -66,7 +64,6 @@ impl QniRunner {
         self.runner.destroy();
     }
 
-    /// Current committed circuit metadata, scoped to this editor. No GPU readback.
     pub fn circuit_json(&self) -> Result<String, JsValue> {
         self.runner
             .app_mut::<QniApp>()
@@ -74,7 +71,6 @@ impl QniRunner {
             .ok_or_else(|| JsValue::from_str("Circuit runner is unavailable"))
     }
 
-    /// Preferred canvas height in CSS pixels, without GPU readback.
     pub fn preferred_height(&self, width_css_px: f32) -> Result<f32, JsValue> {
         if !width_css_px.is_finite() || width_css_px <= 0.0 {
             return Err(JsValue::from_str("width must be finite and positive"));
@@ -85,7 +81,6 @@ impl QniRunner {
             .ok_or_else(|| JsValue::from_str("Circuit runner is unavailable"))
     }
 
-    /// Lock the zero-based semantic column, just like clicking a UI step.
     #[wasm_bindgen(js_name = selectStep)]
     pub fn select_step(&self, value: JsValue) -> Result<(), JsValue> {
         let value = value
@@ -116,8 +111,6 @@ impl QniRunner {
             .ok_or_else(|| JsValue::from_str("Circuit runner is unavailable"))
     }
 
-    /// Explicit on-demand readback, scoped to this runner and queue ordered
-    /// after any pending circuit recompute or step selection.
     pub async fn read_state_vector(&self) -> Result<js_sys::Float32Array, JsValue> {
         {
             let mut app = self
@@ -250,9 +243,6 @@ pub async fn start(canvas: web_sys::HtmlCanvasElement) -> Result<QniRunner, JsVa
     start_runner(canvas, None).await
 }
 
-/// Starts an isolated, local-WebGPU-only editor without URL or browser storage.
-/// `palette` restricts the palette to the listed gate tokens; `undefined`
-/// keeps the full palette. `max_wire_count` is qni's `data-max-wire-count`.
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
 pub async fn start_embed(
@@ -309,16 +299,11 @@ async fn start_runner(
             wgpu_setup: setup,
             ..Default::default()
         },
-        // An autofocused INPUT scrolls the host article to the embed on load.
         text_agent_autofocus: standalone,
         should_prevent_default: Box::new(move |event| {
             if standalone {
                 return true;
             }
-            // Capture interactive targets synchronously at touchstart. That
-            // cancellation owns the gesture; movement must not cancel a
-            // native article scroll that started on empty canvas space.
-            // Cancelable releases still suppress compatibility mouse events.
             match event {
                 egui::Event::PointerButton {
                     pos, pressed: true, ..
@@ -371,33 +356,22 @@ async fn start_runner(
 
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
-/// Standalone test harness only: reads the buffer last published by any runner's
-/// GPU preparation. Does not synchronize a pending selection or identify an embed.
-/// Embedders must use their QniRunner's read_state_vector instead.
 pub async fn read_state_vector() -> Result<js_sys::Float32Array, wasm_bindgen::JsValue> {
     gpu::read_state_vector_impl().await
 }
 
-/// Test-only on-demand readback for Bloch vectors. Triggers a fresh
-/// staging-buffer copy + `map_async` against `bloch_output_buffer` and
-/// returns `[gate_id, x, y, z, …]` once the GPU finishes. Production code
-/// never calls this — the rendering shaders read the same buffer directly.
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
 pub async fn read_bloch_vectors() -> Result<js_sys::Float32Array, wasm_bindgen::JsValue> {
     gpu::read_bloch_vectors_impl().await
 }
 
-/// Test-only on-demand readback for measurement outcomes. Returns
-/// `[gate_id, outcome, …]` (outcome is `0.0` or `1.0`).
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
 pub async fn read_measurement_outcomes() -> Result<js_sys::Float32Array, wasm_bindgen::JsValue> {
     gpu::read_measurement_outcomes_impl().await
 }
 
-/// Test-only on-demand readback for Probability display probabilities. Returns
-/// `[gate_id, p0, p1, ..., p65535, ...]` for each live Probability slot.
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
 pub async fn read_probability_distributions() -> Result<js_sys::Float32Array, wasm_bindgen::JsValue>
@@ -405,8 +379,6 @@ pub async fn read_probability_distributions() -> Result<js_sys::Float32Array, wa
     gpu::read_probability_distributions_impl().await
 }
 
-/// Test-only on-demand readback for one Amplitude display cell. Returns
-/// `[gate_id, outcome, re, im, incoherent, quality, phaseLockIndex, span]`.
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
 pub async fn read_amplitude_cell(
@@ -416,8 +388,6 @@ pub async fn read_amplitude_cell(
     gpu::read_amplitude_cell_impl(gate_id, outcome).await
 }
 
-/// Test-only on-demand readback for one Density Matrix display cell. Returns
-/// `[gate_id, row, col, re, im, unity, span]` with `re`/`im` normalized by trace.
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
 pub async fn read_density_matrix_cell(

@@ -17,7 +17,6 @@ const LIT_CORE: [number, number, number, number] = [198, 221, 232, 255]
 const UNLIT_FILL: [number, number, number, number] = [218, 216, 206, 255]
 const BACKGROUND: [number, number, number, number] = [242, 240, 229, 255]
 const PIXEL_TOLERANCE = 8
-// The halo two pixels outside a lit tile is clearly blue, far from the background.
 const HALO_MIN_DISTANCE = 48
 const SPAN_RESIZE_HANDLE: [number, number, number, number] = [58, 169, 159, 255]
 const SPAN_RESIZE_HANDLE_TOLERANCE = 56
@@ -82,7 +81,6 @@ for (const span of [1, 2, 3]) {
 }
 
 const SAMPLE8_BITS = [1, 0, 1, 0, 1, 1, 0, 1]
-// One control fanning out to seven targets keeps Sample8 in column 2.
 const GHZ8_SAMPLE8: Column[] = [['H'], ['•', 'X', 'X', 'X', 'X', 'X', 'X', 'X'], ['Sample8']]
 
 for (const outcome of [0, 0b10110101, 255]) {
@@ -100,7 +98,6 @@ test('Sample8 on a GHZ state returns all zeros or all ones', async ({ page }) =>
   expect([0, 255]).toContain(await sampleOutcome(page, 8))
 })
 
-// At the default 1000px width the state panel covers the lower Sample8 tiles.
 test.describe('Sample8 at 1280x800', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 

@@ -19,7 +19,6 @@ COMBINATIONS = (
     ((1, 1), "◦", 1),
 )
 
-
 class ZDetectControlResetFakeTests(unittest.TestCase):
     def test_measure_control_reset_order(self):
         self.assertEqual(build([[ZDCR, "X"]], 2), [
@@ -145,15 +144,12 @@ class ZDetectControlResetFakeTests(unittest.TestCase):
             ("measure", 0, 0), ("controlled", ("H", None), [0], [1]), ("reset", 0),
         ])
 
-
-# Reset must use the pre-reset measured value for body basis tracking, then set 0.
 def basis_test(initial, column, expected):
     def test(self):
         basis = initial[:]
         apply_column_to_qiskit(FakeCircuit(), column, len(basis), basis)
         self.assertEqual(basis, expected)
     return test
-
 
 for _name, _initial, _column, _expected in (
     ("zero", [0, 0], [ZDCR, "X"], [0, 0]),
@@ -168,18 +164,15 @@ for _name, _initial, _column, _expected in (
     setattr(ZDetectControlResetFakeTests, "test_basis_" + _name,
             basis_test(_initial, _column, _expected))
 
-
 def qft_overlap_test(token, column):
     def test(self):
         with self.assertRaises(CircuitBuildError):
             build([[token] + column], 4)
     return test
 
-
 for _token in ("QFT2", "QFT†2", "QFT3", "QFT†3"):
     setattr(ZDetectControlResetFakeTests, "test_overlap_" + _token,
             qft_overlap_test(_token, [ZDCR, 1, 1]))
-
 
 def exact_branches(ops, qubits):
     branches = axis_branches([], qubits)
@@ -231,20 +224,16 @@ def exact_branches(ops, qubits):
         branches = updated
     return branches
 
-
 def probabilities(columns, qubits):
     branches = exact_branches(build(columns, qubits), qubits)
     return [round(sum(p * abs(state[i]) ** 2 for p, _, state in branches), 8)
             for i in range(1 << qubits)]
 
-
 def basis_probabilities(qubits, index):
     return [int(i == index) for i in range(1 << qubits)]
 
-
 def prepare(bits):
     return ["X" if bit else "|0>" for bit in bits]
-
 
 class ZDetectControlResetWebGpuParityTests(unittest.TestCase):
     def test_h_sample_correlates_with_target_and_resets(self):
@@ -254,7 +243,6 @@ class ZDetectControlResetWebGpuParityTests(unittest.TestCase):
         ])
 
     def test_superposition_decomposition(self):
-        # A Z sample followed by Write0 equals physical reset.
         prefix = [["H"], ["T"]]
         self.assertEqual(snapshot(exact_branches(build(prefix + [[ZDCR, "X"]], 2), 2)),
                          snapshot(exact_branches(build(prefix + [["•", "X"], ["Measure"], ["|0>"]], 2), 2)))
@@ -270,13 +258,11 @@ class ZDetectControlResetWebGpuParityTests(unittest.TestCase):
     def test_following_column_knows_reset_zero(self):
         self.assertEqual(probabilities([["H"], [ZDCR], ["|1>"]], 1), [0, 1])
 
-
 def deterministic_fixture(input_bit, following=False):
     columns = [prepare([input_bit]), [ZDCR, "X"]]
     if following:
         return columns + [["X", "X"]], 2, 1 + 2 * (1 - input_bit), None
     return columns, 2, 2 * input_bit, [prepare([input_bit]), ["•", "X"], ["Measure"], ["|0>"]]
-
 
 def combination_fixture(inputs, control, value):
     prefix = prepare([*inputs, value])
@@ -284,11 +270,9 @@ def combination_fixture(inputs, control, value):
     return ([prefix, [ZDCR, ZDCR, control, "X"]], 4, 4 * value + 8 * enabled,
             [prefix, ["•", "•", control, "X"], ["Measure", "Measure"], ["|0>", "|0>"]])
 
-
 FIXTURES = [(f"input_{bit}" + ("_following" if following else ""), deterministic_fixture(bit, following))
             for bit in (0, 1) for following in (False, True)]
 FIXTURES += [(f"combination_{i}", combination_fixture(*case)) for i, case in enumerate(COMBINATIONS)]
-
 
 def exact_fixture_test(fixture):
     def test(self):
@@ -299,10 +283,8 @@ def exact_fixture_test(fixture):
         self.assertEqual(actual, [basis_probabilities(qubits, index)] * len(actual))
     return test
 
-
 for _name, _fixture in FIXTURES:
     setattr(ZDetectControlResetWebGpuParityTests, "test_webgpu_" + _name, exact_fixture_test(_fixture))
-
 
 class ZDetectControlResetAerTests(unittest.TestCase):
     def setUp(self):
@@ -349,7 +331,6 @@ class ZDetectControlResetAerTests(unittest.TestCase):
         self.assertEqual(([round(p, 8) for p in response["probability"][0]["probabilities"]],
                           response["histogram"]), ([0, 1], {"10": 1024}))
 
-
 def aer_fixture_test(fixture):
     def test(self):
         columns, qubits, index, decomposition = fixture
@@ -359,10 +340,8 @@ def aer_fixture_test(fixture):
         self.assertEqual(actual, [{format(index, f"0{qubits}b"): 1024}] * len(actual))
     return test
 
-
 for _name, _fixture in FIXTURES:
     setattr(ZDetectControlResetAerTests, "test_webgpu_" + _name, aer_fixture_test(_fixture))
-
 
 if __name__ == "__main__":
     unittest.main()

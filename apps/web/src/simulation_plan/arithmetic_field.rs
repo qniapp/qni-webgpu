@@ -1,9 +1,5 @@
 use crate::gates::ColumnControls;
 
-/// ローカル算術ゲートの対象範囲。状態の添字や振幅は計算しない。
-/// 呼び出し側で有効なワイヤとクランプ済みの範囲を渡すことを前提とする。
-/// ローカル上限は 16 ビットで、`1 <= span <= n - wire` を満たす。
-/// 変更時は `bash apps/web/scripts/verify-kani.sh` で形式検証する。
 pub(crate) struct ArithmeticField {
     shift: u32,
     mask: u32,

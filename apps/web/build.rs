@@ -108,9 +108,6 @@ fn read_png_alpha(path: &Path) -> Vec<u8> {
     alpha
 }
 
-/// Alternating run-length encoding of a binary mask, always starting with a
-/// `false` (exterior) run length. Because each 256×256 icon is asserted to have
-/// both interior and exterior pixels, every run fits in `u16` (<= 65,535).
 fn encode_binary_rle(mask: &[bool]) -> Vec<u16> {
     let mut runs = Vec::new();
     let mut current = false;

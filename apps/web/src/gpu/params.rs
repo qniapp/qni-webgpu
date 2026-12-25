@@ -58,11 +58,6 @@ pub(crate) struct RenderColors {
 
 impl RenderColors {
     pub(crate) fn new(colors: &Colors) -> Self {
-        // The framebuffer is rgba8unorm (non-sRGB), so egui paints sRGB
-        // Color32 bytes straight in. Match that with
-        // `to_normalized_gamma_f32` here — `Rgba::from(Color32)` would
-        // convert to linear and the GPU-rendered circles would come out
-        // visibly darker than the egui-painted handle / palette colours.
         Self {
             fill: colors.state_fill.to_normalized_gamma_f32(),
             disk_border: colors.amplitude_disk_border.to_normalized_gamma_f32(),
@@ -76,10 +71,6 @@ impl RenderColors {
 pub(crate) const STATE_WORKGROUP_SIZE: u32 = 64;
 
 pub(crate) const MAX_OPS_PER_RECOMPUTE: usize = 256;
-/// Maximum number of semantic step snapshots cached on the GPU for hover /
-/// breakpoint preview. `+ 1` lets the existing 257-gate capacity test report
-/// the gate-op limit first while still bounding sparse URL columns before any
-/// snapshot buffer allocation.
 pub(crate) const MAX_STEP_SNAPSHOT_SLOTS: usize = MAX_OPS_PER_RECOMPUTE + 1;
 
 pub(crate) const MAX_BLOCH_SLOTS: usize = 64;
@@ -407,10 +398,6 @@ pub(crate) struct ProbabilityPopupValueParams {
 #[repr(C)]
 #[derive(Clone, Copy, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct BlochOverlayParams {
-    /// Egui callback viewport in CSS pixels (= the rect we passed to
-    /// `Callback::new_paint_callback`). NDC -1..1 maps to this viewport,
-    /// NOT to the full canvas — using `screen_descriptor.size_in_pixels`
-    /// here would shift everything by `viewport_min`.
     pub(crate) viewport_min: [f32; 2],
     pub(crate) viewport_size: [f32; 2],
     pub(crate) line_color: [f32; 4],

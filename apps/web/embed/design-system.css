@@ -1,17 +1,3 @@
-/* ────────────────────────────────────────────────────────────────────────
- * qni-webgpu デザインシステム 共通スタイル
- *
- * 参照: docs/design-system.html
- * 設計指針:
- *   - 配色は Flexoki Light のみ (kepano/flexoki)。独自色は使わない。
- *   - タイポグラフィ / 余白は Tailwind デフォルトスケール
- *     (text-xs=12 / text-sm=14 / text-base=16 / text-lg=18 / text-xl=20,
- *      spacing-1=4 / spacing-2=8 / spacing-3=12 / spacing-4=16 / spacing-5=20 /
- *      spacing-6=24 / spacing-8=32 / spacing-10=40 / spacing-12=48 / spacing-14=56)。
- *   - 各ページ固有のコンポーネントスタイル (.cd / .bloch / ゲートアイコン等) は
- *     当 CSS に入れず、ページの inline <style> に置く。
- * ──────────────────────────────────────────────────────────────────────── */
-
 @import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@300;400;500;700&display=swap');
 
 :root {
@@ -20,32 +6,31 @@
   --font-body: 'Geist', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', system-ui, sans-serif;
   --font-mono: 'Geist Mono', 'SFMono-Regular', Consolas, monospace;
 
-  /* Flexoki Light のトーンに 1:1 でマップ (kepano/flexoki) */
-  --bg:         #FFFCF0; /* paper            */
-  --bg-2:       #F2F0E5; /* base-50          */
-  --ui:         #E6E4D9; /* base-100  / ui   */
-  --ui-2:       #DAD8CE; /* base-150  / ui-2 */
-  --tx-3:       #B7B5AC; /* base-300  / tx-3 */
-  --tx-2:       #6F6E69; /* base-600  / tx-2 */
-  --tx:         #100F0F; /* black     / tx   */
-  --blue-100:   #C6DDE8; /* blue-100         */
-  --blue-200:   #92BFDB; /* blue-200         */
-  --blue-300:   #66A0C8; /* blue-300         */
-  --blue-400:   #4385BE; /* blue-400         */
-  --blue-600:   #205EA6; /* blue-600         */
-  --cyan-400:   #3AA99F; /* cyan-400         */
-  --cyan-600:   #24837B; /* cyan-600         */
-  --green-600:  #66800B; /* green-600        */
-  --yellow-600: #AD8301; /* yellow-600       */
-  --orange-400: #DA702C; /* orange-400       */
-  --orange-600: #BC5215; /* orange-600       */
-  --red-300:    #E8705F; /* red-300          */
-  --red-400:    #D14D41; /* red-400          */
-  --red-600:    #AF3029; /* red-600          */
-  --purple-100: #ECE1F3; /* purple-100       */
-  --purple-300: #A699D0; /* purple-300       */
-  --purple-400: #8B7EC8; /* purple-400       */
-  --purple-600: #5E409D; /* purple-600       */
+  --bg:         #FFFCF0; 
+  --bg-2:       #F2F0E5; 
+  --ui:         #E6E4D9; 
+  --ui-2:       #DAD8CE; 
+  --tx-3:       #B7B5AC; 
+  --tx-2:       #6F6E69; 
+  --tx:         #100F0F; 
+  --blue-100:   #C6DDE8; 
+  --blue-200:   #92BFDB; 
+  --blue-300:   #66A0C8; 
+  --blue-400:   #4385BE; 
+  --blue-600:   #205EA6; 
+  --cyan-400:   #3AA99F; 
+  --cyan-600:   #24837B; 
+  --green-600:  #66800B; 
+  --yellow-600: #AD8301; 
+  --orange-400: #DA702C; 
+  --orange-600: #BC5215; 
+  --red-300:    #E8705F; 
+  --red-400:    #D14D41; 
+  --red-600:    #AF3029; 
+  --purple-100: #ECE1F3; 
+  --purple-300: #A699D0; 
+  --purple-400: #8B7EC8; 
+  --purple-600: #5E409D; 
 }
 
 * { box-sizing: border-box; }
@@ -55,25 +40,24 @@ body {
   min-height: 100vh;
   color: var(--tx);
   font-family: var(--font-body);
-  font-size: 16px;          /* text-base */
-  line-height: 24px;        /* text-base default */
+  font-size: 16px;          
+  line-height: 24px;        
   background: var(--bg-2);
-  padding: 0 0 96px;        /* spacing-24 bottom margin */
+  padding: 0 0 96px;        
 }
 
-/* ── breadcrumb (各ページ最上部、index は省略) ───────────────────── */
 nav.breadcrumb {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 24px 32px 0;     /* spacing-6 top / spacing-8 sides */
+  padding: 24px 32px 0;     
   font-family: var(--font-mono);
-  font-size: 12px;          /* text-xs */
-  line-height: 16px;        /* text-xs default */
+  font-size: 12px;          
+  line-height: 16px;        
   letter-spacing: 0.06em;
   color: var(--tx-3);
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;                 /* spacing-2 */
+  gap: 8px;                 
   align-items: center;
 }
 nav.breadcrumb a {
@@ -92,37 +76,34 @@ nav.breadcrumb .current {
   font-weight: 500;
 }
 
-/* ── ページヘッダ ───────────────────────────────────────────── */
 .page {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 56px 32px 24px;  /* spacing-14 top / spacing-8 sides / spacing-6 bottom */
+  padding: 56px 32px 24px;  
 }
-/* breadcrumb 直後の .page は top padding を抑える */
-nav.breadcrumb + .page { padding-top: 16px; /* spacing-4 */ }
+nav.breadcrumb + .page { padding-top: 16px;  }
 
 .eyebrow {
   font-family: var(--font-mono);
-  font-size: 12px;          /* text-xs */
+  font-size: 12px;          
   line-height: 16px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--tx-3);
 }
 h1.page-title {
-  margin: 12px 0 8px;       /* spacing-3 / spacing-2 */
-  font-size: 30px;          /* text-3xl */
-  line-height: 36px;        /* text-3xl default */
+  margin: 12px 0 8px;       
+  font-size: 30px;          
+  line-height: 36px;        
   letter-spacing: -0.01em;
   font-weight: 700;
 }
 p.page-lede {
-  margin: 0 0 8px;          /* spacing-2 bottom */
+  margin: 0 0 8px;          
   color: var(--tx-2);
   max-width: 760px;
 }
 
-/* ── インラインコード (本文・テーブル・リスト等) ───────────────── */
 p.page-lede code,
 .note code,
 p code,
@@ -134,77 +115,74 @@ th code {
   padding: 1px 6px;
   border-radius: 4px;
   font-family: var(--font-mono);
-  font-size: 12px;          /* text-xs */
+  font-size: 12px;          
 }
 
-/* ── セクション ─────────────────────────────────────────── */
 section.block {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 24px 32px;       /* spacing-6 top-bottom / spacing-8 sides */
+  padding: 24px 32px;       
 }
 section.block > h2 {
-  margin: 0 0 12px;         /* spacing-3 */
-  font-size: 24px;          /* text-2xl */
-  line-height: 32px;        /* text-2xl default */
+  margin: 0 0 12px;         
+  font-size: 24px;          
+  line-height: 32px;        
   letter-spacing: -0.01em;
   display: flex;
   align-items: baseline;
-  gap: 12px;                /* spacing-3 */
+  gap: 12px;                
 }
 section.block > h2 .num {
   font-family: var(--font-mono);
-  font-size: 12px;          /* text-xs */
+  font-size: 12px;          
   letter-spacing: 0.2em;
   color: var(--tx-3);
   font-weight: 500;
 }
 .note {
   color: var(--tx-2);
-  font-size: 14px;          /* text-sm */
-  line-height: 20px;        /* text-sm default */
+  font-size: 14px;          
+  line-height: 20px;        
   max-width: 820px;
-  margin: 0 0 16px;         /* spacing-4 bottom */
+  margin: 0 0 16px;         
 }
 
-/* ── カード (汎用ブロック) ───────────────────────────────── */
 .card {
   background: var(--bg);
   border: 1px solid var(--ui-2);
   border-radius: 14px;
-  padding: 20px 24px;       /* spacing-5 / spacing-6 */
-  margin-bottom: 16px;      /* spacing-4 */
+  padding: 20px 24px;       
+  margin-bottom: 16px;      
 }
 .card h3 {
-  margin: 0 0 8px;          /* spacing-2 */
-  font-size: 16px;          /* text-base */
+  margin: 0 0 8px;          
+  font-size: 16px;          
   font-weight: 600;
 }
 .card p {
-  margin: 0 0 8px;          /* spacing-2 */
+  margin: 0 0 8px;          
   color: var(--tx-2);
-  font-size: 14px;          /* text-sm */
+  font-size: 14px;          
   line-height: 20px;
 }
 .card p:last-child { margin-bottom: 0; }
 .card ul {
-  margin: 4px 0 8px;        /* spacing-1 / spacing-2 */
+  margin: 4px 0 8px;        
   padding-left: 20px;
   color: var(--tx-2);
-  font-size: 14px;          /* text-sm */
+  font-size: 14px;          
   line-height: 20px;
 }
 
-/* ── 仕様テーブル ──────────────────────────────────────── */
 table.spec {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;          /* text-sm */
-  margin-top: 4px;          /* spacing-1 */
+  font-size: 14px;          
+  margin-top: 4px;          
 }
 table.spec th, table.spec td {
   text-align: left;
-  padding: 8px 12px 8px 0;  /* spacing-2 / spacing-3 */
+  padding: 8px 12px 8px 0;  
   border-bottom: 1px solid var(--ui-2);
   vertical-align: top;
 }
@@ -212,7 +190,7 @@ table.spec th {
   color: var(--tx-3);
   font-weight: 500;
   font-family: var(--font-mono);
-  font-size: 12px;          /* text-xs */
+  font-size: 12px;          
   letter-spacing: 0.14em;
   text-transform: uppercase;
   width: 180px;
@@ -220,86 +198,67 @@ table.spec th {
 table.spec td.num {
   font-family: var(--font-mono);
   text-align: right;
-  padding-right: 16px;      /* spacing-4 */
+  padding-right: 16px;      
 }
 
-/* ── 整形済みコード ───────────────────────────────────── */
 pre.code {
-  margin: 8px 0;            /* spacing-2 */
-  padding: 12px 16px;       /* spacing-3 / spacing-4 */
+  margin: 8px 0;            
+  padding: 12px 16px;       
   background: var(--ui);
   border-radius: 6px;
   font-family: var(--font-mono);
-  font-size: 12px;          /* text-xs */
-  line-height: 20px;        /* spacing-5 */
+  font-size: 12px;          
+  line-height: 20px;        
   overflow-x: auto;
   color: var(--tx);
 }
 
-/* ── ホバー枠 (基本部品) ──────────────────────
-   対象要素の外側 4 px に出る purple-400 の 2 px 枠。
-   仕様: docs/design-system/hover-frame.html。
-   実装側の値は body_rect.expand(4.0) / Stroke::new(2.0, colors.gate_hover_border) /
-   hover_frame_corner_radius(kind) と 1:1 で揃える。 */
 .hover-frame-host {
   position: relative;
   isolation: isolate;
 }
 .hover-frame-host > .hover-frame {
   position: absolute;
-  inset: -4px;                           /* 外側への拡張 = spacing-1 = 4 px */
-  border-radius: 10px;                   /* 40 px ゲート本体の 6 px 角丸 + 4 px */
+  inset: -4px;                           
+  border-radius: 10px;                   
   pointer-events: none;
 }
 .hover-frame-host--square > .hover-frame {
-  border-radius: 0;                      /* 角ばり表示ブロック: 90 度 */
+  border-radius: 0;                      
 }
 .hover-frame-host > .hover-frame--stroke {
-  border: 2px solid var(--purple-400);   /* Flexoki purple-400 #8B7EC8 */
+  border: 2px solid var(--purple-400);   
 }
 .hover-frame-host > .hover-frame--surface-gap {
-  background: var(--purple-400);         /* 外側 2 px がホバー枠 */
+  background: var(--purple-400);         
   z-index: -2;
 }
 .hover-frame-host > .hover-frame--surface-gap::after {
   content: '';
   position: absolute;
-  inset: 2px;                            /* 内側 2 px を bg (paper) で抜く */
+  inset: 2px;                            
   border-radius: 8px;
   background: var(--bg);
 }
 .hover-frame-host--square > .hover-frame--surface-gap::after {
-  border-radius: 0;                      /* 内側の抜きも 90 度に保つ */
+  border-radius: 0;                      
 }
 
-/* ── 垂直ディバイダ (primitive) ──────────────────────
-   セクションのまとまりを分ける 2 px の縦区切り線。
-   仕様: docs/design-system/vertical-divider.html。
-   ゲートパレットでは操作ゲート群と表示ブロック群の間に置き、
-   PALETTE_SEPARATOR_WIDTH = 2.0 / colors.line = Flexoki ui-2 と 1:1 で揃える。 */
 .vertical-divider {
   width: 2px;
   flex: 0 0 2px;
   align-self: stretch;
-  background: var(--ui-2);               /* Flexoki ui-2 #DAD8CE */
+  background: var(--ui-2);               
   border-radius: 0;
   pointer-events: none;
 }
 
-/* ── リサイズハンドル (primitive) ──────────────────────
-   span を持つ表示ブロック / QFT などが共有する「上下ドラッグハンドル」。
-   仕様: docs/design-system/resize-handle.html。
-   chrome (色 / 寸法 / state machine / マイクロインタラクション) はここに 1 箇所だけ定義し、
-   Shadow DOM を使わない仕様モック側のホスト要素は <strong>.resize-handle-host</strong>
-   マーカークラスを併記して .resize-handle 要素を appendChild する。
-   state は .resize-handle[data-handle-state="visible | hover | active"] という
-   data 属性に集約する (spec ページの常時表示モック用)。 */
 .resize-handle {
   position: absolute;
   left: 50%;
   width: 24px;
   height: 6px;
-  background: var(--cyan-400);          /* default。ホバー枠 (purple-400) と別色族 */
+  background: var(--cyan-400);          
   border-radius: 3px;
   opacity: 0;
   cursor: ns-resize;
@@ -308,13 +267,12 @@ pre.code {
   transform: translateX(-50%) scale(0.7);
   transition:
     opacity 200ms ease-out,
-    transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1),  /* バウンス: 奥から飛び出す表現 */
+    transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1),  
     background 120ms ease-out;
 }
-.resize-handle--top    { top: -12px; }    /* 4 px ホバー枠外側 + 2 px の背景の空き */
+.resize-handle--top    { top: -12px; }    
 .resize-handle--bottom { bottom: -12px; }
 
-/* ホスト hover で visible / spec ページの data-handle-state でも visible */
 .resize-handle-host:hover .resize-handle,
 .resize-handle[data-handle-state="visible"],
 .resize-handle[data-handle-state="hover"],
@@ -322,14 +280,12 @@ pre.code {
   opacity: 1;
   transform: translateX(-50%) scale(1);
 }
-/* 個別 hover: 拡大 + cyan-600 (即時切替) */
 .resize-handle:hover,
 .resize-handle[data-handle-state="hover"] {
   background: var(--cyan-600);
   transform: translateX(-50%) scale(1.15);
   transition: none;
 }
-/* active drag: さらに拡大 (即時切替) */
 .resize-handle:active,
 .resize-handle[data-handle-state="active"] {
   background: var(--cyan-600);
@@ -337,11 +293,6 @@ pre.code {
   transition: none;
 }
 
-/* ── preview-mode ─────────────────────────────────────
-   各 spec ページが design-system.html のサムネ用 iframe (src="page.html?preview")
-   から呼ばれたときに使う。<script> で documentElement に `preview-mode` クラスを
-   付与し、#preview 以外を隠す。本来のページ表示時は #preview 自体を非表示にして
-   左上に不要なプレビューが出るのを防ぐ。 */
 #preview { display: none; }
 
 html.preview-mode body {
@@ -360,16 +311,15 @@ html.preview-mode #preview {
   overflow: hidden;
 }
 
-/* ── フッタ (← 戻る + メタ) ───────────────────────────── */
 footer.doc-foot {
   max-width: 1100px;
-  margin: 56px auto 0;      /* spacing-14 top */
-  padding: 24px 32px;       /* spacing-6 / spacing-8 */
+  margin: 56px auto 0;      
+  padding: 24px 32px;       
   border-top: 1px solid var(--ui-2);
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 16px;                /* spacing-4 */
+  gap: 16px;                
   flex-wrap: wrap;
 }
 footer.doc-foot p { margin: 0; }
@@ -377,7 +327,7 @@ footer.doc-foot .back a {
   color: var(--tx);
   text-decoration: none;
   font-family: var(--font-body);
-  font-size: 14px;          /* text-sm */
+  font-size: 14px;          
   line-height: 20px;
   border-bottom: 1px dotted var(--tx-3);
 }
@@ -387,29 +337,25 @@ footer.doc-foot .back a:hover {
 }
 footer.doc-foot .meta {
   font-family: var(--font-mono);
-  font-size: 12px;          /* text-xs */
+  font-size: 12px;          
   line-height: 16px;
   color: var(--tx-3);
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
-/* ── 批評コメント (Design Critique インライン挿入) ───────────
-   通常本文 (.note = tx-2 段落) と視覚的に分離する。red-600 を左ボーダーと
-   薄背景に使い、「仕様」「補足」「批評」の三層が一目で識別できるようにする。
-   各 design-system 配下の HTML から複製で持ち込んでいたものをここへ集約。 */
 .critique {
-  margin: 16px 0;                       /* spacing-4 */
+  margin: 16px 0;                       
   padding: 14px 18px;
-  background: rgba(175, 48, 41, 0.05);  /* red-600 を 5 % で薄く */
+  background: rgba(175, 48, 41, 0.05);  
   border-left: 4px solid var(--red-600);
   border-radius: 0 6px 6px 0;
-  font-size: 14px;                      /* text-sm */
+  font-size: 14px;                      
   line-height: 20px;
 }
 .critique .critique-label {
   font-family: var(--font-mono);
-  font-size: 12px;                      /* text-xs */
+  font-size: 12px;                      
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--red-600);
@@ -426,7 +372,7 @@ footer.doc-foot .meta {
   margin: 0;
 }
 .critique .critique-body + .critique-body {
-  margin-top: 8px;                      /* spacing-2 */
+  margin-top: 8px;                      
 }
 .critique ol.critique-list,
 .critique ul.critique-list {
@@ -436,7 +382,7 @@ footer.doc-foot .meta {
 }
 .critique ol.critique-list li + li,
 .critique ul.critique-list li + li {
-  margin-top: 4px;                      /* spacing-1 */
+  margin-top: 4px;                      
 }
 .critique code {
   background: rgba(175, 48, 41, 0.08);

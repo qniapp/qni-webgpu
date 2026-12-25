@@ -46,7 +46,6 @@ pub(super) fn paint_state_vector_gpu(
         needle: render_colors.needle,
     };
     let mut update = app.state_vector_update();
-    // A live gesture can retain the pickup state count until its next snap.
     update.state_count = layout.state_count;
     let callback = StateVectorCallback {
         update,

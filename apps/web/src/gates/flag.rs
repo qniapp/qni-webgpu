@@ -54,7 +54,6 @@ impl FlagLiteral {
     }
 }
 
-/// Non-empty conjunction of classical flag literals (e.g. `s0`, `!a`, `s0&!s1`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct FlagCondition(Vec<FlagLiteral>);
 
@@ -103,7 +102,6 @@ impl FlagCondition {
         }
     }
 
-    /// True if the conjunction contains both `x` and `!x`.
     pub(crate) fn has_contradiction(&self) -> bool {
         self.0.iter().any(|a| {
             self.0
@@ -120,7 +118,6 @@ impl FlagCondition {
             .join("&")
     }
 
-    /// 3-state UI chip toggle for `name`: absent → positive (`s0`) → negated (`!s0`) → absent.
     pub(crate) fn toggle_flag(current: Option<&Self>, name: &FlagName) -> Option<Self> {
         let mut literals = current.map(|c| c.0.clone()).unwrap_or_default();
         if let Some(pos) = literals.iter().position(|lit| lit.name == *name) {
@@ -195,9 +192,6 @@ impl GateFlag {
 }
 
 impl GateKind {
-    /// qni の回路 JSON で `<cond` の条件を書けるゲート。qni の要素では
-    /// P / Rx / Ry / Rz も `if` 属性を持つが、JSON の読み書き
-    /// (`angleParameter` / `tA`) が角度しか扱わないため条件を保存できない。
     pub(crate) fn is_ifable(self) -> bool {
         matches!(
             self,

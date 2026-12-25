@@ -1,6 +1,3 @@
-//! Clicks on the edit cluster (Undo / Redo / Clear) of the embed and
-//! standalone toolbars.
-
 use eframe::egui;
 
 use super::{CircuitRevision, EmbedStartup, QniApp};
@@ -21,7 +18,6 @@ fn embed() -> (QniApp, egui::Context) {
 fn standalone() -> (QniApp, egui::Context) {
     let ctx = egui::Context::default();
     let mut app = QniApp::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
-    // Start from an editable user circuit rather than the locked sample.
     let (library, _) = super::circuit_library::for_startup(H.into(), true);
     app.library = library;
     app.load_circuit_json_into_editor(H, &ctx);

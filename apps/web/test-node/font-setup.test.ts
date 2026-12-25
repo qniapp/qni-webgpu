@@ -113,8 +113,6 @@ test('egui font setup makes Geist subsets primary with on-demand Japanese and sy
   })
 })
 
-// QNI Japanese fallback is a CP932/JIS subset generated from Noto Sans CJK JP
-// Regular: served alongside wasm and fetched on demand when Japanese text is present.
 test('Japanese fallback asset covers circuit names', () => {
   const glyphs = ['日', '本', '語', '量', '子', '回', '路', '髙', '﨑', 'あ', 'ア', 'ー']
   assert.deepEqual({

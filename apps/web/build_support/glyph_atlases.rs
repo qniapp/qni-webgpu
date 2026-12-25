@@ -1,10 +1,3 @@
-//! Pre-rasterizes the small static Geist Mono glyph atlases at build time so
-//! `ab_glyph` and `ttf-parser` do not need to be linked into the runtime wasm.
-//!
-//! The popup numeric glyph atlas is encoded as a per-cell signed distance field
-//! (SDF) at 4x logical resolution so GPU-drawn values stay razor-sharp on 1x,
-//! 2x Retina, and zoomed displays alike.
-
 use std::fs;
 use std::path::Path;
 
@@ -23,8 +16,8 @@ const POPUP_GLYPH_PX_SCALE: f32 = 14.4 * POPUP_GLYPH_ATLAS_SCALE as f32;
 const SURVIVAL_GLYPH_ATLAS_SCALE: u32 = 2;
 const SURVIVAL_GLYPHS: &[u8] = b"0123456789%<>omitsgankep:";
 const SURVIVAL_CELL_WIDTH: u32 = 10 * SURVIVAL_GLYPH_ATLAS_SCALE;
-const SURVIVAL_ATLAS_HEIGHT: u32 = 20 * SURVIVAL_GLYPH_ATLAS_SCALE; // tailwind::LEADING_5 * scale
-const SURVIVAL_PX_SCALE: f32 = 14.0 * 1.2 * SURVIVAL_GLYPH_ATLAS_SCALE as f32; // tailwind::TEXT_SM * 1.2 * scale
+const SURVIVAL_ATLAS_HEIGHT: u32 = 20 * SURVIVAL_GLYPH_ATLAS_SCALE;
+const SURVIVAL_PX_SCALE: f32 = 14.0 * 1.2 * SURVIVAL_GLYPH_ATLAS_SCALE as f32;
 
 const INF_DISTANCE: f32 = 1.0e20;
 const EDGE_ALPHA: u8 = 128;

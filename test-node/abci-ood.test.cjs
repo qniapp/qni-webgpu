@@ -82,8 +82,6 @@ for (const runtime of ['SINGULARITY', 'APPTAINER']) {
   })
 }
 
-// Render the ERB when Ruby is available; the static contract above also runs on
-// hosts without Ruby. Execute the rendered script with only Singularity stubbed.
 const { spawnSync } = require('node:child_process')
 const rubyAvailable = spawnSync('ruby', ['--version']).status === 0
 for (const mode of ['forwarded_user', 'disabled', 'password', 'htpasswd_file']) {

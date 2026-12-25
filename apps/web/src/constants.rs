@@ -87,8 +87,6 @@ pub(crate) const LINE_Y: f32 = PALETTE_ROW_Y
     + PALETTE_PADDING_Y
     + PALETTE_CIRCUIT_GAP
     + GATE_SIZE / 2.0;
-// 56px. With GATE_SIZE = 40 this preserves the previous
-// 16 px visual gap between gates on neighbouring wires (48 - 32 = 56 - 40).
 pub(crate) const LINE_GAP: f32 = crate::tailwind::SPACING_14;
 pub(crate) const STEP_OUTSET_Y: f32 = GATE_SIZE / 2.0 + crate::tailwind::SPACING_8;
 pub(crate) const CIRCUIT_PADDING: f32 = crate::tailwind::SPACING_16;
@@ -96,8 +94,6 @@ pub(crate) const QUBIT_LABEL_WIDTH: f32 = 3.0 * crate::tailwind::TEXT_SM;
 pub(crate) const QUBIT_LABEL_GAP: f32 = 0.5 * REM;
 pub(crate) const LINE_LEFT_OFFSET: f32 = CIRCUIT_PADDING + QUBIT_LABEL_WIDTH + QUBIT_LABEL_GAP;
 pub(crate) const LINE_RIGHT_OFFSET: f32 = CIRCUIT_PADDING;
-/// Narrower circuit areas use compact gutters so a phone-width embed (a 354px
-/// canvas on a 390px tutorial page) still shows five columns.
 pub(crate) const COMPACT_CIRCUIT_MAX_WIDTH: f32 = crate::tailwind::SCREEN_SM;
 pub(crate) const COMPACT_LINE_LEFT_OFFSET: f32 = crate::tailwind::SPACING_10;
 pub(crate) const COMPACT_QUBIT_LABEL_GAP: f32 = crate::tailwind::SPACING_2;
@@ -120,30 +116,16 @@ pub(crate) const CAROUSEL_DOT_TOP_GAP: f32 = crate::tailwind::SPACING_3;
 pub(crate) const CAROUSEL_PADDING_TOP: f32 = crate::tailwind::SPACING_4;
 pub(crate) const CAROUSEL_PADDING_BOTTOM: f32 = crate::tailwind::SPACING_3;
 
-// qni circuit-block geometry, from the `min-width: 768px` rules in
-// `packages/elements/src/circuit-block-element.ts` (qniapp/qni@acf87bf):
-// `#body { margin: 1.5rem 0; padding: 2rem 0; border-width: 2px 0 }`.
-// The body wraps the step-preview bars (half a wire gap above the first
-// wire / below the last) and each label sits in the margin outside a rule.
-// 32px between a rule and the step-preview bar end.
 pub(crate) const CIRCUIT_BLOCK_PADDING_Y: f32 = crate::tailwind::SPACING_8;
-// 2 px top / bottom rules, as qni's `border-top-width: 2px`.
 pub(crate) const CIRCUIT_BLOCK_BORDER_WIDTH: f32 = 2.0;
-// 24px label band outside each rule.
 pub(crate) const CIRCUIT_BLOCK_MARGIN_Y: f32 = crate::tailwind::SPACING_6;
-// 16px monospace label, as qni's block comment.
 pub(crate) const CIRCUIT_BLOCK_LABEL_FONT_SIZE: f32 = crate::tailwind::TEXT_BASE;
-// 28px label line box, the line height qni's label inherits.
-// It is anchored to the outer edge of the margin, so it overlaps the
-// rule by 28 - 24 = 4 px.
 pub(crate) const CIRCUIT_BLOCK_LABEL_LINE_HEIGHT: f32 = crate::tailwind::LEADING_7;
 pub(crate) const CIRCUIT_BLOCK_OUTSET_Y: f32 =
     CIRCUIT_BLOCK_PADDING_Y + CIRCUIT_BLOCK_BORDER_WIDTH + CIRCUIT_BLOCK_MARGIN_Y;
 
 pub(crate) const GATE_SIZE: f32 = crate::tailwind::SPACING_10;
-// 56px. Kept equal to LINE_GAP for a square visual rhythm.
 pub(crate) const SLOT_SPACING: f32 = crate::tailwind::SPACING_14;
-// 40px, matching the 40 px gate body for Qni-style sticky snap.
 pub(crate) const SNAP_DISTANCE: f32 = crate::tailwind::SPACING_10;
 pub(crate) const DRAG_REPAINT_BASE_SECS: f64 = 0.01;
 pub(crate) const DRAG_REPAINT_MIN_SECS: f64 = 0.004;

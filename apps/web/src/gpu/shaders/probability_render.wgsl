@@ -1,4 +1,3 @@
-
 struct ProbabilityRenderParams {
   viewport_min: vec2<f32>,
   viewport_size: vec2<f32>,
@@ -155,7 +154,6 @@ fn probability_text_color(local: vec2<f32>, rect_size: vec2<f32>, row: u32, row_
       let safe_u = clamp(cell_uv.x, 0.5 / 36.0, 1.0 - 0.5 / 36.0);
       let atlas_u = (f32(glyph) + safe_u) / f32(GLYPH_COUNT);
       let distance = textureSampleLevel(atlas, atlas_sampler, vec2<f32>(atlas_u, cell_uv.y), 0.0).r;
-      // Probability bar text is rendered at ~1x logical pixel pitch (char_w x 16).
       let screen_px_range = max(0.5 * dot(vec2<f32>(8.0) / vec2<f32>(36.0, 64.0), vec2<f32>(char_w, PROBABILITY_TEXT_CHAR_H)), 1.0);
       let alpha = clamp(screen_px_range * (distance - 0.5) + 0.5, 0.0, 1.0);
       if (alpha < 0.001) { return base; }

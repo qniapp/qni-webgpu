@@ -24,7 +24,6 @@ export async function openGpu() {
   void device.lost.then((info) => {
     fatal = Error(`GPU lost: ${info.message}`)
   })
-  // Dawn's ProcessEvents callback requires the instance and adapter to outlive the device.
   const assertHealthy = () => {
     void gpu
     void adapter

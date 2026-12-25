@@ -5,10 +5,6 @@ use crate::app::QniApp;
 
 impl QniApp {
     pub(crate) fn clamp_state_panel_offset(&mut self, layout: &StatePanelLayout, rect: egui::Rect) {
-        // The whole panel may extend past the screen edges (especially for
-        // 16-qubit grids that are wider than the canvas), but the drag
-        // handle must stay reachable — keep at least `MIN_VISIBLE` pixels
-        // of it inside `rect` on both axes.
         const MIN_VISIBLE: f32 = 40.0;
 
         if self.orientation.is_vertical() {
@@ -57,11 +53,6 @@ impl QniApp {
         };
     }
 
-    /// Keep `state_grid_offset` inside the range that lets `grid_origin`
-    /// produce a non-flickering value: when the grid fits on an axis, pan can
-    /// move it within the centred slack; when it overflows, pan is
-    /// `[viewport - grid, 0]`. Called every frame after layout computation so
-    /// qubit-count / aspect changes don't leave a stale huge offset around.
     pub(crate) fn clamp_state_grid_offset(&mut self, layout: &StatePanelLayout) {
         let viewport = layout.viewport_rect.translate(self.state_panel.offset);
         let grid = layout.grid_size;

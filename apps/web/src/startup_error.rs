@@ -1,4 +1,3 @@
-/// Stable codes shared with `qni-embed-error.mjs`.
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum StartupErrorCode {

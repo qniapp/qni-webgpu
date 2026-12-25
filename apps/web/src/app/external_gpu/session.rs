@@ -112,8 +112,6 @@ pub(crate) struct PublishedDisplays {
     pub(crate) probability: Option<ExternalProbabilityUploadBatch>,
     pub(crate) density: Option<ExternalDensityUploadBatch>,
 }
-/// 明示的な外部実行後、状態ベクトル表示を一度だけ WebGPU で更新する。
-/// GPU モードでは編集のたびに再計算せず、ローカル容量内の結果を表示する。
 #[derive(Default)]
 enum RefreshState {
     #[default]

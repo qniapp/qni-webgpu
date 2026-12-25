@@ -41,8 +41,6 @@ OUT_DIR = os.path.join(REPO_ROOT, "apps/web/assets/icons")
 VIEWBOX = 48.0
 RASTER_SIZE = 256
 GLYPH_RATIO = 0.62
-# 2 文字の回転ラベルは 0.40 倍だと H / S / P より線が細く見えるため、
-# 32 px ゲート内に収まる範囲で少し大きくする。
 MULTI_GLYPH_RATIO = 0.46
 SQRTX_RADICAL_RATIO = 0.85
 SQRTX_RADICAL_LIFT = 0.05
@@ -56,7 +54,6 @@ WEIGHT_FOR_CHAR = {
     "1": "MonoRegular",
 }
 RATIO_FOR_CHAR = {
-    # SDF 化した Measurement digit と同じ 13 px 高に合わせる。
     "0": 0.58,
     "1": 0.58,
 }
@@ -105,7 +102,6 @@ ROTATION_ALIASES = {
     "rzz": "RZZ",
 }
 
-
 def normalize_token(token: str) -> str:
     if token in SQRTX_ALIASES:
         return "√X"
@@ -119,12 +115,10 @@ def normalize_token(token: str) -> str:
         return ROTATION_ALIASES[token]
     return token
 
-
 def font_for_weight(weight: str) -> TTFont:
     if weight == "MonoRegular":
         return TTFont(os.path.join(FONTS_DIR, "GeistMono-Regular.ttf"))
     return TTFont(os.path.join(FONTS_DIR, f"Geist-{weight}.ttf"))
-
 
 def glyph_path_and_box(char: str, weight: str):
     font = font_for_weight(weight)
@@ -137,19 +131,16 @@ def glyph_path_and_box(char: str, weight: str):
     glyph.draw(pen)
     return font, box, pen.getCommands()
 
-
 def glyph_advance(char: str, weight: str) -> int:
     font = font_for_weight(weight)
     glyph_name = font.getBestCmap()[ord(char)]
     advance, _ = font["hmtx"].metrics[glyph_name]
     return advance
 
-
 def transform_for_box(box, scale: float, left: float, top: float) -> str:
     ox = left - box.xMin * scale
     oy = top + box.yMax * scale
     return f"translate({ox:.3f} {oy:.3f}) scale({scale:.6f} {-scale:.6f})"
-
 
 def path_element(char: str, weight: str, scale: float, left: float, top: float) -> str:
     _, box, path = glyph_path_and_box(char, weight)
@@ -158,22 +149,15 @@ def path_element(char: str, weight: str, scale: float, left: float, top: float) 
     <path d="{path}" fill="currentColor"/>
   </g>'''
 
-
 def glyph_box_size(char: str, weight: str, scale: float):
     _, box, _ = glyph_path_and_box(char, weight)
     return (box.xMax - box.xMin) * scale, (box.yMax - box.yMin) * scale
-
 
 def single_glyph_svg(char: str) -> str:
     weight = WEIGHT_FOR_CHAR.get(char, DEFAULT_WEIGHT)
     font = font_for_weight(weight)
     _, box, _ = glyph_path_and_box(char, weight)
 
-    # グリフのスケールは **em (1000 font units) を基準**にし、
-    # SDF 化しても 32px ゲート上の文字サイズが揃うようにする。
-    # 過去版はグリフ外接矩形の高さを target_h に正規化していたため、'H' のように
-    # キャップ高がフルの em の 71% 程度しかない文字でも viewBox 内で
-    # GLYPH_RATIO ぶん占めてしまい、フォント描画より大きく見えていた。
     scale = VIEWBOX * RATIO_FOR_CHAR.get(char, GLYPH_RATIO) / font["head"].unitsPerEm
     target_w = (box.xMax - box.xMin) * scale
     target_h = (box.yMax - box.yMin) * scale
@@ -182,7 +166,6 @@ def single_glyph_svg(char: str) -> str:
     top = (VIEWBOX - target_h) / 2.0
     body = path_element(char, weight, scale, left, top)
     return svg_document(body)
-
 
 def sqrtx_svg() -> str:
     weight = DEFAULT_WEIGHT
@@ -207,7 +190,6 @@ def sqrtx_svg() -> str:
         ]
     )
     return svg_document(body)
-
 
 def multi_glyph_body(text: str, weight: str, scale: float) -> str:
     glyphs = []
@@ -240,20 +222,17 @@ def multi_glyph_body(text: str, weight: str, scale: float) -> str:
         for char, box, cursor in glyphs
     )
 
-
 def multi_glyph_svg(text: str) -> str:
     weight = WEIGHT_FOR_TOKEN[text]
     font = font_for_weight(weight)
     scale = VIEWBOX * RATIO_FOR_TOKEN[text] / font["head"].unitsPerEm
     return svg_document(multi_glyph_body(text, weight, scale))
 
-
 def phase_svg() -> str:
     return '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <path d="M18.2857 36L29.7143 12M16 24.5714C16 25.622 16.2069 26.6623 16.609 27.6329C17.011 28.6035 17.6003 29.4854 18.3431 30.2283C19.086 30.9712 19.9679 31.5604 20.9385 31.9625C21.9091 32.3645 22.9494 32.5714 24 32.5714C25.0506 32.5714 26.0909 32.3645 27.0615 31.9625C28.0321 31.5604 28.914 30.9712 29.6569 30.2283C30.3997 29.4854 30.989 28.6035 31.391 27.6329C31.7931 26.6623 32 25.622 32 24.5714C32 23.5209 31.7931 22.4806 31.391 21.51C30.989 20.5394 30.3997 19.6574 29.6569 18.9146C28.914 18.1717 28.0321 17.5824 27.0615 17.1804C26.0909 16.7784 25.0506 16.5714 24 16.5714C22.9494 16.5714 21.9091 16.7784 20.9385 17.1804C19.9679 17.5824 19.086 18.1717 18.3431 18.9146C17.6003 19.6574 17.011 20.5394 16.609 21.51C16.2069 22.4806 16 23.5209 16 24.5714Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
 </svg>
 '''
-
 
 def qft_dagger_svg() -> str:
     weight = WEIGHT_FOR_TOKEN["QFT"]
@@ -272,7 +251,6 @@ def qft_dagger_svg() -> str:
         ]
     )
     return svg_document(body)
-
 
 def dagger_svg(base_char: str) -> str:
     weight = DEFAULT_WEIGHT
@@ -297,13 +275,11 @@ def dagger_svg(base_char: str) -> str:
     )
     return svg_document(body)
 
-
 def svg_document(body: str) -> str:
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {VIEWBOX:.0f} {VIEWBOX:.0f}">
 {body}
 </svg>
 '''
-
 
 def extract(token: str) -> str:
     if token == "√X":
@@ -321,7 +297,6 @@ def extract(token: str) -> str:
     if len(token) == 1:
         return single_glyph_svg(token)
     raise ValueError(f"未対応トークン: {token!r}")
-
 
 def render_png(svg_path: str, png_path: str) -> None:
     rsvg_convert = shutil.which("rsvg-convert")
@@ -342,7 +317,6 @@ def render_png(svg_path: str, png_path: str) -> None:
 
     raise SystemExit("PNG 生成には rsvg-convert または magick が必要です")
 
-
 def weight_description(token: str) -> str:
     if token == "P":
         return "Qni phase icon"
@@ -353,7 +327,6 @@ def weight_description(token: str) -> str:
     if WEIGHT_FOR_CHAR.get(token) == "MonoRegular":
         return "Geist Mono Regular"
     return f"Geist {WEIGHT_FOR_CHAR.get(token, DEFAULT_WEIGHT)}"
-
 
 def main():
     if len(sys.argv) < 2:
@@ -373,7 +346,6 @@ def main():
             f"wrote {os.path.relpath(out_path, REPO_ROOT)} / "
             f"{os.path.relpath(png_path, REPO_ROOT)}  ({weight_description(token)})"
         )
-
 
 if __name__ == "__main__":
     main()

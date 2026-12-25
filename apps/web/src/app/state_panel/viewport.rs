@@ -4,9 +4,6 @@ use crate::app::QniApp;
 use crate::render::StatePanelLayout;
 
 impl QniApp {
-    /// Pan the circle grid inside the viewport (drag) + zoom the grid
-    /// at the cursor anchor (wheel, Google-Maps style). The two share a
-    /// single `ui.interact` on the viewport rect, so they live together.
     pub(crate) fn process_state_panel_viewport_pan_and_zoom(
         &mut self,
         ctx: &egui::Context,
@@ -44,12 +41,6 @@ impl QniApp {
         viewport_response: &egui::Response,
         state_layout: &StatePanelLayout,
     ) {
-        // Cell hover detection: which (col, row) cell is the pointer
-        // over? Maps the cursor's panel-local position to a display
-        // index via the grid origin + cell pitch. Drives the GPU
-        // shader's brightness-darken on fill / needle / outline.
-        // While any drag is in progress, hide the popup/highlight so the
-        // floating card doesn't chase the pointer or obscure the drag target.
         let suppress_hover = self.dragging.is_some()
             || self.state_panel.drag.is_some()
             || self.state_panel.resize_drag.is_some()
@@ -90,10 +81,6 @@ impl QniApp {
         screen_rect: egui::Rect,
         state_count: usize,
     ) {
-        // Wheel inside the viewport zooms the grid, anchored at the cursor
-        // so the cell under it stays put. The dimensions text in the header
-        // owns wheel events for aspect changes; the viewport gets the
-        // Google-Maps-style plain-wheel zoom path.
         if viewport_response.hovered() {
             let scroll = ctx.input(|i| i.smooth_scroll_delta.y);
             if scroll.abs() > f32::EPSILON {
@@ -115,10 +102,6 @@ impl QniApp {
                     let scale = new_zoom / old_zoom;
                     let desired_origin = anchor - from_origin * scale;
                     self.state_panel.grid_zoom = new_zoom;
-                    // Convert the desired post-zoom origin through the zoomed
-                    // layout's own pan base. This keeps the cursor anchor fixed
-                    // even when the grid switches between centred-fit and
-                    // overflowing-panned modes.
                     let zoomed = self.state_panel_layout(screen_rect, state_count);
                     self.state_panel.grid_offset = QniApp::grid_offset_for_origin(
                         &zoomed,

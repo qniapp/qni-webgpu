@@ -18,16 +18,13 @@ SAMPLE_DISPLAY_RE = re.compile(r"^Sample([1-9][0-9]?)$")
 DISPLAY_TOKENS = {"Bloch"}
 POSTSELECTION_TOKENS = {"|0⟩⟨0|", "|1⟩⟨1|", "|+⟩⟨+|", "|-⟩⟨-|"}
 
-
 class CircuitBuildError(ValueError):
     pass
-
 
 def token_text(token: Any) -> str | None:
     if token in EMPTY_TOKENS:
         return None
     return str(token)
-
 
 def parse_angle(expr: str | None, default: float = math.pi / 2) -> float:
     if expr is None:
@@ -41,11 +38,9 @@ def parse_angle(expr: str | None, default: float = math.pi / 2) -> float:
         raise CircuitBuildError("unsupported angle expression") from exc
     return float(_eval_angle_node(tree.body))
 
-
 def normalize_angle_expr(expr: str) -> str:
     normalized = expr.strip().replace("_", "/").replace("π", "pi")
     return re.sub(r"(?<=\d)pi\b", "*pi", normalized)
-
 
 def _eval_angle_node(node: ast.AST) -> float:
     if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
@@ -69,7 +64,6 @@ def _eval_angle_node(node: ast.AST) -> float:
             return left / right
     raise CircuitBuildError("unsupported angle expression")
 
-
 def split_parametric(token: str) -> tuple[str, str | None]:
     match = re.fullmatch(r"([^()]+)(?:\((.*)\))?", token)
     if not match:
@@ -77,10 +71,8 @@ def split_parametric(token: str) -> tuple[str, str | None]:
     base, angle = match.groups()
     return base, angle.replace("_", "/") if angle is not None else None
 
-
 BasisTracker = list[int | None]
 IFABLE_TOKENS = {"H", "X", "Y", "Z", "√X", "X^½", "S", "S†", "T", "T†"}
-
 
 @dataclass
 class MeasurementFlags:
@@ -88,10 +80,6 @@ class MeasurementFlags:
     writes: int = 0
 
     def measure(self, qc: Any, wire: int, name: str) -> None:
-        # One immutable classical bit per write, not per wire: a later plain
-        # measurement/reset or another variable on that wire must not overwrite
-        # an earlier variable. flag_sources.rs publishes writes in wire order,
-        # after all column unitaries; the bottom-most write therefore wins.
         if is_real_qiskit_circuit(qc):
             from qiskit import ClassicalRegister
 
@@ -104,13 +92,11 @@ class MeasurementFlags:
         qc.measure(wire, bit)
         self.sources[name] = bit
 
-
 def _valid_flag_name(raw: str) -> str | None:
     name = raw.strip()
     if not name or any(ch.isspace() or ch in "&!¬<>" for ch in name):
         return None
     return name
-
 
 def parse_flag_condition(raw: str) -> tuple[tuple[str, bool], ...]:
     parts = raw.strip().split("&")
@@ -130,7 +116,6 @@ def parse_flag_condition(raw: str) -> tuple[tuple[str, bool], ...]:
     if not literals:
         raise CircuitBuildError(f"invalid flag condition: {raw}")
     return tuple(literals)
-
 
 def split_flag_token(
     token: str,
@@ -152,18 +137,15 @@ def split_flag_token(
         return base, None, parse_flag_condition(raw_cond)
     return token, None, None
 
-
 @dataclass(frozen=True)
 class QftSpec:
     span: int
     dagger: bool
 
-
 @dataclass(frozen=True)
 class ArithmeticSpec:
     span: int
     decrement: bool
-
 
 def apply_columns_to_qiskit(qc: Any, columns: list[list[Any]], qubits: int) -> None:
     basis = initial_basis_tracker(qubits)
@@ -171,10 +153,8 @@ def apply_columns_to_qiskit(qc: Any, columns: list[list[Any]], qubits: int) -> N
     for column in columns:
         apply_column_to_qiskit(qc, column, qubits, basis, flag_sources=flags)
 
-
 def initial_basis_tracker(qubits: int) -> BasisTracker:
     return [0 for _ in range(qubits)]
-
 
 def apply_column_to_qiskit(
     qc: Any,
@@ -256,10 +236,6 @@ def apply_column_to_qiskit(
             raise CircuitBuildError(f"{name} span overlaps a ZDetectControlReset wire")
     for wire in detect_control_reset_wires:
         qc.measure(wire, wire)
-    # Mirror linearize.rs in place: the topmost parity wire reversibly stores
-    # the XOR. Its ordinary control gates the entire column in this frame,
-    # including measurements/displays; reversing the setup restores the frame.
-    # No helper qubit is needed, even for mixed X/Z parity.
     parity_setup: list[tuple[str, int, int | None]] = [
         ("h", wire, None) for wire, token in parity_targets if token == "xpar"
     ]
@@ -275,8 +251,6 @@ def apply_column_to_qiskit(
     apply_swap(qc, swap_wires, controls, anti_controls, basis)
     apply_rzz_groups(qc, rzz_targets, controls, anti_controls, qubits, basis)
     operations = group_same_angle_phases(deferred)
-    # Resizable gates follow ordinary targets, in stable row order shared by
-    # QFT and arithmetic. Internal controls can make this order observable.
     operations.sort(key=lambda op: parse_resizable_token(split_parametric(op[1])[0]) is not None)
     for wire, token, partners in operations:
         if wire not in conditions:
@@ -287,7 +261,6 @@ def apply_column_to_qiskit(
         for flag_name, expected in conditions[wire]:
             bit = flags.sources.get(flag_name)
             if bit is None:
-                # Never-set flags are false, including writes later in this column.
                 valid = False
                 break
             expected_int = 1 if expected else 0
@@ -304,8 +277,6 @@ def apply_column_to_qiskit(
             for bit, expected_int in resolved_terms:
                 stack.enter_context(qc.if_test((bit, expected_int)))
             apply_gate(qc, wire, token, controls + partners, anti_controls, qubits, branch_basis)
-        # The tracker must describe both classical branches, so later Write1
-        # operations retain their deterministic-basis restriction.
         basis[:] = [before if before == after else None
                     for before, after in zip(basis, branch_basis)]
     apply_control_only_z(
@@ -332,11 +303,8 @@ def apply_column_to_qiskit(
             ):
                 basis[wire] = None
         else:
-            # qni/WebGPU does not model controlled Measurement; column controls are ignored.
             qc.measure(wire, wire)
             if wire in measurement_names:
-                # Also retain the ordinary wire bit, exactly as plain Measure.
-                # The repeated measurement has no intervening quantum operation.
                 flags.measure(qc, wire, measurement_names[wire])
     for wire, token in reversed(detector_targets):
         qc.h(wire)
@@ -349,7 +317,6 @@ def apply_column_to_qiskit(
         basis[wire] = 0
     for operation, wire, target in reversed(parity_setup):
         apply_parity_step(qc, basis, operation, wire, target)
-
 
 def column_parity_targets(column: list[Any], qubits: int) -> list[tuple[int, str]]:
     spans: list[tuple[int, int]] = []
@@ -374,7 +341,6 @@ def column_parity_targets(column: list[Any], qubits: int) -> list[tuple[int, str
     return [(wire, token) for wire, token in parity
             if not any(start <= wire < end for start, end in spans)]
 
-
 def apply_parity_step(
     qc: Any, basis: BasisTracker, operation: str, wire: int, target: int | None
 ) -> None:
@@ -385,7 +351,6 @@ def apply_parity_step(
         assert target is not None
         qc.cx(wire, target)
         track_controlled_gate(basis, [wire], [], target, "X")
-
 
 def apply_detector_measurement(
     qc: Any, target: int, controls: list[int], anti_controls: list[int]
@@ -400,9 +365,6 @@ def apply_detector_measurement(
         return
     if use_auxiliary:
         auxiliary = shared_projector_auxiliary(qc)
-        # Entangle only the click predicate, never measure individual controls:
-        # reset samples the aux and implements {P, I-P}, preserving coherence
-        # throughout the no-click subspace. No classical result is needed.
         for wire in anti_controls:
             qc.x(wire)
         qc.mcx(controls + anti_controls + [target], auxiliary[0])
@@ -413,7 +375,6 @@ def apply_detector_measurement(
     import numpy as np
     from qiskit.quantum_info import Kraus
 
-    # Qarg i occupies bit i: target=1, positive controls=1, anti-controls=0.
     qargs = [target] + controls + anti_controls
     dimension = 1 << len(qargs)
     click_index = (1 << (1 + len(controls))) - 1
@@ -421,23 +382,18 @@ def apply_detector_measurement(
     projector[click_index, click_index] = 1
     qc.append(Kraus([projector, np.eye(dimension) - projector]), qargs)
 
-
 def postselection_registers(qc: Any) -> list[Any]:
     return [register for register in getattr(qc, "cregs", ())
             if register.name.startswith("postselect_")]
 
-
 def shared_projector_auxiliary(qc: Any) -> Any:
     from qiskit import QuantumRegister
 
-    # Projectors and controlled reset return this qubit to |0>. Append it above
-    # the logical register (q0=LSB), so logical save indices remain unchanged.
     auxiliary = next((r for r in qc.qregs if r.name == "postselection_aux"), None)
     if auxiliary is None:
         auxiliary = QuantumRegister(1, "postselection_aux")
         qc.add_register(auxiliary)
     return auxiliary
-
 
 def apply_postselection(
     qc: Any, target: int, token: str, controls: list[int], anti_controls: list[int]
@@ -447,13 +403,6 @@ def apply_postselection(
         return
     from qiskit import ClassicalRegister
 
-    # Measure only the rejection predicate into an ancilla. Measuring the target
-    # itself would destroy coherence between inactive controlled branches.
-    # Keeping ancilla=0 implements I-C+C*P, including the sign of the X projector.
-    # A single non-TP Kraus matrix in Aer does NOT renormalize. A valid
-    # measurement dilation instead normalizes on-device, with no state readback.
-    # This samples acceptance: finite-shot misses and WebGPU's 1e-12 cutoff
-    # cannot be distinguished here.
     auxiliary = shared_projector_auxiliary(qc)
     bit = ClassicalRegister(1, f"postselect_{len(postselection_registers(qc))}")
     qc.add_register(bit)
@@ -474,7 +423,6 @@ def apply_postselection(
     qc.reset(auxiliary[0])
     if x_basis:
         qc.h(target)
-
 
 def group_same_angle_phases(
     deferred: list[tuple[int, str]],
@@ -501,11 +449,9 @@ def group_same_angle_phases(
             folded.append((wire, token, partners))
     return folded
 
-
 def is_sample_display(token: str) -> bool:
     match = SAMPLE_DISPLAY_RE.fullmatch(token)
     return match is not None and int(match.group(1)) <= SAMPLE_DISPLAY_MAX_SPAN
-
 
 def is_readonly_display_token(token: str) -> bool:
     return (
@@ -515,7 +461,6 @@ def is_readonly_display_token(token: str) -> bool:
         or bool(DENSITY_DISPLAY_RE.fullmatch(token))
         or is_sample_display(token)
     )
-
 
 def apply_gate(
     qc: Any,
@@ -606,7 +551,6 @@ def apply_gate(
     else:
         raise CircuitBuildError(f"unsupported gate token: {token}")
 
-
 def apply_swap(
     qc: Any,
     swap_wires: list[int],
@@ -624,7 +568,6 @@ def apply_swap(
     qc.swap(first, second)
     basis[first], basis[second] = basis[second], basis[first]
 
-
 def apply_controlled_swap(
     qc: Any,
     first: int,
@@ -635,7 +578,6 @@ def apply_controlled_swap(
     apply_controlled_x(qc, second, controls + [first], anti_controls)
     apply_controlled_x(qc, first, controls + [second], anti_controls)
     apply_controlled_x(qc, second, controls + [first], anti_controls)
-
 
 def apply_rzz_groups(
     qc: Any,
@@ -659,7 +601,6 @@ def apply_rzz_groups(
         for wire in reversed(others):
             qc.cx(wire, anchor)
 
-
 def apply_qft_swaps(
     qc: Any,
     wire: int,
@@ -667,10 +608,6 @@ def apply_qft_swaps(
     controls: list[int],
     anti_controls: list[int],
 ) -> None:
-    # Bit-reversal swap network swap(wire+i, wire+span-1-i) for the first half
-    # of the span. Any column controls ride along so a controlled-QFT gates the
-    # swaps too. The QFT's overall basis effect is set by track_resizable (called from
-    # apply_gate after apply_qft), so the swaps need no per-step basis update here.
     for i in range(span // 2):
         first = wire + i
         second = wire + span - 1 - i
@@ -678,7 +615,6 @@ def apply_qft_swaps(
             apply_controlled_swap(qc, first, second, controls, anti_controls)
         else:
             qc.swap(first, second)
-
 
 def track_controlled_swap(
     basis: BasisTracker,
@@ -701,7 +637,6 @@ def track_controlled_swap(
         return
     basis[first], basis[second] = basis[second], basis[first]
 
-
 def apply_control_only_z(
     qc: Any,
     controls: list[int],
@@ -709,14 +644,12 @@ def apply_control_only_z(
     *,
     has_column_content: bool,
 ) -> None:
-    # qni/WebGPU drops AntiControl bits for control-only columns.
     if has_column_content or len(controls) < 2:
         return
     target = controls[0]
     remaining_controls = controls[1:]
     apply_controlled_gate(qc, target, "Z", None, remaining_controls, [])
     track_controlled_gate(basis, remaining_controls, [], target, "Z")
-
 
 def parse_qft_token(token: str) -> QftSpec | None:
     if token.startswith("QFT†"):
@@ -734,7 +667,6 @@ def parse_qft_token(token: str) -> QftSpec | None:
         raise CircuitBuildError(f"unsupported gate token: {token}")
     return QftSpec(span=span, dagger=dagger)
 
-
 def parse_arithmetic_token(token: str) -> ArithmeticSpec | None:
     if not token.startswith(("inc", "dec")):
         return None
@@ -742,10 +674,8 @@ def parse_arithmetic_token(token: str) -> ArithmeticSpec | None:
         raise CircuitBuildError(f"unsupported gate token: {token}")
     return ArithmeticSpec(span=int(token[3:]), decrement=token.startswith("dec"))
 
-
 def parse_resizable_token(token: str) -> QftSpec | ArithmeticSpec | None:
     return parse_qft_token(token) or parse_arithmetic_token(token)
-
 
 def apply_arithmetic(
     qc: Any,
@@ -757,8 +687,6 @@ def apply_arithmetic(
 ) -> None:
     if wire + spec.span > qubits:
         raise CircuitBuildError("arithmetic span references a wire beyond qubits")
-    # Carry propagates from high to low so each predicate sees the original
-    # lower bits. Reversing these exact self-inverse primitives gives borrow.
     offsets = range(spec.span) if spec.decrement else reversed(range(spec.span))
     for offset in offsets:
         lower_controls = controls + list(range(wire, wire + offset))
@@ -766,7 +694,6 @@ def apply_arithmetic(
             apply_controlled_x(qc, wire + offset, lower_controls, anti_controls)
         else:
             qc.x(wire + offset)
-
 
 def resizable_external_controls(
     wire: int,
@@ -782,7 +709,6 @@ def resizable_external_controls(
         [anti_control for anti_control in anti_controls if outside_span(anti_control)],
     )
 
-
 def apply_qft(
     qc: Any,
     wire: int,
@@ -793,10 +719,6 @@ def apply_qft(
 ) -> None:
     if wire + spec.span > qubits:
         raise CircuitBuildError("QFT span references a wire beyond qubits")
-    # The bare H/phase ladder realizes the DFT on bit-reversed input (F·BR);
-    # the bit-reversal swaps go before the ladder (forward) / after the inverse
-    # ladder (dagger) so the net transform is the true symmetric DFT, matching
-    # Quirk and the GPU path's linearize_qft.
     if spec.dagger:
         for offset in reversed(range(spec.span)):
             for distance in reversed(range(1, spec.span - offset)):
@@ -824,7 +746,6 @@ def apply_qft(
                 anti_controls=anti_controls,
             )
 
-
 def apply_qft_h(
     qc: Any, wire: int, controls: list[int], anti_controls: list[int]
 ) -> None:
@@ -832,7 +753,6 @@ def apply_qft_h(
         apply_controlled_gate(qc, wire, "H", None, controls, anti_controls)
         return
     qc.h(wire)
-
 
 def apply_qft_phase(
     qc: Any,
@@ -848,11 +768,9 @@ def apply_qft_phase(
         return
     qc.cp(phase, control, target)
 
-
 def mark_unknown(basis: BasisTracker, wire: int, span: int) -> None:
     for offset in range(span):
         basis[wire + offset] = None
-
 
 def track_resizable(
     basis: BasisTracker,
@@ -868,7 +786,6 @@ def track_resizable(
     ):
         return
     mark_unknown(basis, wire, span)
-
 
 def apply_controlled_gate(
     qc: Any,
@@ -890,7 +807,6 @@ def apply_controlled_gate(
     for anti_control in reversed(anti_controls):
         qc.x(anti_control)
 
-
 def apply_controlled_phase(
     qc: Any,
     phase: float,
@@ -906,14 +822,12 @@ def apply_controlled_phase(
     for anti_control in reversed(anti_controls):
         qc.x(anti_control)
 
-
 def controlled_phase_gate(qc: Any, phase: float) -> Any:
     if not is_real_qiskit_circuit(qc):
         return ("P", phase)
     from qiskit.circuit.library import PhaseGate  # type: ignore[import-not-found]
 
     return PhaseGate(phase)
-
 
 def controlled_gate_for_base(qc: Any, base: str, angle: str | None) -> Any:
     upper = base.upper()
@@ -961,7 +875,6 @@ def controlled_gate_for_base(qc: Any, base: str, angle: str | None) -> Any:
         return RZGate(parse_angle(angle))
     raise CircuitBuildError(f"controlled gate token is not supported: {base}")
 
-
 def controlled_gate_token(base: str) -> str:
     upper = base.upper()
     if is_sqrt_x_token(base):
@@ -974,20 +887,16 @@ def controlled_gate_token(base: str) -> str:
         return "T†"
     raise CircuitBuildError(f"controlled gate token is not supported: {base}")
 
-
 def is_sqrt_x_token(base: str) -> bool:
     return base in {"√X", "X^½"}
-
 
 def is_diagonal_gate_token(base: str) -> bool:
     if base.upper() == "X":
         return False
     return controlled_gate_token(base) in {"Z", "S", "S†", "T", "T†", "P", "RZ"}
 
-
 def is_real_qiskit_circuit(qc: Any) -> bool:
     return qc.__class__.__module__.startswith("qiskit")
-
 
 def append_controlled_gate(
     qc: Any, gate: Any, control_wires: list[int], target_wires: list[int]
@@ -996,7 +905,6 @@ def append_controlled_gate(
         qc.append(gate.control(len(control_wires)), control_wires + target_wires)
     else:
         qc.append(("controlled", gate, list(control_wires), list(target_wires)))
-
 
 def apply_controlled_x(
     qc: Any, wire: int, controls: list[int], anti_controls: list[int]
@@ -1007,11 +915,9 @@ def apply_controlled_x(
     for anti_control in reversed(anti_controls):
         qc.x(anti_control)
 
-
 def track_basis_flip(basis: BasisTracker, wire: int) -> None:
     if basis[wire] is not None:
         basis[wire] ^= 1
-
 
 def track_controlled_gate(
     basis: BasisTracker,
@@ -1036,7 +942,6 @@ def track_controlled_gate(
         track_basis_flip(basis, wire)
     elif upper in {"H", "RX", "RY"} or is_sqrt_x_token(base):
         basis[wire] = None
-
 
 def apply_controlled_write(
     qc: Any,
@@ -1072,7 +977,6 @@ def apply_controlled_write(
     apply_controlled_x(qc, wire, controls, anti_controls)
     track_controlled_gate(basis, controls, anti_controls, wire, "X")
 
-
 def apply_controlled_reset(
     qc: Any, wire: int, controls: list[int], anti_controls: list[int]
 ) -> None:
@@ -1082,20 +986,15 @@ def apply_controlled_reset(
     auxiliary = shared_projector_auxiliary(qc)[0]
     for control in anti_controls:
         qc.x(control)
-    # Store only P = controls-match AND target=1, not the individual controls.
-    # Flipping on this predicate then resetting the auxiliary implements
-    # {I-P, X_target P}; the entire no-click subspace stays coherent.
     qc.mcx(controls + anti_controls + [wire], auxiliary)
     qc.cx(auxiliary, wire)
     qc.reset(auxiliary)
     for control in reversed(anti_controls):
         qc.x(control)
 
-
 def apply_write0(qc: Any, basis: BasisTracker, wire: int) -> None:
     qc.reset(wire)
     basis[wire] = 0
-
 
 def apply_write1(qc: Any, basis: BasisTracker, wire: int) -> None:
     value = basis[wire]

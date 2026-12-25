@@ -22,10 +22,6 @@ pub(super) struct EncodedRecompute {
     pub(super) density_slot_to_gate_id: Vec<u32>,
 }
 
-/// Encode one batched recompute command buffer. Each per-op param update is an
-/// in-encoder staging-slot copy immediately followed by the dispatch that reads
-/// it. WebGPU preserves command order and inserts the needed barriers, so every
-/// dispatch sees its own params while the whole recompute still uses one submit.
 pub(super) fn encode_batched_recompute(
     device: &wgpu::Device,
     resources: &StateVectorResources,

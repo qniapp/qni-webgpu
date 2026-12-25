@@ -15,7 +15,6 @@ export class EmbedReleaseGuard {
     const result = this.runner(['api', '--include', `${this.base}/${endpoint}`])
     if (result.error) throw result.error
     if (result.status !== 0) {
-      // A failed authenticated request proves absence only with an HTTP 404 response.
       if (allowAbsent && /^HTTP\/\S+ 404(?:[^\S\r\n]|\r?$)/m.test(result.stdout ?? '')) return null
       throw new Error(`API failed: ${endpoint}: ${result.stderr ?? ''} ${result.stdout ?? ''}`)
     }
@@ -45,7 +44,6 @@ export class EmbedReleaseGuard {
   }
 
   releaseIncludingDraft() {
-    // REST's release-by-tag endpoint excludes drafts; GraphQL's exact lookup includes them.
     const [owner, name] = this.repository.split('/')
     const query = 'query($owner: String!, $name: String!, $tag: String!) { repository(owner: $owner, name: $name) { release(tagName: $tag) { tagName isDraft } } }'
     const result = this.runner(['api', 'graphql', '-f', `query=${query}`, '-f', `owner=${owner}`, '-f', `name=${name}`, '-f', `tag=${this.tag}`])

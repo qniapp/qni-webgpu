@@ -47,8 +47,6 @@ fn copy_click_target(gate: &PlacedGate, cursor: egui::Pos2) -> Option<LiveDragSn
         gate.column
             .checked_add(gate_width_cols(gate.kind, gate.span.get()))?
     };
-    // A click-copy previews at the adjacent column boundary, even when
-    // the neighboring cell is empty. The column is inserted on release.
     Some(LiveDragSnap::Insert {
         column,
         wire: gate.wire,
@@ -102,8 +100,6 @@ impl DragController {
                     return false;
                 }
                 app.begin_circuit_commit();
-                // Latch duplication at pickup; releasing Shift during the
-                // gesture must not turn the copy into a move of its source.
                 if pointer
                     .shift_at_start
                     .unwrap_or_else(|| ctx.input(|input| input.modifiers.shift))
@@ -178,9 +174,6 @@ impl DragController {
                     CircuitColumnIndex::ZERO,
                     WireIndex::ZERO,
                     GateSpan::SINGLE,
-                    // Palette drop: parametric gates start with their explicit
-                    // angle (π/2 unless the embed palette names one) so the
-                    // circuit shows the same angle label Qni shows.
                     entry.angle.map(crate::gates::AngleExpr::Fixed),
                 );
                 app.placed_gates.push(new_gate);
@@ -246,8 +239,6 @@ fn start_intent(
     let Some(cursor) = pointer.local_pos else {
         return DragStartIntent::None;
     };
-    // The vertical layout's carousel sits over the circuit area's
-    // extension, so it takes presses before any gate.
     if let Some((carousel, hit)) = pointer
         .screen_pos
         .and_then(|pos| geometry.carousel_hit(app, pos))
@@ -274,9 +265,6 @@ fn start_intent(
         return DragStartIntent::CircuitBlockResize { index, edge };
     }
 
-    // Resizable-span handles take priority over gate bodies for press events,
-    // so dragging the affordance resizes the span instead of picking up the
-    // whole gate.
     if let Some(resize) = app
         .placed_gates
         .iter()
@@ -347,10 +335,6 @@ fn start_intent(
         };
     }
 
-    // No gate / palette under the cursor. Vertical layouts and touch
-    // embeds pan from empty space, selecting the step on release only
-    // when the pointer did not move. Desktop horizontal clicks lock the
-    // breakpoint immediately.
     let step = step_at_cursor(cursor, &geometry.metrics);
     if geometry.is_vertical()
         || (!app.mode.uses_browser_state() && ctx.input(|input| input.any_touches()))

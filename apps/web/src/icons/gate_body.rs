@@ -98,10 +98,6 @@ fn draw_gate_body_with_fill(
         draw_density_preview_body(painter, gate_rect, colors, background);
         return;
     } else if kind == GateKind::Phase {
-        // qni renders the parametric Phase as a circular body (the
-        // SDF-backed `Φ` glyph centred inside) so the angle label has
-        // somewhere clean to sit above / below the gate without colliding with
-        // the gate body's square corners.
         let radius = gate_rect.width().min(gate_rect.height()) / 2.0;
         painter.circle_filled(gate_rect.center(), radius, fill);
     } else if matches!(
@@ -226,8 +222,6 @@ fn draw_sample_tile(painter: &egui::Painter, tile: egui::Rect, lit: bool, colors
         painter.rect_filled(tile.shrink(1.0), corner(1.0), colors.sample_off_fill);
         return;
     }
-    // egui has no blur: the halo is a few translucent rings and the hot core a
-    // few concentric discs.
     for (expand, alpha) in [(SAMPLE_TILE_HALO, 60), (1.0, 120)] {
         painter.rect_filled(
             tile.expand(expand),
@@ -254,8 +248,6 @@ fn draw_amplitude_preview_body(
     colors: &Colors,
     background: egui::Color32,
 ) {
-    // Static placeholder only. Live complex amplitudes are captured and
-    // rendered by WebGPU; the CPU draws no amplitude values.
     painter.rect_filled(rect, egui::CornerRadius::ZERO, background);
 
     if (rect.width() - rect.height()).abs() <= 1.0
@@ -308,9 +300,6 @@ fn draw_density_preview_body(
     colors: &Colors,
     background: egui::Color32,
 ) {
-    // Static placeholder only. Live density values are captured and rendered
-    // by WebGPU; the CPU draws no density matrix entries. Unlike the palette
-    // icon, placed/dragged placeholders keep the matrix outer frame.
     painter.rect_filled(rect, egui::CornerRadius::ZERO, background);
     painter.rect_stroke(
         rect,
@@ -364,8 +353,6 @@ fn draw_probability_preview_body(
     colors: &Colors,
     background: egui::Color32,
 ) {
-    // Static mini-preview only. Live probabilities are drawn later by the
-    // GPU Probability render callback, directly from `probability_output`.
     painter.rect_filled(rect, egui::CornerRadius::ZERO, background);
 
     let row_h = rect.height() / PROBABILITY_PREVIEW_BAR_WIDTHS.len() as f32;
@@ -395,9 +382,6 @@ fn draw_probability_preview_body(
             egui::Stroke::new(1.0_f32, colors.line),
         );
     }
-    // 回路側の probability display 外周 (`circuit_gates.rs:180`) と階調を
-    // 合わせる。Quirk の `lightgray` (#D3D3D3) と同じ薄灰で「データ領域の
-    // 輪郭」だけを示し、ゲート本体の強調はバーに任せる。
     painter.rect_stroke(
         rect,
         egui::CornerRadius::ZERO,

@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { waitForStartupReady } from './support/web-spec-helpers'
 
-// Issue #59: qni circuit JSON may carry a root `title`, which qni shows as
-// the page title and keeps in the circuit URL.
 const titledHash = (json: string): string => `/#${encodeURIComponent(json)}`
 
 test('circuit title from the URL names the page', async ({ page }) => {

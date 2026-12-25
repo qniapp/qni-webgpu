@@ -44,7 +44,6 @@ struct LongRangeBadge {
     connector_max_y: f32,
 }
 
-/// Format an off-screen endpoint badge label (`↑q0`, `↓q31`, `↓q16…31`).
 pub(crate) fn format_offscreen_badge_label(
     direction: BadgeDirection,
     offscreen_wires: &[WireIndex],
@@ -60,9 +59,6 @@ pub(crate) fn format_offscreen_badge_label(
     }
 }
 
-/// Compute the next vertical scroll offset when dragging near the top or bottom
-/// edge of the circuit viewport. Returns `None` when not inside an edge zone or
-/// already at the scroll limit.
 pub(crate) fn compute_drag_edge_autoscroll(
     viewport_rect: egui::Rect,
     pointer_pos: egui::Pos2,
@@ -91,8 +87,6 @@ pub(crate) fn compute_drag_edge_autoscroll(
     ((next - current_scroll_y).abs() > 0.05).then_some(next)
 }
 
-/// Step a smooth scroll animation toward `target_scroll_y`.
-/// Returns `(next_y, finished)`.
 pub(crate) fn step_smooth_scroll(current_y: f32, target_y: f32, dt: f32) -> (f32, bool) {
     let diff = target_y - current_y;
     if diff.abs() <= 1.0 {
@@ -109,7 +103,6 @@ pub(crate) fn step_smooth_scroll(current_y: f32, target_y: f32, dt: f32) -> (f32
 }
 
 impl QniApp {
-    /// Floating palette panel rect in horizontal layout, if visible.
     fn floating_palette_rect(&self, viewport_rect: egui::Rect) -> Option<egui::Rect> {
         if self.library.active_locked()
             || self.palette.is_hidden()
@@ -132,9 +125,6 @@ impl QniApp {
         ))
     }
 
-    /// Top Y coordinate of the unobstructed horizontal circuit area at a given
-    /// screen X coordinate (only drops below the floating palette for columns
-    /// that horizontally overlap the palette).
     pub(crate) fn visible_circuit_top_at_x(&self, viewport_rect: egui::Rect, screen_x: f32) -> f32 {
         let base_top = viewport_rect.min.y.max(TOOLBAR_HEIGHT);
         if let Some(pr) = self.floating_palette_rect(viewport_rect) {
@@ -147,8 +137,6 @@ impl QniApp {
         base_top
     }
 
-    /// Top Y coordinate for drag-edge auto-scroll (below the floating palette
-    /// when visible, otherwise below the top toolbar).
     pub(crate) fn visible_circuit_top(&self, viewport_rect: egui::Rect) -> f32 {
         let base_top = viewport_rect.min.y.max(TOOLBAR_HEIGHT);
         self.floating_palette_rect(viewport_rect)
@@ -189,7 +177,6 @@ impl QniApp {
         let visible_bottom = viewport_rect.max.y;
         let painter = ui.painter_at(viewport_rect);
 
-        // 1. Draw arrival pulse highlight if active.
         if let Some(hl) = self.jump_highlight {
             let now = ctx.input(|i| i.time);
             let elapsed = now - hl.started_at;
@@ -219,7 +206,6 @@ impl QniApp {
             }
         }
 
-        // 2. Collect off-screen vertical connector badges.
         let drag = self
             .dragging
             .filter(|drag| Some(drag.id) == dragging_gate_id);
@@ -338,7 +324,6 @@ impl QniApp {
             let hovered = !blocked && pointer_pos.is_some_and(|p| badge_rect.contains(p));
             if hovered {
                 ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
-                // Highlight the visible segment of this column's vertical connector.
                 let seg_top = badge.connector_min_y.max(visible_top);
                 let seg_bottom = badge.connector_max_y.min(visible_bottom);
                 if seg_bottom > seg_top {
@@ -377,8 +362,6 @@ impl QniApp {
                 let wire_screen_y = projection.to_screen(egui::pos2(0.0, wire_y_local)).y;
                 let wire_content_y = wire_screen_y - content_rect.min.y;
                 let max_scroll_y = (content_rect.height() - viewport_rect.height()).max(0.0);
-                // Place target wire at the vertical midpoint of the unobstructed
-                // area [visible_top, visible_bottom].
                 let target_screen_center = (visible_top + visible_bottom) * 0.5;
                 let desired_offset_from_vp_top = target_screen_center - viewport_rect.min.y;
                 let target_scroll_y =
@@ -400,7 +383,6 @@ fn connected_wire_groups<'a>(
 ) -> Vec<Vec<&'a crate::app::PlacedGate>> {
     let mut groups = Vec::new();
 
-    // 1. Control + target (or 2+ controls)
     let mut controls = Vec::new();
     let mut targets = Vec::new();
     for &gate in column.gates() {
@@ -423,7 +405,6 @@ fn connected_wire_groups<'a>(
         groups.push(group);
     }
 
-    // 2. Swap pairs
     let swaps: Vec<_> = column
         .gates()
         .iter()
@@ -434,7 +415,6 @@ fn connected_wire_groups<'a>(
         groups.push(swaps);
     }
 
-    // 3. Same-angle Phase groups
     let mut phase_groups: HashMap<PhaseGroupKey<'a>, Vec<&'a crate::app::PlacedGate>> =
         HashMap::new();
     for &gate in column.gates() {
@@ -448,7 +428,6 @@ fn connected_wire_groups<'a>(
         }
     }
 
-    // 4. Same-angle Rzz groups
     let mut rzz_groups: HashMap<RzzGroupKey<'a>, Vec<&'a crate::app::PlacedGate>> = HashMap::new();
     for &gate in column.gates() {
         if let Some(key) = RzzGroupKey::of(gate) {
@@ -497,20 +476,16 @@ mod tests {
     #[test]
     fn drag_edge_autoscroll_scrolls_only_in_edge_zones() {
         let vp = egui::Rect::from_min_max(egui::pos2(0.0, 100.0), egui::pos2(800.0, 600.0));
-        // Middle of viewport -> no scroll
         assert_eq!(
             compute_drag_edge_autoscroll(vp, egui::pos2(200.0, 350.0), 100.0, 1000.0, 0.016),
             None
         );
-        // Near bottom edge -> scrolls down
         let down = compute_drag_edge_autoscroll(vp, egui::pos2(200.0, 585.0), 100.0, 1000.0, 0.016)
             .expect("should scroll down");
         assert!(down > 100.0);
-        // Near top edge -> scrolls up
         let up = compute_drag_edge_autoscroll(vp, egui::pos2(200.0, 115.0), 100.0, 1000.0, 0.016)
             .expect("should scroll up");
         assert!(up < 100.0);
-        // Already at top -> no scroll
         assert_eq!(
             compute_drag_edge_autoscroll(vp, egui::pos2(200.0, 105.0), 0.0, 1000.0, 0.016),
             None

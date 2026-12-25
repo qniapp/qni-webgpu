@@ -68,9 +68,6 @@ impl DragController {
                 }
                 app.compact_empty_steps();
                 app.update_qubit_count();
-                // Mirror qni / Quirk: live drag state is transient;
-                // drop creates one undoable JSON checkpoint and syncs it
-                // to the URL hash.
                 if app.commit_current_circuit(ctx) || live_gpu_plan_touched {
                     app.gpu_plan.mark_dirty();
                 }
