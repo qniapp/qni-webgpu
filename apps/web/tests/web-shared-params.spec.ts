@@ -35,18 +35,18 @@ test('shared parameters survive URL load, popover preset edit, and horizontal sc
 
   await expect.poll(readParams).toEqual({ γ: '3π_4', β: 'π_4' })
 
-  await page.mouse.click(175, 306)
+  await page.mouse.click(175, 286)
   await page.waitForTimeout(200)
 
-  await page.mouse.click(197, 407)
+  await page.mouse.click(197, 387)
   await expect.poll(readParams).toEqual({ γ: 'π_2', β: 'π_4' })
 
-  await page.mouse.click(800, 306)
+  await page.mouse.click(800, 286)
   await page.waitForTimeout(150)
 
-  await page.mouse.move(175, 306)
+  await page.mouse.move(175, 286)
   await page.mouse.down()
-  await page.mouse.move(223, 306, { steps: 8 })
+  await page.mouse.move(223, 286, { steps: 8 })
   await page.mouse.up()
 
   await expect

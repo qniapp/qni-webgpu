@@ -27,17 +27,17 @@ type TabbedPaletteGrid = {
 
 type FullPaletteGrid = FlatPaletteGrid | TabbedPaletteGrid
 
-const ROW1_INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 38, 36, 37]
+const ROW1_INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 38, 36, 37, 22, 23]
 const ROW1_COUNT = ROW1_INDICES.length
-const ROW2_INDICES = [13, 14, 15, 31, 32, 17, 18, 19, 26, 34, 35, 22, 23, 27, 28, 29, 30]
+const ROW2_INDICES = [13, 14, 15, 31, 32, 17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 27, 28, 29, 30]
 const CATEGORY_INDICES: Record<PaletteCategory, readonly number[]> = {
   basic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15],
   rotation: [9, 10, 11, 12, 38, 31, 32],
-  measure: [17, 18, 19, 26, 34, 35],
+  measure: [17, 18, 39, 40, 41, 42, 19, 26, 34, 35],
   advanced: [36, 37, 22, 23, 27, 28, 29, 30],
 }
 const DISPLAY_INDICES = [16, 20, 33, 24, 25]
-const INSTRUCTION_INDICES = [21, 39]
+const INSTRUCTION_INDICES = [21, 43]
 const PANEL_MARGIN = 8
 const FLAT_DISPLAY_GRID_CHOICES = [
   { columns: UI_CONSTANTS.PALETTE_DISPLAY_COLUMNS, rows: UI_CONSTANTS.PALETTE_DISPLAY_ROWS },

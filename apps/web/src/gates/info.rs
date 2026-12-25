@@ -46,6 +46,10 @@ impl GateKind {
             re: -INV_SQRT2,
             im: 0.0,
         };
+        const I_ISQ: Amp = Amp {
+            re: 0.0,
+            im: INV_SQRT2,
+        };
         const NEG_I_ISQ: Amp = Amp {
             re: 0.0,
             im: -INV_SQRT2,
@@ -377,6 +381,62 @@ impl GateKind {
                     },
                 ],
             },
+            GateKind::WritePlus => GateInfo {
+                name: "|+⟩ Operation",
+                paragraphs: &["(Re)sets a qubit to state |+⟩."],
+                transitions: &[
+                    GateTransition {
+                        from: KET0,
+                        to: [ISQ, ISQ],
+                    },
+                    GateTransition {
+                        from: KET1,
+                        to: [ISQ, ISQ],
+                    },
+                ],
+            },
+            GateKind::WriteMinus => GateInfo {
+                name: "|−⟩ Operation",
+                paragraphs: &["(Re)sets a qubit to state |−⟩."],
+                transitions: &[
+                    GateTransition {
+                        from: KET0,
+                        to: [ISQ, NEG_ISQ],
+                    },
+                    GateTransition {
+                        from: KET1,
+                        to: [ISQ, NEG_ISQ],
+                    },
+                ],
+            },
+            GateKind::WriteI => GateInfo {
+                name: "|i⟩ Operation",
+                paragraphs: &["(Re)sets a qubit to state |i⟩."],
+                transitions: &[
+                    GateTransition {
+                        from: KET0,
+                        to: [ISQ, I_ISQ],
+                    },
+                    GateTransition {
+                        from: KET1,
+                        to: [ISQ, I_ISQ],
+                    },
+                ],
+            },
+            GateKind::WriteMinusI => GateInfo {
+                name: "|−i⟩ Operation",
+                paragraphs: &["(Re)sets a qubit to state |−i⟩."],
+                transitions: &[
+                    GateTransition {
+                        from: KET0,
+                        to: [ISQ, NEG_I_ISQ],
+                    },
+                    GateTransition {
+                        from: KET1,
+                        to: [ISQ, NEG_I_ISQ],
+                    },
+                ],
+            },
             GateKind::ZDetectControlReset => GateInfo {
                 name: "Z Detect-Control-Reset",
                 paragraphs: &[
@@ -625,6 +685,22 @@ impl GateKind {
                     "|1⟩ 初期化操作",
                     &["量子ビットを |1⟩ 状態に初期化します。"],
                 ),
+                GateKind::WritePlus => (
+                    "|+⟩ 初期化操作",
+                    &["量子ビットを |+⟩ 状態に初期化します。"],
+                ),
+                GateKind::WriteMinus => (
+                    "|−⟩ 初期化操作",
+                    &["量子ビットを |−⟩ 状態に初期化します。"],
+                ),
+                GateKind::WriteI => (
+                    "|i⟩ 初期化操作",
+                    &["量子ビットを |i⟩ 状態に初期化します。"],
+                ),
+                GateKind::WriteMinusI => (
+                    "|−i⟩ 初期化操作",
+                    &["量子ビットを |−i⟩ 状態に初期化します。"],
+                ),
                 GateKind::ZDetectControlReset => (
                     "Z 検出・制御・リセット",
                     &[
@@ -795,6 +871,10 @@ impl GateKind {
                 ),
                 GateKind::Write0 => ("|0⟩ 初始化操作", &["将量子比特(重新)置为 |0⟩ 态。"]),
                 GateKind::Write1 => ("|1⟩ 初始化操作", &["将量子比特(重新)置为 |1⟩ 态。"]),
+                GateKind::WritePlus => ("|+⟩ 初始化操作", &["将量子比特(重新)置为 |+⟩ 态。"]),
+                GateKind::WriteMinus => ("|−⟩ 初始化操作", &["将量子比特(重新)置为 |−⟩ 态。"]),
+                GateKind::WriteI => ("|i⟩ 初始化操作", &["将量子比特(重新)置为 |i⟩ 态。"]),
+                GateKind::WriteMinusI => ("|−i⟩ 初始化操作", &["将量子比特(重新)置为 |−i⟩ 态。"]),
                 GateKind::ZDetectControlReset => (
                     "Z 检测-控制-重置",
                     &[

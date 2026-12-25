@@ -170,6 +170,7 @@ enum CellKind {
     Phase,
     Write0,
     Write1,
+    WriteEquatorial,
     Measure,
     Rzz,
     Bloch,
@@ -425,6 +426,15 @@ fn parse_token(token: &str, wire: usize) -> ParsedCell {
             None,
             None,
         ),
+        "|+>" | "|->" | "|i>" | "|-i>" => {
+            let sym = match head {
+                "|+>" => "+",
+                "|->" => "−",
+                "|i>" => "i",
+                _ => "−i",
+            };
+            make(CellKind::WriteEquatorial, 1, sym, None, None, None, None)
+        }
         "Measure" => make(CellKind::Measure, 1, "", None, None, None, None),
         "Bloch" => make(CellKind::Bloch, 1, "Bloch", None, None, None, None),
         "QFT" => make(
@@ -1033,6 +1043,35 @@ fn draw_cell(
             };
             draw_embedded_svg_icon(s, icon, gx, gy, gw, digit_color);
         }
+        CellKind::WriteEquatorial => {
+            s.push_str(&format!(
+                r##"<rect x="{gx:.1}" y="{gy:.1}" width="{gw:.1}" height="{gw:.1}" fill="{COLOR_BG_2}" />"##
+            ));
+            let sw = 2.0 * icon_scale;
+            let bx = gx + 6.0 * icon_scale;
+            let top = gy + 5.0 * icon_scale;
+            let bot = gy + 43.0 * icon_scale;
+            let kx = gx + 37.4516 * icon_scale;
+            let tip_x = gx + 43.5 * icon_scale;
+            let mid_y = gy + 24.0 * icon_scale;
+            s.push_str(&format!(
+                r##"<line x1="{bx:.1}" y1="{top:.1}" x2="{bx:.1}" y2="{bot:.1}" stroke="{COLOR_TX_2}" stroke-width="{sw:.1}" stroke-linecap="round" />"##
+            ));
+            s.push_str(&format!(
+                r##"<polyline points="{kx:.1},{top:.1} {tip_x:.1},{mid_y:.1} {kx:.1},{bot:.1}" fill="none" stroke="{COLOR_TX_2}" stroke-width="{sw:.1}" stroke-linecap="round" stroke-linejoin="round" />"##
+            ));
+            let label = xml_escape(&cell.label);
+            let font_size = if cell.label.chars().count() > 1 {
+                18.0 * icon_scale
+            } else {
+                24.0 * icon_scale
+            };
+            let tx = gx + 22.0 * icon_scale;
+            let ty = gy + 24.0 * icon_scale + font_size * 0.34;
+            s.push_str(&format!(
+                r##"<text x="{tx:.1}" y="{ty:.1}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="{font_size:.1}" font-weight="600" fill="{COLOR_PURPLE_600}">{label}</text>"##
+            ));
+        }
         CellKind::Measure => {
             let mask_pad = 3.0 * scale;
             s.push_str(&format!(
@@ -1275,6 +1314,18 @@ mod tests {
         })
         .to_string();
         let png = renderer.render_circuit_png(&json).expect("32q render");
+        assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
+    }
+
+    #[test]
+    fn renders_equatorial_write_gates_with_purple_labels() {
+        let renderer = OgpRenderer::new(Path::new("/nonexistent")).expect("renderer");
+        let json = r#"{"title":"Equatorial States","cols":[["|+>","|->","|i>","|-i>"]]}"#;
+        let parsed = parse_circuit(json).expect("parsed");
+        let svg = build_card_svg(&parsed, false);
+        assert!(svg.contains(COLOR_PURPLE_600));
+        assert!(svg.contains(">−i<"));
+        let png = renderer.render_circuit_png(json).expect("equatorial png");
         assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
     }
 

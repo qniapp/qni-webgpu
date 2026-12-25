@@ -204,8 +204,8 @@ mod tests {
     }
 
     #[test]
-    fn full_palette_has_ten_pages() {
-        assert_eq!(carousel().page_count(), 10);
+    fn full_palette_has_eleven_pages() {
+        assert_eq!(carousel().page_count(), 11);
     }
 
     #[test]
@@ -249,11 +249,11 @@ mod tests {
     }
 
     #[test]
-    fn eighth_page_is_qftdagger_and_postselections() {
+    fn ninth_page_is_detector_and_postselections() {
         assert_eq!(
-            page_kinds(7),
+            page_kinds(8),
             vec![
-                GateKind::QftDaggerGate,
+                GateKind::YDetector,
                 GateKind::PostSelectOff,
                 GateKind::PostSelectOn,
                 GateKind::PostSelectAntiX
@@ -262,9 +262,9 @@ mod tests {
     }
 
     #[test]
-    fn ninth_page_is_postselect_x_and_first_three_displays() {
+    fn tenth_page_is_postselect_x_and_first_three_displays() {
         assert_eq!(
-            page_kinds(8),
+            page_kinds(9),
             vec![
                 GateKind::PostSelectX,
                 GateKind::BlochDisplay,
@@ -275,10 +275,10 @@ mod tests {
     }
 
     #[test]
-    fn tenth_page_is_amplitude_density_spacer_and_comment() {
+    fn eleventh_page_is_amplitude_density_spacer_and_comment() {
         assert_eq!(
             (0..CAROUSEL_GATES_PER_PAGE)
-                .map(|slot| Palette::Full.carousel_entry(9 * CAROUSEL_GATES_PER_PAGE + slot))
+                .map(|slot| Palette::Full.carousel_entry(10 * CAROUSEL_GATES_PER_PAGE + slot))
                 .collect::<Vec<_>>(),
             vec![
                 Some(24),
@@ -423,14 +423,14 @@ mod tests {
         let carousel = carousel();
 
         assert_eq!(
-            carousel.hit_test(&Palette::Full, 9, carousel.slot_rect(3).center()),
+            carousel.hit_test(&Palette::Full, 10, carousel.slot_rect(3).center()),
             Some(CarouselHit::Gate(PALETTE_CIRCUIT_BLOCK_INDEX))
         );
     }
 
     #[test]
     fn next_on_last_page_stays() {
-        assert_eq!(carousel().page_after(9, CarouselHit::Next), 9);
+        assert_eq!(carousel().page_after(10, CarouselHit::Next), 10);
     }
 
     #[test]

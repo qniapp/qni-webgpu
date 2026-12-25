@@ -270,9 +270,7 @@ impl QniApp {
                     egui::StrokeKind::Inside,
                 );
             }
-            if matches!(gate.kind, GateKind::Write0 | GateKind::Write1)
-                || gate.kind.is_postselection()
-            {
+            if gate.kind.is_write() || gate.kind.is_postselection() {
                 painter.rect_filled(gate_rect, egui::CornerRadius::ZERO, colors.background);
             }
             if dragging_gate_id == Some(gate.id) {

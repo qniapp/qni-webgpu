@@ -81,3 +81,22 @@ class Write0Tests(unittest.TestCase):
         qc = QuantumCircuit(3)
         apply_columns_to_qiskit(qc, [["H", "X", "X"], ["•", "|0>", "|0>"]], 3)
         np.testing.assert_allclose(density(qc, 3), np.diag([0, .5, 0, 0, 0, 0, .5, 0]), atol=1e-12)
+
+    def test_equatorial_writes_reset_excited_qubit_to_target_state(self):
+        cases = [
+            ("|+>", np.array([1, 1]) / np.sqrt(2)),
+            ("|->", np.array([1, -1]) / np.sqrt(2)),
+            ("|i>", np.array([1, 1j]) / np.sqrt(2)),
+            ("|-i>", np.array([1, -1j]) / np.sqrt(2)),
+        ]
+        for token, ket in cases:
+            with self.subTest(token=token):
+                qc = QuantumCircuit(1)
+                apply_columns_to_qiskit(qc, [["X"], [token]], 1)
+                np.testing.assert_allclose(density(qc, 1), np.outer(ket, ket.conj()), atol=1e-12)
+
+    def test_controlled_equatorial_write_acts_only_when_control_is_one(self):
+        qc = QuantumCircuit(2)
+        apply_columns_to_qiskit(qc, [["X", "X"], ["•", "|+>"]], 2)
+        ket = np.array([0, 1, 0, 1]) / np.sqrt(2)
+        np.testing.assert_allclose(density(qc, 2), np.outer(ket, ket.conj()), atol=1e-12)

@@ -1,4 +1,5 @@
 import { test } from '@playwright/test'
+import { getPaletteCategoryTabCenter } from '../test-support/palette-layout'
 import {
   dragPointer,
   getCircuitOriginY,
@@ -262,7 +263,7 @@ test('|0> resets a flipped qubit back to |0>', async ({ page }) => {
   const LINE_LEFT_OFFSET = CIRCUIT_PADDING + QUBIT_LABEL_WIDTH + QUBIT_LABEL_GAP
   const LINE_Y = await getCircuitOriginY(page)
 
-  const write0Source = getPaletteGateCenter(cssWidth, 17)
+  const write0Source = getPaletteGateCenter(cssWidth, 17, 'measure')
   const xSource = getPaletteGateCenter(cssWidth, 1)
   const targetX = LINE_LEFT_OFFSET + GATE_SIZE
   const targetX2 = targetX + SLOT_SPACING
@@ -271,6 +272,11 @@ test('|0> resets a flipped qubit back to |0>', async ({ page }) => {
   await dragPointer(page, xSource, { x: targetX, y: targetY })
   await waitForStateVectorApprox(page, [0, 0, 1, 0])
 
+  const measureTab = getPaletteCategoryTabCenter(cssWidth, 'measure')
+  if (measureTab) {
+    await page.mouse.click(box.x + measureTab.x, box.y + measureTab.y + 8)
+    await page.waitForTimeout(50)
+  }
   await dragPointer(page, write0Source, { x: targetX2, y: targetY })
   await waitForStateVectorApprox(page, [1, 0, 0, 0])
 })
@@ -297,7 +303,12 @@ test('|1> flips |0> to |1>', async ({ page }) => {
   const LINE_LEFT_OFFSET = CIRCUIT_PADDING + QUBIT_LABEL_WIDTH + QUBIT_LABEL_GAP
   const LINE_Y = await getCircuitOriginY(page)
 
-  const write1Source = getPaletteGateCenter(cssWidth, 18)
+  const measureTab = getPaletteCategoryTabCenter(cssWidth, 'measure')
+  if (measureTab) {
+    await page.mouse.click(box.x + measureTab.x, box.y + measureTab.y + 8)
+    await page.waitForTimeout(50)
+  }
+  const write1Source = getPaletteGateCenter(cssWidth, 18, 'measure')
   const targetX = LINE_LEFT_OFFSET + GATE_SIZE
   const targetY = LINE_Y
 
@@ -329,7 +340,7 @@ test('|0> after H resets the superposition to |0>', async ({ page }) => {
   const LINE_Y = await getCircuitOriginY(page)
 
   const hSource = getPaletteGateCenter(cssWidth, 0)
-  const write0Source = getPaletteGateCenter(cssWidth, 17)
+  const write0Source = getPaletteGateCenter(cssWidth, 17, 'measure')
   const targetX = LINE_LEFT_OFFSET + GATE_SIZE
   const targetX2 = targetX + SLOT_SPACING
   const targetY = LINE_Y
@@ -337,6 +348,12 @@ test('|0> after H resets the superposition to |0>', async ({ page }) => {
   await dragPointer(page, hSource, { x: targetX, y: targetY })
   const superposition = [1 / Math.sqrt(2), 0, 1 / Math.sqrt(2), 0]
   await waitForStateVectorApprox(page, superposition)
+
+  const measureTab = getPaletteCategoryTabCenter(cssWidth, 'measure')
+  if (measureTab) {
+    await page.mouse.click(box.x + measureTab.x, box.y + measureTab.y + 8)
+    await page.waitForTimeout(50)
+  }
 
   await dragPointer(page, write0Source, { x: targetX2, y: targetY })
   await waitForStateVectorApprox(page, [1, 0, 0, 0])

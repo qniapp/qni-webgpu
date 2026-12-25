@@ -17,7 +17,7 @@ import {
 type Layout = { cells: Point[][] }
 
 const EGUI_PANEL_MARGIN = 8
-const PALETTE_ENTRY_COUNT = 40
+const PALETTE_ENTRY_COUNT = 44
 const EMPTY = '#%7B%22cols%22%3A%5B%5D%7D'
 const BELL = `#${encodeURIComponent(JSON.stringify({ cols: [['H'], ['•', 'X'], ['Measure', 'Measure']] }))}`
 
@@ -46,17 +46,17 @@ const paletteCenter = (width: number, index: number, category: PaletteCategory =
 }
 
 const TAB_CATEGORIES: readonly { category: PaletteCategory; indices: readonly number[] }[] = [
-  { category: 'basic', indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15, 16, 20, 33, 24, 25, 21, 39] },
+  { category: 'basic', indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15, 16, 20, 33, 24, 25, 21, 43] },
   { category: 'rotation', indices: [9, 10, 11, 12, 38, 31, 32] },
-  { category: 'measure', indices: [17, 18, 19, 26, 34, 35] },
+  { category: 'measure', indices: [17, 18, 39, 40, 41, 42, 19, 26, 34, 35] },
   { category: 'advanced', indices: [36, 37, 22, 23, 27, 28, 29, 30] },
 ]
 
-const EMPTY_AFTER = { '4x2': [39], '3x3': [25, 39] } as const
+const EMPTY_AFTER = { '4x2': [43], '3x3': [25, 43] } as const
 
 for (const { rightGrid, ...viewport } of [
   { width: 1280, height: 800, rightGrid: '4x2' },
-  { width: 1000, height: 800, rightGrid: '3x3' },
+  { width: 1000, height: 800, rightGrid: '4x2' },
   { width: 960, height: 800, rightGrid: '4x2' },
   { width: 640, height: 600, rightGrid: '4x2' },
   { width: 600, height: 580, rightGrid: '4x2' },
@@ -131,11 +131,26 @@ for (const width of [1000, 1024]) {
     })
 
     test('every palette item remains reachable after shrinking', async ({ page }) => {
-      const hovered: (number | null)[] = []
-      for (let index = 0; index < PALETTE_ENTRY_COUNT; index += 1) {
-        hovered.push(await hoveredPaletteIndex(page, paletteCenter(width, index), index))
+      const isTabbed = getPaletteCategoryTabCenter(width, 'basic') !== null
+      if (!isTabbed) {
+        const hovered: (number | null)[] = []
+        for (let index = 0; index < PALETTE_ENTRY_COUNT; index += 1) {
+          hovered.push(await hoveredPaletteIndex(page, paletteCenter(width, index), index))
+        }
+        expect(hovered).toEqual(Array.from({ length: PALETTE_ENTRY_COUNT }, (_, index) => index))
+      } else {
+        const seen = new Set<number>()
+        for (const { category, indices } of TAB_CATEGORIES) {
+          const tab = getPaletteCategoryTabCenter(width, category)!
+          await page.mouse.click(tab.x, tab.y + EGUI_PANEL_MARGIN)
+          for (const index of indices) {
+            const actual = await hoveredPaletteIndex(page, paletteCenter(width, index, category), index)
+            expect(actual).toBe(index)
+            seen.add(index)
+          }
+        }
+        expect(seen.size).toBe(PALETTE_ENTRY_COUNT)
       }
-      expect(hovered).toEqual(Array.from({ length: PALETTE_ENTRY_COUNT }, (_, index) => index))
     })
 
     test('toolbar stays inside the viewport above the palette after shrinking', async ({ page }) => {
