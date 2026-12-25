@@ -18,6 +18,10 @@ pub(super) enum GateGlyph {
     SqrtXDagger,
     SqrtY,
     SqrtYDagger,
+    QuarterX,
+    QuarterXDagger,
+    QuarterY,
+    QuarterYDagger,
     S,
     SDagger,
     T,
@@ -37,7 +41,7 @@ pub(crate) const DIGIT_SDF_SIZE: usize = RASTER_SIZE;
 pub(crate) const DIGIT_SDF_PX_RANGE: f32 = SDF_PX_RANGE;
 
 impl GateGlyph {
-    pub(super) const ALL: [Self; 21] = [
+    pub(super) const ALL: [Self; 25] = [
         Self::H,
         Self::Y,
         Self::Z,
@@ -46,6 +50,10 @@ impl GateGlyph {
         Self::SqrtXDagger,
         Self::SqrtY,
         Self::SqrtYDagger,
+        Self::QuarterX,
+        Self::QuarterXDagger,
+        Self::QuarterY,
+        Self::QuarterYDagger,
         Self::S,
         Self::SDagger,
         Self::T,
@@ -72,6 +80,10 @@ fn mask_rle(glyph: GateGlyph) -> &'static [u16] {
         GateGlyph::SqrtXDagger => SQRTXDAGGER_MASK_RLE,
         GateGlyph::SqrtY => SQRTY_MASK_RLE,
         GateGlyph::SqrtYDagger => SQRTYDAGGER_MASK_RLE,
+        GateGlyph::QuarterX => QUARTERX_MASK_RLE,
+        GateGlyph::QuarterXDagger => QUARTERXDAGGER_MASK_RLE,
+        GateGlyph::QuarterY => QUARTERY_MASK_RLE,
+        GateGlyph::QuarterYDagger => QUARTERYDAGGER_MASK_RLE,
         GateGlyph::S => S_MASK_RLE,
         GateGlyph::SDagger => SDAGGER_MASK_RLE,
         GateGlyph::T => T_MASK_RLE,
@@ -208,6 +220,10 @@ fn texture_name(glyph: GateGlyph) -> &'static str {
         GateGlyph::SqrtXDagger => "gate-icon-sqrtxdagger-png-raster",
         GateGlyph::SqrtY => "gate-icon-sqrty-png-raster",
         GateGlyph::SqrtYDagger => "gate-icon-sqrtydagger-png-raster",
+        GateGlyph::QuarterX => "gate-icon-quarterx-png-raster",
+        GateGlyph::QuarterXDagger => "gate-icon-quarterxdagger-png-raster",
+        GateGlyph::QuarterY => "gate-icon-quartery-png-raster",
+        GateGlyph::QuarterYDagger => "gate-icon-quarterydagger-png-raster",
         GateGlyph::S => "gate-icon-s-png-raster",
         GateGlyph::SDagger => "gate-icon-sdagger-png-raster",
         GateGlyph::T => "gate-icon-t-png-raster",

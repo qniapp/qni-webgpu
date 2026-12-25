@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <g transform="translate(15.429 34.565) scale(0.029760 -0.029760)">
+    <path d="M245 0V290L-6 710H96L288 378L480 710H582L331 290V0Z" fill="currentColor"/>
+  </g>
+  <path d="M38.6 4.0 L41.2 2.2 H42.8 V9.4 H41.0 V4.2 L39.4 5.3 Z" fill="currentColor"/>
+  <path d="M37.8 10.6 H45.2 V12.2 H37.8 Z" fill="currentColor"/>
+  <path fill-rule="evenodd" d="M42.1 13.4 H43.8 V17.4 H45.2 V19.0 H43.8 V20.8 H42.1 V19.0 H37.8 V17.4 L42.1 13.4 Z M42.1 15.5 L40.0 17.4 H42.1 Z" fill="currentColor"/>
+</svg>

@@ -2,7 +2,5 @@
   <g transform="translate(15.786 34.565) scale(0.029760 -0.029760)">
     <path d="M233 0V626H12V710H540V626H319V0Z" fill="currentColor"/>
   </g>
-  <g transform="translate(35.355 16.013) scale(0.015360 -0.015360)">
-    <path d="M252 0V454H92V530H252V710H332V530H492V454H332V0Z" fill="currentColor"/>
-  </g>
+  <path d="M37.9 6.5 H40.1 V9.6 H43.0 V11.6 H40.1 V19.0 H37.9 V11.6 H35.0 V9.6 H37.9 Z" fill="currentColor"/>
 </svg>

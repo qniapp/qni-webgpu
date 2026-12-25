@@ -49,6 +49,10 @@ const ICON_SQRTX: &str = include_str!("../../web/assets/icons/sqrtx.svg");
 const ICON_SQRTXDAGGER: &str = include_str!("../../web/assets/icons/sqrtxdagger.svg");
 const ICON_SQRTY: &str = include_str!("../../web/assets/icons/sqrty.svg");
 const ICON_SQRTYDAGGER: &str = include_str!("../../web/assets/icons/sqrtydagger.svg");
+const ICON_QUARTERX: &str = include_str!("../../web/assets/icons/quarterx.svg");
+const ICON_QUARTERXDAGGER: &str = include_str!("../../web/assets/icons/quarterxdagger.svg");
+const ICON_QUARTERY: &str = include_str!("../../web/assets/icons/quartery.svg");
+const ICON_QUARTERYDAGGER: &str = include_str!("../../web/assets/icons/quarterydagger.svg");
 const ICON_S: &str = include_str!("../../web/assets/icons/s.svg");
 const ICON_SDAGGER: &str = include_str!("../../web/assets/icons/sdagger.svg");
 const ICON_T: &str = include_str!("../../web/assets/icons/t.svg");
@@ -363,6 +367,42 @@ fn parse_token(token: &str, wire: usize) -> ParsedCell {
             1,
             "√Y†",
             Some(ICON_SQRTYDAGGER),
+            None,
+            None,
+            None,
+        ),
+        "X^¼" => make(
+            CellKind::Standard,
+            1,
+            "X^¼",
+            Some(ICON_QUARTERX),
+            None,
+            None,
+            None,
+        ),
+        "X^-¼" => make(
+            CellKind::Standard,
+            1,
+            "X^-¼",
+            Some(ICON_QUARTERXDAGGER),
+            None,
+            None,
+            None,
+        ),
+        "Y^¼" => make(
+            CellKind::Standard,
+            1,
+            "Y^¼",
+            Some(ICON_QUARTERY),
+            None,
+            None,
+            None,
+        ),
+        "Y^-¼" => make(
+            CellKind::Standard,
+            1,
+            "Y^-¼",
+            Some(ICON_QUARTERYDAGGER),
             None,
             None,
             None,
