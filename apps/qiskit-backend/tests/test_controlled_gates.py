@@ -2,7 +2,11 @@ import cmath
 import math
 import unittest
 
-from qni_qiskit_backend.circuit import apply_column_to_qiskit, apply_columns_to_qiskit
+from qni_qiskit_backend.circuit import (
+    apply_column_to_qiskit,
+    apply_columns_to_qiskit,
+    track_controlled_gate,
+)
 from qni_qiskit_backend.contract import parse_run_request
 from qni_qiskit_backend.runners import QiskitRunner, RunnerUnavailable, load_qiskit
 
@@ -69,6 +73,23 @@ def distance(actual, expected):
     if len(actual) != len(expected):
         return math.inf
     return max((abs(complex(a)-complex(b)) for a, b in zip(actual, expected)), default=0)
+
+class ControlledBasisTests(unittest.TestCase):
+    def test_active_fractional_rotation_requires_following_write_zero_to_reset(self):
+        for gate in ("X^-½", "Y^½", "Y^-½", "X^¼", "X^-¼", "Y^¼", "Y^-¼"):
+            with self.subTest(gate=gate):
+                operations = build([["X"], ["•", gate], ["•", "|0>"]], 2)
+                self.assertEqual(operations[-1], ("reset", 1))
+
+    def test_inactive_fractional_rotation_preserves_target_basis(self):
+        basis = [0, 1]
+        track_controlled_gate(basis, [0], [], 1, "Y^½")
+        self.assertEqual(basis[1], 1)
+
+    def test_active_diagonal_gate_preserves_target_basis(self):
+        basis = [1, 1]
+        track_controlled_gate(basis, [0], [], 1, "Rz")
+        self.assertEqual(basis[1], 1)
 
 class DetectorAuxOrderTests(unittest.TestCase):
     def test_capacity_counts_logical_qubits_with_detector_and_postselection(self):
