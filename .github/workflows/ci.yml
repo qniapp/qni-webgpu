@@ -177,9 +177,86 @@ jobs:
           cargo insta pending-snapshots
         working-directory: apps/web
 
+  web-pages-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: '9'
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+
+      - name: Install wasm32 target
+        run: rustup target add wasm32-unknown-unknown
+
+      - name: Cache Rust artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-bin: "true"
+          cache-all-crates: "true"
+          workspaces: |
+            apps/web
+
+      - name: Install trunk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: trunk
+
+      - name: Install Web deps
+        run: pnpm install --frozen-lockfile
+        working-directory: apps/web
+
       - name: Web Pages variant build
         run: env -u NO_COLOR TRUNK_COLOR=never TRUNK_BUILD_FEATURES=pages trunk build --release --dist pages-dist
         working-directory: apps/web
+
+      - name: Upload Web Pages bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-pages-bundle
+          path: apps/web/pages-dist
+          retention-days: 1
+          if-no-files-found: error
+
+  web-pages-playwright:
+    needs: web-pages-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: '9'
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+
+      - name: Install Web deps
+        run: pnpm install --frozen-lockfile
+        working-directory: apps/web
+
+      - name: Download Web Pages bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: web-pages-bundle
+          path: apps/web/pages-dist
 
       - name: Web Pages variant Playwright
         run: |
@@ -206,13 +283,13 @@ jobs:
 
   web-playwright:
     needs: web-build
-    name: web-playwright (${{ matrix.shard }}/6)
+    name: web-playwright (${{ matrix.shard }}/14)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -260,7 +337,7 @@ jobs:
           else:
               raise SystemExit('Timed out waiting for Playwright static server')
           PY
-          QNI_WEB_EXTERNAL_SERVER=1 QNI_WEB_BASE_URL=http://127.0.0.1:4174 pnpm exec playwright test --shard=${{ matrix.shard }}/6 --reporter=dot,blob
+          QNI_WEB_EXTERNAL_SERVER=1 QNI_WEB_BASE_URL=http://127.0.0.1:4174 pnpm exec playwright test --shard=${{ matrix.shard }}/14 --reporter=dot,blob
         working-directory: apps/web
 
       - name: Upload Playwright blob report
@@ -323,7 +400,7 @@ jobs:
           retention-days: 7
 
   web:
-    needs: [web-preflight, web-build, web-check, web-kani, web-playwright]
+    needs: [web-preflight, web-build, web-check, web-kani, web-pages-build, web-pages-playwright, web-playwright]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -334,12 +411,16 @@ jobs:
           BUILD_RESULT: ${{ needs.web-build.result }}
           CHECK_RESULT: ${{ needs.web-check.result }}
           KANI_RESULT: ${{ needs.web-kani.result }}
+          PAGES_BUILD_RESULT: ${{ needs.web-pages-build.result }}
+          PAGES_PLAYWRIGHT_RESULT: ${{ needs.web-pages-playwright.result }}
           PLAYWRIGHT_RESULT: ${{ needs.web-playwright.result }}
         run: |
           test "$PREFLIGHT_RESULT" = success
           test "$BUILD_RESULT" = success
           test "$CHECK_RESULT" = success
           test "$KANI_RESULT" = success
+          test "$PAGES_BUILD_RESULT" = success
+          test "$PAGES_PLAYWRIGHT_RESULT" = success
           test "$PLAYWRIGHT_RESULT" = success
 
   qiskit-backend:

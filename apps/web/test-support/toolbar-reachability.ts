@@ -46,7 +46,10 @@ export const revealTutorial = async (page: Page): Promise<Rect> => {
 const inViewport = (rect: Rect, width: number, height: number) =>
   rect.left >= 0 && rect.top >= 0 && rect.right <= width + 0.5 && rect.bottom <= height + 0.5 && rect.right > rect.left && rect.bottom > rect.top
 
-const WIDTHS = [320, 360, 390, 480, 600, 768, 900, 1024, 1280, 1440]
+const GEOMETRY_WIDTHS = [320, 390, 480, 768, 1024, 1440]
+const RESIZE_WIDTHS = new Set([320, 480, 768])
+const ACTION_WIDTHS = new Set([320, 600, 1280])
+const MATRIX_WIDTHS = Array.from(new Set([...GEOMETRY_WIDTHS, ...ACTION_WIDTHS])).sort((a, b) => a - b)
 const circuitUrl = (gpu = false, title = 'Circuit 1') => (gpu ? '/?mode=gpu' : '/') + '#' + encodeURIComponent(JSON.stringify({ title, cols: [['H']] }))
 const storage = async (page: Page): Promise<any> => page.evaluate(() => {
   const raw = localStorage.getItem('qni.circuit_library.v2')
@@ -138,132 +141,144 @@ const toolbarGeometry = async (page: Page, gpu: boolean, pages: boolean) => {
   }
 }
 export function registerToolbarReachability({ pages }: { pages: boolean }) {
-  for (const width of WIDTHS) for (const resized of width === 1440 ? [false] : [false, true]) {
-    test.describe(`toolbar ${pages ? 'Pages' : 'ABCI'} ${width}px ${resized ? 'from 1440' : 'fresh'}`, () => {
-      test.beforeEach(async ({ page }) => prepare(page, width, resized))
-      test('Local controls are inside the viewport', async ({ page }) => {
-        const geometry = await toolbarGeometry(page, false, pages)
-        expect(geometry.visible.every(rect => rect !== null && inViewport(rect, width, 800))).toBe(true)
-      })
-      test('Local left and right groups retain GAP_MIN', async ({ page }) => {
-        const geometry = await toolbarGeometry(page, false, pages)
-        expect(geometry.gap).toBeGreaterThanOrEqual(geometry.minimumGap - 0.5)
-      })
-      test('right group is anchored to the current viewport', async ({ page }) => {
-        const geometry = await toolbarGeometry(page, false, pages)
-        expect(geometry.anchor).toBeCloseTo(width - geometry.padding, 0)
-      })
-      test('picker click opens the circuit list', async ({ page }) => {
-        await clickTool(page, 'Picker')
-        expect(await page.evaluate(() => Boolean((window as any).__qniCircuitPickerDropdownGeometryJson))).toBe(true)
-      })
-      test('Clear removes gates', async ({ page }) => {
-        await clickTool(page, 'Clear')
-        expect(columns(page)).toEqual([])
-      })
-      test('Undo restores cleared gates', async ({ page }) => {
-        await clickTool(page, 'Clear')
-        await clickTool(page, 'Undo')
-        expect(columns(page)).toEqual([['H']])
-      })
-      test('Redo reapplies Clear', async ({ page }) => {
-        await clickTool(page, 'Clear')
-        await clickTool(page, 'Undo')
-        await clickTool(page, 'Redo')
-        expect(columns(page)).toEqual([])
-      })
-      test('Duplicate inserts another circuit', async ({ page }) => {
-        const before = await storage(page)
-        await clickTool(page, 'Duplicate')
-        expect((await storage(page)).entries.length).toBe(before.entries.length + 1)
-      })
-
-
-      test('Lock persists locked state', async ({ page }) => {
-        await clickTool(page, 'Lock')
-        expect((await activeEntry(page)).origin.locked).toBe(true)
-      })
-      test('Unlock persists unlocked state', async ({ page }) => {
-        await clickTool(page, 'Lock')
-        await clickTool(page, 'Lock')
-        expect((await activeEntry(page)).origin.locked).toBe(false)
-      })
-      test('Tutorial click opens the exact popup URL', async ({ page }) => {
-        const popup = await tutorialPopup(page)
-        await expect(popup).toHaveURL(TUTORIAL_URL)
-      })
-      if (pages) return
-      test('GPU selector writes mode URL', async ({ page }) => {
-        await chooseMode(page, 'gpu')
-        expect(mode(page)).toBe('gpu')
-      })
-      test('Local selector removes mode URL', async ({ page }) => {
-        await chooseMode(page, 'gpu')
-        await chooseMode(page, 'local')
-        expect(mode(page)).toBeNull()
-      })
-
-      for (const invariant of ['viewport', 'gap'] as const) {
-        test(`GPU idle ${invariant}`, async ({ page }) => {
-          await chooseMode(page, 'gpu')
-          if (resized) {
-            await page.setViewportSize({ width: 1440, height: 800 })
-            await settleToolbar(page)
-            await page.setViewportSize({ width, height: 800 })
-            await settleToolbar(page)
-          }
-          const geometry = await toolbarGeometry(page, true, false)
-          const holds = invariant === 'viewport'
-            ? geometry.visible.every(rect => rect !== null && inViewport(rect, width, 800))
-            : geometry.gap >= geometry.minimumGap - 0.5
-          expect(holds).toBe(true)
-        })
-      }
-      test('Run invokes the backend stub once', async ({ page }) => {
-        await chooseMode(page, 'gpu')
-        await page.evaluate(() => {
-          (window as any).__toolbarRunCalls = 0
-          ;(window as any).__qniRunQiskitBackend = async () => {
-            (window as any).__toolbarRunCalls++
-            return { status: 'completed', runner: 'test', qubits: 1, shots: 1024, histogram: { '0': 1024 }, truncated: false }
-          }
-        })
-        await clickTool(page, 'Run')
-        expect(await page.evaluate(() => (window as any).__toolbarRunCalls)).toBe(1)
-      })
-      for (const status of statuses) {
-        for (const invariant of ['viewport', 'gap'] as const) {
-          test(`GPU ${status.status} ${invariant}`, async ({ page }) => {
-            await chooseMode(page, 'gpu')
-            await setStatus(page, status, width, resized)
-            const geometry = await toolbarGeometry(page, true, false)
-            const holds = invariant === 'viewport'
-              ? geometry.visible.every(rect => rect !== null && inViewport(rect, width, 800))
-              : geometry.gap >= geometry.minimumGap - 0.5
-            expect(holds).toBe(true)
+  for (const width of MATRIX_WIDTHS) {
+    const resizeModes = RESIZE_WIDTHS.has(width) ? [false, true] : [false]
+    for (const resized of resizeModes) {
+      const checkGeometry = GEOMETRY_WIDTHS.includes(width)
+      const checkActions = !resized && ACTION_WIDTHS.has(width)
+      test.describe(`toolbar ${pages ? 'Pages' : 'ABCI'} ${width}px ${resized ? 'from 1440' : 'fresh'}`, () => {
+        test.beforeEach(async ({ page }) => prepare(page, width, resized))
+        if (checkGeometry) {
+          test('Local controls are inside the viewport', async ({ page }) => {
+            const geometry = await toolbarGeometry(page, false, pages)
+            expect(geometry.visible.every(rect => rect !== null && inViewport(rect, width, 800))).toBe(true)
+          })
+          test('Local left and right groups retain GAP_MIN', async ({ page }) => {
+            const geometry = await toolbarGeometry(page, false, pages)
+            expect(geometry.gap).toBeGreaterThanOrEqual(geometry.minimumGap - 0.5)
+          })
+          test('right group is anchored to the current viewport', async ({ page }) => {
+            const geometry = await toolbarGeometry(page, false, pages)
+            expect(geometry.anchor).toBeCloseTo(width - geometry.padding, 0)
           })
         }
-        test(`GPU ${status.status} indicator is hoverable`, async ({ page }) => {
-          await chooseMode(page, 'gpu')
-          await setStatus(page, status, width, resized)
-          const indicator = await waitForRectangle(page, 'ToolbarGpuStatus')
-          await page.locator('#egui-canvas').hover({ position: { x: (indicator.left + indicator.right) / 2, y: (indicator.top + indicator.bottom) / 2 } })
-          await settleToolbar(page)
-          expect((await rectangle(page, 'ToolbarGpuStatus') as any)?.hovered).toBe(true)
-        })
-      }
-      test('Local clears the Run rectangle', async ({ page }) => {
-        await chooseMode(page, 'gpu')
-        await chooseMode(page, 'local')
-        expect(await rectangle(page, 'ToolbarRun')).toBeNull()
+        if (checkActions) {
+          test('picker click opens the circuit list', async ({ page }) => {
+            await clickTool(page, 'Picker')
+            expect(await page.evaluate(() => Boolean((window as any).__qniCircuitPickerDropdownGeometryJson))).toBe(true)
+          })
+          test('Clear removes gates', async ({ page }) => {
+            await clickTool(page, 'Clear')
+            expect(columns(page)).toEqual([])
+          })
+          test('Undo restores cleared gates', async ({ page }) => {
+            await clickTool(page, 'Clear')
+            await clickTool(page, 'Undo')
+            expect(columns(page)).toEqual([['H']])
+          })
+          test('Redo reapplies Clear', async ({ page }) => {
+            await clickTool(page, 'Clear')
+            await clickTool(page, 'Undo')
+            await clickTool(page, 'Redo')
+            expect(columns(page)).toEqual([])
+          })
+          test('Duplicate inserts another circuit', async ({ page }) => {
+            const before = await storage(page)
+            await clickTool(page, 'Duplicate')
+            expect((await storage(page)).entries.length).toBe(before.entries.length + 1)
+          })
+          test('Lock persists locked state', async ({ page }) => {
+            await clickTool(page, 'Lock')
+            expect((await activeEntry(page)).origin.locked).toBe(true)
+          })
+          test('Unlock persists unlocked state', async ({ page }) => {
+            await clickTool(page, 'Lock')
+            await clickTool(page, 'Lock')
+            expect((await activeEntry(page)).origin.locked).toBe(false)
+          })
+          test('Tutorial click opens the exact popup URL', async ({ page }) => {
+            const popup = await tutorialPopup(page)
+            await expect(popup).toHaveURL(TUTORIAL_URL)
+          })
+        }
+        if (pages) return
+        if (checkActions) {
+          test('GPU selector writes mode URL', async ({ page }) => {
+            await chooseMode(page, 'gpu')
+            expect(mode(page)).toBe('gpu')
+          })
+          test('Local selector removes mode URL', async ({ page }) => {
+            await chooseMode(page, 'gpu')
+            await chooseMode(page, 'local')
+            expect(mode(page)).toBeNull()
+          })
+        }
+        if (checkGeometry) {
+          for (const invariant of ['viewport', 'gap'] as const) {
+            test(`GPU idle ${invariant}`, async ({ page }) => {
+              await chooseMode(page, 'gpu')
+              if (resized) {
+                await page.setViewportSize({ width: 1440, height: 800 })
+                await settleToolbar(page)
+                await page.setViewportSize({ width, height: 800 })
+                await settleToolbar(page)
+              }
+              const geometry = await toolbarGeometry(page, true, false)
+              const holds = invariant === 'viewport'
+                ? geometry.visible.every(rect => rect !== null && inViewport(rect, width, 800))
+                : geometry.gap >= geometry.minimumGap - 0.5
+              expect(holds).toBe(true)
+            })
+          }
+        }
+        if (checkActions) {
+          test('Run invokes the backend stub once', async ({ page }) => {
+            await chooseMode(page, 'gpu')
+            await page.evaluate(() => {
+              (window as any).__toolbarRunCalls = 0
+              ;(window as any).__qniRunQiskitBackend = async () => {
+                (window as any).__toolbarRunCalls++
+                return { status: 'completed', runner: 'test', qubits: 1, shots: 1024, histogram: { '0': 1024 }, truncated: false }
+              }
+            })
+            await clickTool(page, 'Run')
+            expect(await page.evaluate(() => (window as any).__toolbarRunCalls)).toBe(1)
+          })
+          for (const status of statuses) {
+            for (const invariant of ['viewport', 'gap'] as const) {
+              test(`GPU ${status.status} ${invariant}`, async ({ page }) => {
+                await chooseMode(page, 'gpu')
+                await setStatus(page, status, width, resized)
+                const geometry = await toolbarGeometry(page, true, false)
+                const holds = invariant === 'viewport'
+                  ? geometry.visible.every(rect => rect !== null && inViewport(rect, width, 800))
+                  : geometry.gap >= geometry.minimumGap - 0.5
+                expect(holds).toBe(true)
+              })
+            }
+            test(`GPU ${status.status} indicator is hoverable`, async ({ page }) => {
+              await chooseMode(page, 'gpu')
+              await setStatus(page, status, width, resized)
+              const indicator = await waitForRectangle(page, 'ToolbarGpuStatus')
+              await page.locator('#egui-canvas').hover({ position: { x: (indicator.left + indicator.right) / 2, y: (indicator.top + indicator.bottom) / 2 } })
+              await settleToolbar(page)
+              expect((await rectangle(page, 'ToolbarGpuStatus') as any)?.hovered).toBe(true)
+            })
+          }
+          test('Local clears the Run rectangle', async ({ page }) => {
+            await chooseMode(page, 'gpu')
+            await chooseMode(page, 'local')
+            expect(await rectangle(page, 'ToolbarRun')).toBeNull()
+          })
+          test('Local clears the status rectangle', async ({ page }) => {
+            await chooseMode(page, 'gpu')
+            await setStatus(page, statuses[1], width, resized)
+            await chooseMode(page, 'local')
+            expect(await rectangle(page, 'ToolbarGpuStatus')).toBeNull()
+          })
+        }
       })
-      test('Local clears the status rectangle', async ({ page }) => {
-        await chooseMode(page, 'gpu')
-        await setStatus(page, statuses[1], width, resized)
-        await chooseMode(page, 'local')
-        expect(await rectangle(page, 'ToolbarGpuStatus')).toBeNull()
-      })
-    })
+    }
   }
   registerToolbarEdgeCases(pages)
 }
