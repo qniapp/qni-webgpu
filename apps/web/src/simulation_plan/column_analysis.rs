@@ -21,13 +21,15 @@ impl<'a> PhaseGroupKey<'a> {
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct RzzGroupKey<'a> {
+    kind: GateKind,
     angle: AngleExpr,
     flag: Option<&'a GateFlag>,
 }
 
 impl<'a> RzzGroupKey<'a> {
     pub(crate) fn of(gate: &'a PlacedGate) -> Option<Self> {
-        (gate.kind == GateKind::Rzz).then(|| Self {
+        matches!(gate.kind, GateKind::Rxx | GateKind::Ryy | GateKind::Rzz).then(|| Self {
+            kind: gate.kind,
             angle: gate.angle.clone().unwrap_or_default(),
             flag: gate.flag.as_ref(),
         })

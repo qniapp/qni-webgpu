@@ -249,38 +249,43 @@ mod tests {
     }
 
     #[test]
-    fn ninth_page_is_write_equatorial() {
+    fn ninth_page_is_write_zero_one_plus_minus() {
         assert_eq!(
             page_kinds(8),
             vec![
+                GateKind::Write0,
+                GateKind::Write1,
                 GateKind::WritePlus,
-                GateKind::WriteMinus,
-                GateKind::WriteI,
-                GateKind::WriteMinusI
+                GateKind::WriteMinus
             ]
         );
     }
 
     #[test]
-    fn tenth_page_is_measure_and_detectors() {
+    fn tenth_page_is_write_i_and_measure_z_dcr() {
         assert_eq!(
             page_kinds(9),
             vec![
+                GateKind::WriteI,
+                GateKind::WriteMinusI,
                 GateKind::Measurement,
-                GateKind::ZDetectControlReset,
-                GateKind::XDetector,
-                GateKind::YDetector
+                GateKind::ZDetectControlReset
             ]
         );
     }
 
     #[test]
-    fn fourteenth_page_is_spacer_and_comment_block() {
+    fn fourteenth_page_is_amp_density_spacer_comment() {
         assert_eq!(
             (0..CAROUSEL_GATES_PER_PAGE)
                 .map(|slot| Palette::Full.carousel_entry(13 * CAROUSEL_GATES_PER_PAGE + slot))
                 .collect::<Vec<_>>(),
-            vec![Some(21), Some(PALETTE_CIRCUIT_BLOCK_INDEX), None, None]
+            vec![
+                Some(24),
+                Some(25),
+                Some(21),
+                Some(PALETTE_CIRCUIT_BLOCK_INDEX)
+            ]
         );
     }
 
@@ -418,7 +423,7 @@ mod tests {
         let carousel = carousel();
 
         assert_eq!(
-            carousel.hit_test(&Palette::Full, 13, carousel.slot_rect(1).center()),
+            carousel.hit_test(&Palette::Full, 13, carousel.slot_rect(3).center()),
             Some(CarouselHit::Gate(PALETTE_CIRCUIT_BLOCK_INDEX))
         );
     }

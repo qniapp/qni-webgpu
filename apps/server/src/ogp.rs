@@ -61,6 +61,8 @@ const ICON_P: &str = include_str!("../../web/assets/icons/p.svg");
 const ICON_RX: &str = include_str!("../../web/assets/icons/rx.svg");
 const ICON_RY: &str = include_str!("../../web/assets/icons/ry.svg");
 const ICON_RZ: &str = include_str!("../../web/assets/icons/rz.svg");
+const ICON_RXX: &str = include_str!("../../web/assets/icons/rxx.svg");
+const ICON_RYY: &str = include_str!("../../web/assets/icons/ryy.svg");
 const ICON_RZZ: &str = include_str!("../../web/assets/icons/rzz.svg");
 const ICON_QFT: &str = include_str!("../../web/assets/icons/qft.svg");
 const ICON_QFTDAGGER: &str = include_str!("../../web/assets/icons/qftdagger.svg");
@@ -466,17 +468,14 @@ fn parse_token(token: &str, wire: usize) -> ParsedCell {
             None,
             None,
         ),
-        "Rzz" => {
-            let key = angle.clone().unwrap_or_else(|| "π/2".to_string());
-            make(
-                CellKind::Rzz,
-                1,
-                "Rzz",
-                Some(ICON_RZZ),
-                angle,
-                Some(key),
-                None,
-            )
+        "Rxx" | "Ryy" | "Rzz" => {
+            let icon = match head {
+                "Rxx" => ICON_RXX,
+                "Ryy" => ICON_RYY,
+                _ => ICON_RZZ,
+            };
+            let key = format!("{head}:{}", angle.as_deref().unwrap_or("π/2"));
+            make(CellKind::Rzz, 1, head, Some(icon), angle, Some(key), None)
         }
         "|0>" => make(
             CellKind::Write0,

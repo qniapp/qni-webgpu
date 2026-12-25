@@ -541,7 +541,13 @@ fn phase_render_column<'columns, 'gates>(
 fn parametric_angle(gate: &PlacedGate) -> Option<AngleExpr> {
     if !matches!(
         gate.kind,
-        GateKind::Phase | GateKind::Rx | GateKind::Ry | GateKind::Rz | GateKind::Rzz
+        GateKind::Phase
+            | GateKind::Rx
+            | GateKind::Ry
+            | GateKind::Rz
+            | GateKind::Rxx
+            | GateKind::Ryy
+            | GateKind::Rzz
     ) {
         return None;
     }
