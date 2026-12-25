@@ -145,21 +145,21 @@ test('touch drag of the last carousel item creates a comment block', async ({ pa
   const lastPage = carousel.pageCount - 1
   await page.touchscreen.tap(carousel.dots[lastPage].x, carousel.dots[lastPage].y)
   await waitForValue(() => readPage(page), current => current === lastPage, 'last page was not shown')
-  await touchDrag(page, center(carousel.slots[3]), layout.cells[0][0])
+  await touchDrag(page, center(carousel.slots[1]), layout.cells[0][0])
 
   await expect.poll(() => readHashCols(page)).toEqual([['{comment'], ['H'], ['}']])
 })
 
-for (const { name, slot, token } of [
-  { name: 'Density', slot: 1, token: 'Density' },
-  { name: 'Spacer', slot: 2, token: '…' },
+for (const { name, pageOffset, slot, token } of [
+  { name: 'Density', pageOffset: 1, slot: 3, token: 'Density' },
+  { name: 'Spacer', pageOffset: 0, slot: 0, token: '…' },
 ]) {
-  test(`touch drag of ${name} from the last carousel page places it`, async ({ page }) => {
+  test(`touch drag of ${name} from its carousel page places it`, async ({ page }) => {
     const layout = await openPhone(page, EMPTY)
     const carousel = carouselOf(layout)
-    const lastPage = carousel.pageCount - 1
-    await page.touchscreen.tap(carousel.dots[lastPage].x, carousel.dots[lastPage].y)
-    await waitForValue(() => readPage(page), current => current === lastPage, 'last page was not shown')
+    const targetPage = carousel.pageCount - 1 - pageOffset
+    await page.touchscreen.tap(carousel.dots[targetPage].x, carousel.dots[targetPage].y)
+    await waitForValue(() => readPage(page), current => current === targetPage, 'target page was not shown')
     await touchDrag(page, center(carousel.slots[slot]), layout.cells[0][0])
     await expect.poll(() => readHashCols(page)).toEqual([[token]])
   })
