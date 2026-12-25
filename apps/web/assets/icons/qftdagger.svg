@@ -8,7 +8,5 @@
   <g transform="translate(32.170 31.275) scale(0.022080 -0.022080)">
     <path d="M230 0V611H12V710H556V611H338V0Z" fill="currentColor"/>
   </g>
-  <g transform="translate(35.347 16.013) scale(0.015360 -0.015360)">
-    <path d="M242 0V443H86V532H242V710H342V532H499V443H342V0Z" fill="currentColor"/>
-  </g>
+  <path d="M38.6 3.0 H40.5 V5.6 H43.1 V7.4 H40.5 V12.8 H38.6 V7.4 H36.0 V5.6 H38.6 Z" fill="currentColor"/>
 </svg>

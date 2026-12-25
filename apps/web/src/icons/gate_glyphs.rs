@@ -284,31 +284,6 @@ pub(super) fn draw_gate_icon(
                 }
             }
         }
-        GateKind::QuarterX
-        | GateKind::QuarterXDagger
-        | GateKind::QuarterY
-        | GateKind::QuarterYDagger => {
-            let (axis, exp, exp_x, exp_size) = match kind {
-                GateKind::QuarterX => ("X", "¼", 33.0, 13.0),
-                GateKind::QuarterXDagger => ("X", "−¼", 32.5, 11.5),
-                GateKind::QuarterY => ("Y", "¼", 33.0, 13.0),
-                _ => ("Y", "−¼", 32.5, 11.5),
-            };
-            painter.text(
-                p(15.5, 26.5),
-                egui::Align2::CENTER_CENTER,
-                axis,
-                egui::FontId::proportional(22.0 * scale),
-                color,
-            );
-            painter.text(
-                p(exp_x, 14.5),
-                egui::Align2::CENTER_CENTER,
-                exp,
-                egui::FontId::proportional(exp_size * scale),
-                color,
-            );
-        }
         GateKind::ZParityControl | GateKind::XParityControl | GateKind::YParityControl => {
             let axis = match kind {
                 GateKind::ZParityControl => "Z",
@@ -444,6 +419,10 @@ fn svg_glyph_for(kind: GateKind) -> Option<super::svg_icon::GateGlyph> {
         GateKind::SqrtXDagger => GateGlyph::SqrtXDagger,
         GateKind::SqrtY => GateGlyph::SqrtY,
         GateKind::SqrtYDagger => GateGlyph::SqrtYDagger,
+        GateKind::QuarterX => GateGlyph::QuarterX,
+        GateKind::QuarterXDagger => GateGlyph::QuarterXDagger,
+        GateKind::QuarterY => GateGlyph::QuarterY,
+        GateKind::QuarterYDagger => GateGlyph::QuarterYDagger,
         GateKind::S => GateGlyph::S,
         GateKind::SDagger => GateGlyph::SDagger,
         GateKind::T => GateGlyph::T,

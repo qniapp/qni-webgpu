@@ -1,8 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <g transform="translate(7.081 28.370) scale(0.025296 -0.025296)">
-    <path d="M153 -150 22 336H102L199 -28L358 710H638V636H422L252 -150Z" fill="currentColor"/>
-  </g>
-  <g transform="translate(22.774 34.565) scale(0.029760 -0.029760)">
+  <path d="M3.6 25.2 L5.9 23.6 L8.8 30.8 L12.5 9.6 H33.2 V11.5 H14.1 L9.9 34.565 H7.9 L4.9 26.2 L3.6 26.8 Z" fill="currentColor"/>
+  <g transform="translate(14.983 34.565) scale(0.029760 -0.029760)">
     <path d="M15 0 248 356 17 710H119L304 424L487 710H587L356 358L591 0H489L302 290L115 0Z" fill="currentColor"/>
   </g>
 </svg>
