@@ -41,7 +41,7 @@ jobs:
             password ${HEROKU_API_KEY}
           EOF
           trap 'rm -f "$HOME/.netrc"' EXIT
-          git push https://git.heroku.com/qni-quantum.git HEAD:refs/heads/master
+          git push --force https://git.heroku.com/qni-quantum.git HEAD:refs/heads/master
 
       - name: Verify live deployment
         shell: bash
