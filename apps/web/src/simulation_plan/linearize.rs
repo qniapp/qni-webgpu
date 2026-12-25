@@ -86,7 +86,8 @@ pub(crate) fn linearize_ops_with_params(
                 | GateKind::AntiControl
                 | GateKind::ZDetectControlReset
                 | GateKind::ZParityControl
-                | GateKind::XParityControl => {}
+                | GateKind::XParityControl
+                | GateKind::YParityControl => {}
                 GateKind::Swap => swap_targets.push(gate),
                 GateKind::Rzz => rzz_targets.push(gate),
                 GateKind::Spacer => {}
@@ -109,13 +110,25 @@ pub(crate) fn linearize_ops_with_params(
 
         let parity_targets = super::column_analysis::external_parity_controls(column_gates, qubits);
         let mut parity_setup = Vec::new();
+        let mut parity_uncompute = Vec::new();
         for gate in &parity_targets {
-            if gate.kind == GateKind::XParityControl {
-                let bit = gate
-                    .wire
-                    .to_qubit_bit(qubits)
-                    .expect("column gates are within the register");
-                parity_setup.push(gate_params(GateKind::H, bit, state_count));
+            let bit = gate
+                .wire
+                .to_qubit_bit(qubits)
+                .expect("column gates are within the register");
+            match gate.kind {
+                GateKind::XParityControl => {
+                    let h = gate_params(GateKind::H, bit, state_count);
+                    parity_setup.push(h);
+                    parity_uncompute.push(h);
+                }
+                GateKind::YParityControl => {
+                    parity_setup.push(gate_params(GateKind::SDagger, bit, state_count));
+                    parity_setup.push(gate_params(GateKind::H, bit, state_count));
+                    parity_uncompute.push(gate_params(GateKind::S, bit, state_count));
+                    parity_uncompute.push(gate_params(GateKind::H, bit, state_count));
+                }
+                _ => {}
             }
         }
         if let Some(anchor) = parity_targets.first() {
@@ -129,12 +142,14 @@ pub(crate) fn linearize_ops_with_params(
                     .wire
                     .to_qubit_bit(qubits)
                     .expect("column gates are within the register");
-                parity_setup.push(gate_params_controlled(
+                let cnot = gate_params_controlled(
                     GateKind::X,
                     anchor_bit,
                     ColumnControls::NONE.with_control(bit),
                     state_count,
-                ));
+                );
+                parity_setup.push(cnot);
+                parity_uncompute.push(cnot);
             }
         }
         ops.extend(parity_setup.iter().copied().map(SimulationOp::ApplyGate));
@@ -425,7 +440,7 @@ pub(crate) fn linearize_ops_with_params(
             );
         }
         ops.extend(
-            parity_setup
+            parity_uncompute
                 .iter()
                 .rev()
                 .copied()

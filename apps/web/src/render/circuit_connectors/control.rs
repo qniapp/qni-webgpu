@@ -44,6 +44,7 @@ pub(super) fn draw_control_connectors(
                     | GateKind::ZDetectControlReset
                     | GateKind::ZParityControl
                     | GateKind::XParityControl
+                    | GateKind::YParityControl
             ) {
                 controls.push(center);
                 if gate.kind == GateKind::AntiControl {

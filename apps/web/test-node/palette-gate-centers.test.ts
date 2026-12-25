@@ -32,6 +32,7 @@ for (const { name, index, x, y, row } of [
   { name: 'x^-¼', index: 49, x: 395, y: 100, row: 1 },
   { name: 'y^¼', index: 50, x: 347, y: 148, row: 2 },
   { name: 'y^-¼', index: 51, x: 395, y: 148, row: 2 },
+  { name: 'ypar', index: 52, x: 539, y: 148, row: 2 },
 ]) {
   test(`palette helper locates ${name} on row ${row} at 1280 px`, () => {
     assert.deepEqual(getPaletteGateCenter(1280, index), { x, y })
@@ -72,13 +73,13 @@ test('semantic drag helper moves the drop target below the compact tabbed palett
 })
 
 test('palette helper locates the comment block right after Spacer in the right section', () => {
-  assert.deepEqual(getPaletteGateCenter(1280, 52), { x: 1077, y: 196 })
+  assert.deepEqual(getPaletteGateCenter(1280, 53), { x: 1077, y: 196 })
 })
 
 for (const [index, x, y] of [
   [16, 1029, 100], [20, 1077, 100], [33, 1125, 100],
   [24, 1029, 148], [25, 1077, 148],
-  [21, 1029, 196], [52, 1077, 196],
+  [21, 1029, 196], [53, 1077, 196],
 ]) {
   test(`wide palette places right-side item ${index} at its concrete position`, () => {
     assert.deepEqual(getPaletteGateCenter(1280, index), { x, y })
@@ -86,7 +87,7 @@ for (const [index, x, y] of [
 }
 
 test('Spacer is immediately left of the comment block', () => {
-  const comment = getPaletteGateCenter(1280, 52)
+  const comment = getPaletteGateCenter(1280, 53)
   assert.deepEqual(getPaletteGateCenter(1280, 21), { x: comment.x - 48, y: comment.y })
 })
 
@@ -96,7 +97,7 @@ test('Spacer starts the third row directly below Amplitude', () => {
 })
 
 test('palette content and panel dimensions at 1280 px', () => {
-  const centers = Array.from({ length: 53 }, (_, index) => getPaletteGateCenter(1280, index))
+  const centers = Array.from({ length: 54 }, (_, index) => getPaletteGateCenter(1280, index))
   const width = Math.max(...centers.map(p => p.x)) - Math.min(...centers.map(p => p.x)) + 40
   const height = Math.max(...centers.map(p => p.y)) - Math.min(...centers.map(p => p.y)) + 40
   assert.deepEqual({ contentWidth: width, contentHeight: height, panelWidth: width + 32, panelHeight: height + 40 },
@@ -114,7 +115,7 @@ for (const [cssWidth, positions] of [
   [800, [[501, 128], [549, 128], [597, 128], [501, 176], [549, 176], [501, 224], [549, 224]]],
 ] as const) {
   test(`right-side items use the fixed 3x3 tabbed grid at ${cssWidth} px`, () => {
-    assert.deepEqual([16, 20, 33, 24, 25, 21, 52].map(index => getPaletteGateCenter(cssWidth, index)),
+    assert.deepEqual([16, 20, 33, 24, 25, 21, 53].map(index => getPaletteGateCenter(cssWidth, index)),
       positions.map(([x, y]) => ({ x, y })))
   })
 }

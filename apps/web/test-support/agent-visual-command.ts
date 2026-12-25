@@ -176,6 +176,8 @@ const GATE_ALIASES = new Map([
   ['x^-¼', 49],
   ['y^¼', 50],
   ['y^-¼', 51],
+  ['ypar', 52],
+  ['yparitycontrol', 52],
 ])
 
 const normalizeGateName = (gate: unknown): string => String(gate || '').trim().toLowerCase()
