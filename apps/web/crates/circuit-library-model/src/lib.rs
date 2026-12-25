@@ -476,10 +476,6 @@ impl CircuitLibrary {
         self.set_active_current_circuit_with_lock_policy(circuit_json, false);
     }
 
-    pub fn set_active_current_circuit_preserving_locked(&mut self, circuit_json: String) {
-        self.set_active_current_circuit_with_lock_policy(circuit_json, true);
-    }
-
     pub fn toggle_active_lock(&mut self) -> bool {
         let active_id = self.active_id.clone();
         if let Some(entry) = self.entries.iter_mut().find(|entry| entry.id == active_id) {
@@ -532,10 +528,6 @@ impl CircuitLibrary {
         changed
     }
 
-    pub fn resolve_startup_url_payload(&mut self, url_json: String) -> bool {
-        self.resolve_startup_url_payload_with_title(url_json.clone(), &url_json, None)
-    }
-
     pub fn resolve_startup_url_payload_with_title(
         &mut self,
         url_json: String,
@@ -572,13 +564,6 @@ impl CircuitLibrary {
         self.active_id != old_active
     }
 
-    pub fn find_canonical_sample(&self, circuit_json: &str) -> Option<CircuitId> {
-        sample_entries(0)
-            .into_iter()
-            .find(|entry| entry.circuit_json == circuit_json)
-            .map(|entry| entry.id)
-    }
-
     fn find_canonical_sample_matching(
         &self,
         circuit_json: &str,
@@ -593,13 +578,6 @@ impl CircuitLibrary {
                         && url_title.is_none_or(|title| entry.name == title))
             })
             .map(|entry| entry.id)
-    }
-
-    pub fn find_user_entry_with_json(&self, circuit_json: &str) -> Option<CircuitId> {
-        self.entries
-            .iter()
-            .find(|entry| entry.is_user() && entry.circuit_json == circuit_json)
-            .map(|entry| entry.id.clone())
     }
 
     fn find_user_entry_matching(

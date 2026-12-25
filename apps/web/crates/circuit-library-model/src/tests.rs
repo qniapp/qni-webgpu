@@ -659,7 +659,7 @@ fn startup_url_selects_canonical_sample() {
     let mut library = CircuitLibrary::seed();
     library.set_active_current_circuit(EMPTY_CIRCUIT_JSON.to_owned());
 
-    library.resolve_startup_url_payload(BELL_JSON.to_owned());
+    library.resolve_startup_url_payload_with_title(BELL_JSON.to_owned(), BELL_JSON, None);
 
     assert_eq!(library.active_id.as_str(), "bell");
 }
@@ -670,7 +670,8 @@ fn startup_url_preserves_locked_current_by_creating_fresh_entry() {
     library.set_active_current_circuit(EMPTY_CIRCUIT_JSON.to_owned());
     library.toggle_active_lock();
 
-    library.resolve_startup_url_payload(r#"{"cols":[["X"]]}"#.to_owned());
+    let url_json = r#"{"cols":[["X"]]}"#;
+    library.resolve_startup_url_payload_with_title(url_json.to_owned(), url_json, None);
 
     assert_eq!(library.active_id.as_str(), "current-11");
 }
