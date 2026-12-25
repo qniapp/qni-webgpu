@@ -356,12 +356,7 @@ test('palette Phase drop shows its π/2 default angle label', async ({ page }) =
 
   const panelMargin = 8
   const phasePaletteIndex = 9
-  const rotationTab = getPaletteCategoryTabCenter(box.width, 'rotation')
-  if (rotationTab) {
-    await page.mouse.click(box.x + rotationTab.x, box.y + rotationTab.y + 8)
-    await page.waitForTimeout(50)
-  }
-  const phaseSource = getPaletteGateCenter(box.width, phasePaletteIndex, 'rotation')
+  const phaseSource = getPaletteGateCenter(box.width, phasePaletteIndex, 'basic')
   const expectedHashCols = [['P(π_2)']]
   await dragPointer(page, phaseSource, {
     x: UI_CONSTANTS.LINE_LEFT_OFFSET + UI_CONSTANTS.GATE_SIZE,
@@ -696,13 +691,13 @@ test('palette panel keeps its corners and shadow while dragging', async ({ page 
   const PALETTE_PADDING_X = UI_CONSTANTS.PALETTE_PADDING_X
   const PALETTE_PADDING_Y = UI_CONSTANTS.PALETTE_PADDING_Y
   const PALETTE_ROW1_COUNT = 18
-  const PALETTE_ROW2_COUNT = 19
+  const PALETTE_ROW2_COUNT = 18
   const row1Width = PALETTE_ROW1_COUNT * PALETTE_SIZE + (PALETTE_ROW1_COUNT - 1) * PALETTE_GAP
   const row2Width = PALETTE_ROW2_COUNT * PALETTE_SIZE + (PALETTE_ROW2_COUNT - 1) * PALETTE_GAP
   const gatesWidth = Math.max(row1Width, row2Width)
   const displayWidth = PALETTE_DISPLAY_COLUMNS * PALETTE_SIZE + (PALETTE_DISPLAY_COLUMNS - 1) * PALETTE_GAP
   const paletteWidth = gatesWidth + PALETTE_SECTION_GAP + PALETTE_SEPARATOR_WIDTH + PALETTE_SECTION_GAP + displayWidth
-  const paletteHeight = 2 * PALETTE_SIZE + PALETTE_ROW_GAP
+  const paletteHeight = 3 * PALETTE_SIZE + 2 * PALETTE_ROW_GAP
   const paletteStartX = Math.round(cssWidth / 2 - paletteWidth / 2)
   const paletteRect = {
     x: paletteStartX - PALETTE_PADDING_X,

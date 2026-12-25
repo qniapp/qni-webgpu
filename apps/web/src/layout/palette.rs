@@ -6,9 +6,8 @@ use crate::constants::{
     PALETTE_SEPARATOR_WIDTH, PALETTE_SIZE,
 };
 use crate::gates::{
-    default_palette_angle, palette_gate_kind, GateKind, ParametricAngle,
-    PALETTE_GATES_ROW1_INDICES, PALETTE_GATES_ROW2, PALETTE_GATES_ROW2_INDICES, PALETTE_GATE_COUNT,
-    PALETTE_RIGHT_GATES, PALETTE_RIGHT_INDICES, PALETTE_ROW1_COUNT,
+    default_palette_angle, palette_gate_kind, GateKind, ParametricAngle, PALETTE_GATE_COUNT,
+    PALETTE_RIGHT_GATES, PALETTE_RIGHT_INDICES,
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -20,33 +19,122 @@ pub(crate) enum PaletteCategory {
     Advanced,
 }
 
+type CellSlot = (usize, usize, usize);
+
+const FULL_LEFT_COLUMNS: usize = 18;
+const FULL_ROWS: usize = 3;
+
+const FULL_LEFT_CELLS: &[CellSlot] = &[
+    (1, 0, 0),
+    (0, 1, 0),
+    (4, 2, 0),
+    (10, 6, 0),
+    (32, 8, 0),
+    (39, 10, 0),
+    (40, 11, 0),
+    (34, 12, 0),
+    (29, 14, 0),
+    (30, 15, 0),
+    (36, 16, 0),
+    (37, 17, 0),
+    (2, 0, 1),
+    (13, 1, 1),
+    (11, 6, 1),
+    (14, 8, 1),
+    (15, 9, 1),
+    (41, 10, 1),
+    (42, 11, 1),
+    (35, 12, 1),
+    (22, 16, 1),
+    (23, 17, 1),
+    (3, 0, 2),
+    (9, 1, 2),
+    (5, 2, 2),
+    (6, 3, 2),
+    (7, 4, 2),
+    (8, 5, 2),
+    (12, 6, 2),
+    (38, 7, 2),
+    (31, 8, 2),
+    (17, 10, 2),
+    (18, 11, 2),
+    (19, 12, 2),
+    (26, 13, 2),
+    (27, 14, 2),
+    (28, 15, 2),
+];
+
+const BASIC_TAB_CELLS: &[CellSlot] = &[
+    (1, 0, 0),
+    (0, 1, 0),
+    (4, 2, 0),
+    (2, 0, 1),
+    (13, 1, 1),
+    (14, 4, 1),
+    (15, 5, 1),
+    (3, 0, 2),
+    (9, 1, 2),
+    (5, 2, 2),
+    (6, 3, 2),
+    (7, 4, 2),
+    (8, 5, 2),
+];
+
+const ROTATION_TAB_CELLS: &[CellSlot] = &[
+    (10, 0, 0),
+    (32, 3, 0),
+    (11, 0, 1),
+    (12, 0, 2),
+    (38, 1, 2),
+    (31, 3, 2),
+];
+
+const MEASURE_TAB_CELLS: &[CellSlot] = &[
+    (39, 0, 0),
+    (40, 1, 0),
+    (34, 2, 0),
+    (29, 4, 0),
+    (30, 5, 0),
+    (41, 0, 1),
+    (42, 1, 1),
+    (35, 2, 1),
+    (17, 0, 2),
+    (18, 1, 2),
+    (19, 2, 2),
+    (26, 3, 2),
+    (27, 4, 2),
+    (28, 5, 2),
+];
+
+const ADVANCED_TAB_CELLS: &[CellSlot] = &[(36, 0, 0), (37, 1, 0), (22, 0, 1), (23, 1, 1)];
+
 impl PaletteCategory {
     pub(crate) const ALL: [Self; 4] = [Self::Basic, Self::Rotation, Self::Measure, Self::Advanced];
 
     pub(crate) const fn label(self) -> &'static str {
         match self {
-            Self::Basic => "Basic",
-            Self::Rotation => "Rotation",
-            Self::Measure => "Measure",
-            Self::Advanced => "Advanced",
+            Self::Basic => "Gates",
+            Self::Rotation => "Rotate",
+            Self::Measure => "Probes",
+            Self::Advanced => "Multi",
         }
     }
 
-    pub(crate) const fn indices(self) -> &'static [usize] {
+    pub(crate) const fn cells(self) -> &'static [CellSlot] {
         match self {
-            Self::Basic => &[0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15],
-            Self::Rotation => &[9, 10, 11, 12, 38, 31, 32],
-            Self::Measure => &[17, 18, 39, 40, 41, 42, 19, 26, 34, 35],
-            Self::Advanced => &[36, 37, 22, 23, 27, 28, 29, 30],
+            Self::Basic => BASIC_TAB_CELLS,
+            Self::Rotation => ROTATION_TAB_CELLS,
+            Self::Measure => MEASURE_TAB_CELLS,
+            Self::Advanced => ADVANCED_TAB_CELLS,
         }
     }
 
     const fn tab_width(self) -> f32 {
         match self {
-            Self::Basic => 44.0,
-            Self::Rotation => 62.0,
-            Self::Measure => 62.0,
-            Self::Advanced => 70.0,
+            Self::Basic => 46.0,
+            Self::Rotation => 50.0,
+            Self::Measure => 52.0,
+            Self::Advanced => 42.0,
         }
     }
 }
@@ -56,7 +144,7 @@ pub(crate) const PALETTE_TAB_HEADER_GAP: f32 = 6.0;
 pub(crate) const PALETTE_TAB_CONTENT_Y: f32 = PALETTE_TAB_HEADER_HEIGHT + PALETTE_TAB_HEADER_GAP;
 const PALETTE_TAB_GAP: f32 = 10.0;
 const TABBED_LEFT_COLUMNS: usize = 6;
-const TABBED_ROWS: usize = 2;
+const TABBED_ROWS: usize = 3;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct PaletteTabBar {
@@ -100,8 +188,6 @@ struct TabbedPaletteGrid {
 
 #[derive(Clone, Copy, Debug)]
 struct FullPaletteGrid {
-    row1_columns: usize,
-    row2_columns: usize,
     right_columns: usize,
     right_x: f32,
 }
@@ -282,23 +368,14 @@ fn palette_row_width(count: usize) -> f32 {
     }
 }
 
-const FULL_RIGHT_COLUMN_CHOICES: [usize; 2] = [PALETTE_DISPLAY_COLUMNS, 3];
-
 fn full_palette_layout(canvas_width: f32, category: PaletteCategory) -> PaletteLayout {
     let available = palette_content_width(canvas_width);
-    let flat_best = FULL_RIGHT_COLUMN_CHOICES
-        .into_iter()
-        .flat_map(|right_columns| {
-            (1..=PALETTE_GATES_ROW2.len())
-                .rev()
-                .map(move |limit| FullPaletteGrid::new(limit, right_columns))
-        })
-        .filter(|grid| grid.gate_row_counts().count() == grid.right_rows())
-        .map(FullPaletteGrid::layout)
-        .filter(|layout| layout.total_width <= available)
-        .min_by(|a, b| a.total_height.total_cmp(&b.total_height));
-
-    flat_best.unwrap_or_else(|| TabbedPaletteGrid::new(category).layout())
+    let flat = FullPaletteGrid::new().layout();
+    if flat.total_width <= available {
+        flat
+    } else {
+        TabbedPaletteGrid::new(category).layout()
+    }
 }
 
 impl TabbedPaletteGrid {
@@ -361,16 +438,13 @@ impl TabbedPaletteGrid {
     }
 
     fn local_pos(&self, index: usize) -> Option<egui::Pos2> {
-        if let Some(pos) = self
+        if let Some(&(_, col, row)) = self
             .category
-            .indices()
+            .cells()
             .iter()
-            .position(|candidate| *candidate == index)
+            .find(|&&(candidate, _, _)| candidate == index)
         {
-            return Some(
-                cell_pos(pos % TABBED_LEFT_COLUMNS, pos / TABBED_LEFT_COLUMNS)
-                    + egui::vec2(0.0, PALETTE_TAB_CONTENT_Y),
-            );
+            return Some(cell_pos(col, row) + egui::vec2(0.0, PALETTE_TAB_CONTENT_Y));
         }
         let slot = if index == PALETTE_CIRCUIT_BLOCK_INDEX {
             self.spacer_slot() + 1
@@ -389,28 +463,13 @@ impl TabbedPaletteGrid {
 }
 
 impl FullPaletteGrid {
-    fn new(limit: usize, right_columns: usize) -> Self {
-        let mut grid = Self {
-            row1_columns: balanced_columns(PALETTE_ROW1_COUNT, limit),
-            row2_columns: balanced_columns(PALETTE_GATES_ROW2.len(), limit),
-            right_columns,
-            right_x: 0.0,
-        };
-        let beside_width = grid
-            .gate_row_counts()
-            .take(grid.right_rows())
-            .map(palette_row_width)
-            .fold(0.0, f32::max);
-        grid.right_x = beside_width + 2.0 * PALETTE_SECTION_GAP + PALETTE_SEPARATOR_WIDTH;
-        grid
-    }
-
-    fn row1_rows(&self) -> usize {
-        PALETTE_ROW1_COUNT.div_ceil(self.row1_columns)
-    }
-
-    fn right_rows(&self) -> usize {
-        (self.spacer_slot() + 2).div_ceil(self.right_columns)
+    fn new() -> Self {
+        let left_width = palette_row_width(FULL_LEFT_COLUMNS);
+        let right_x = left_width + 2.0 * PALETTE_SECTION_GAP + PALETTE_SEPARATOR_WIDTH;
+        Self {
+            right_columns: PALETTE_DISPLAY_COLUMNS,
+            right_x,
+        }
     }
 
     fn spacer_slot(&self) -> usize {
@@ -422,30 +481,17 @@ impl FullPaletteGrid {
         }
     }
 
-    fn gate_row_counts(&self) -> impl Iterator<Item = usize> {
-        let row_counts = |count: usize, columns: usize| {
-            (0..count.div_ceil(columns)).map(move |row| (count - row * columns).min(columns))
-        };
-        row_counts(PALETTE_ROW1_COUNT, self.row1_columns)
-            .chain(row_counts(PALETTE_GATES_ROW2.len(), self.row2_columns))
-    }
-
     fn layout(self) -> PaletteLayout {
-        let right_rows = self.right_rows();
-        let right_height = palette_column_height(right_rows);
-        let gates_width = self
-            .gate_row_counts()
-            .map(palette_row_width)
-            .fold(0.0, f32::max);
+        let total_height = palette_column_height(FULL_ROWS.max(PALETTE_DISPLAY_ROWS));
         PaletteLayout {
-            total_width: gates_width.max(self.right_x + palette_row_width(self.right_columns)),
-            total_height: palette_column_height(self.gate_row_counts().count().max(right_rows)),
+            total_width: self.right_x + palette_row_width(self.right_columns),
+            total_height,
             separator: Some(egui::Rect::from_min_size(
                 egui::pos2(
                     self.right_x - PALETTE_SECTION_GAP - PALETTE_SEPARATOR_WIDTH,
                     0.0,
                 ),
-                egui::vec2(PALETTE_SEPARATOR_WIDTH, right_height),
+                egui::vec2(PALETTE_SEPARATOR_WIDTH, total_height),
             )),
             tab_bar: None,
             grid: PaletteGrid::Full(self),
@@ -453,20 +499,11 @@ impl FullPaletteGrid {
     }
 
     fn local_pos(&self, index: usize) -> Option<egui::Pos2> {
-        if let Some(pos) = PALETTE_GATES_ROW1_INDICES
+        if let Some(&(_, col, row)) = FULL_LEFT_CELLS
             .iter()
-            .position(|candidate| *candidate == index)
+            .find(|&&(candidate, _, _)| candidate == index)
         {
-            return Some(cell_pos(pos % self.row1_columns, pos / self.row1_columns));
-        }
-        if let Some(pos) = PALETTE_GATES_ROW2_INDICES
-            .iter()
-            .position(|candidate| *candidate == index)
-        {
-            return Some(cell_pos(
-                pos % self.row2_columns,
-                self.row1_rows() + pos / self.row2_columns,
-            ));
+            return Some(cell_pos(col, row));
         }
         let slot = if index == PALETTE_CIRCUIT_BLOCK_INDEX {
             self.spacer_slot() + 1
@@ -569,12 +606,12 @@ mod tests {
     }
 
     #[test]
-    fn single_row_palette_lifts_circuit_by_one_row() {
+    fn single_row_palette_lifts_circuit_by_two_rows() {
         let palette = Palette::restricted(&["H", "X"]).unwrap();
 
         assert_eq!(
             palette.circuit_shift_y(WIDE),
-            PALETTE_SIZE + PALETTE_ROW_GAP
+            2.0 * (PALETTE_SIZE + PALETTE_ROW_GAP)
         );
     }
 
@@ -648,20 +685,20 @@ mod tests {
     }
 
     #[test]
-    fn two_row_wrapped_palette_keeps_circuit_in_place() {
+    fn two_row_wrapped_palette_lifts_circuit_by_one_row() {
         let palette = Palette::restricted(&PHASE_PALETTE).unwrap();
 
-        assert_eq!(palette.circuit_shift_y(NARROW), 0.0);
+        assert_eq!(
+            palette.circuit_shift_y(NARROW),
+            PALETTE_SIZE + PALETTE_ROW_GAP
+        );
     }
 
     #[test]
-    fn three_row_wrapped_palette_pushes_circuit_down_one_row() {
+    fn three_row_wrapped_palette_keeps_circuit_in_place() {
         let palette = Palette::restricted(&["H"; 7]).unwrap();
 
-        assert_eq!(
-            palette.circuit_shift_y(200.0),
-            -(PALETTE_SIZE + PALETTE_ROW_GAP)
-        );
+        assert_eq!(palette.circuit_shift_y(200.0), 0.0);
     }
 
     #[test]
@@ -716,8 +753,8 @@ mod tests {
     }
 
     #[test]
-    fn desktop_full_palette_keeps_its_two_row_width() {
-        assert_eq!(Palette::Full.layout(DESKTOP).total_width, 1106.0);
+    fn desktop_full_palette_keeps_its_three_row_xyz_width() {
+        assert_eq!(Palette::Full.layout(DESKTOP).total_width, 1010.0);
     }
 
     #[test]
@@ -730,7 +767,7 @@ mod tests {
                 layout.total_width + 2.0 * PALETTE_PADDING_X,
                 Palette::Full.panel_height(DESKTOP)
             ),
-            (1106.0, 88.0, 1138.0, 128.0)
+            (1010.0, 136.0, 1042.0, 176.0)
         );
     }
 
@@ -744,7 +781,7 @@ mod tests {
                 layout.total_height,
                 Palette::Full.panel_height(LAPTOP)
             ),
-            (true, 482.0, 116.0, 156.0)
+            (true, 434.0, 164.0, 204.0)
         );
     }
 
@@ -764,31 +801,30 @@ mod tests {
     }
 
     #[test]
-    fn every_right_grid_packs_spacer_and_comment_right_after_displays() {
-        let positions = [4, 3, 2].map(|columns| {
-            let grid = FullPaletteGrid::new(17, columns);
-            [16, 20, 33, 24, 25, 21, PALETTE_CIRCUIT_BLOCK_INDEX]
-                .map(|index| grid.local_pos(index).unwrap() - egui::vec2(grid.right_x, 0.0))
-        });
+    fn right_grid_packs_displays_and_notes_into_three_rows() {
+        let grid = FullPaletteGrid::new();
+        let positions = [16, 20, 33, 24, 25, 21, PALETTE_CIRCUIT_BLOCK_INDEX]
+            .map(|index| grid.local_pos(index).unwrap() - egui::vec2(grid.right_x, 0.0));
         assert_eq!(
             positions,
-            [
-                (4, [0, 1, 2, 3, 4, 5, 6]),
-                (3, [0, 1, 2, 3, 4, 6, 7]),
-                (2, [0, 1, 2, 3, 4, 6, 7]),
-            ]
-            .map(|(columns, slots)| slots.map(|slot| cell_pos(slot % columns, slot / columns)))
+            [0, 1, 2, 3, 4, 6, 7].map(|slot| cell_pos(slot % 3, slot / 3))
         );
     }
 
     #[test]
-    fn desktop_spacer_is_directly_right_of_density() {
+    fn desktop_spacer_sits_on_third_row_left_of_comment() {
         let layout = Palette::Full.layout(DESKTOP);
-        let density = Palette::Full.local_pos(25, &layout).unwrap();
+        let spacer = Palette::Full.local_pos(21, &layout).unwrap();
+        let comment = Palette::Full
+            .local_pos(PALETTE_CIRCUIT_BLOCK_INDEX, &layout)
+            .unwrap();
 
         assert_eq!(
-            Palette::Full.local_pos(21, &layout),
-            Some(density + egui::vec2(PALETTE_SIZE + PALETTE_GAP, 0.0))
+            (spacer.y, comment),
+            (
+                2.0 * (PALETTE_SIZE + PALETTE_ROW_GAP),
+                spacer + egui::vec2(PALETTE_SIZE + PALETTE_GAP, 0.0)
+            )
         );
     }
 
@@ -814,25 +850,24 @@ mod tests {
     }
 
     #[test]
-    fn fitting_layout_has_minimum_height() {
-        let nonminimal = sweep()
-            .filter(|&width| {
-                let available = palette_content_width(width);
-                let chosen = Palette::Full.layout(width);
-                (1..=17).any(|limit| {
-                    [4, 3, 2].into_iter().any(|columns| {
-                        let candidate = FullPaletteGrid::new(limit, columns).layout();
-                        candidate.total_width <= available
-                            && candidate.total_height < chosen.total_height
-                    })
-                })
-            })
-            .collect::<Vec<_>>();
-        assert_eq!(nonminimal, Vec::<f32>::new());
+    fn full_grid_aligns_xyz_axes_across_three_rows() {
+        let layout = Palette::Full.layout(DESKTOP);
+        let rows = |indices: [usize; 3]| {
+            indices.map(|idx| Palette::Full.local_pos(idx, &layout).unwrap().y)
+        };
+        let expected = [
+            0.0,
+            PALETTE_SIZE + PALETTE_ROW_GAP,
+            2.0 * (PALETTE_SIZE + PALETTE_ROW_GAP),
+        ];
+        assert_eq!(rows([1, 2, 3]), expected);
+        assert_eq!(rows([10, 11, 12]), expected);
+        assert_eq!(rows([39, 41, 17]), expected);
+        assert_eq!(rows([34, 35, 19]), expected);
     }
 
     #[test]
-    fn compact_horizontal_width_uses_fixed_two_row_tabbed_palette() {
+    fn compact_horizontal_width_uses_fixed_three_row_tabbed_palette() {
         let layout = Palette::Full.layout(PHONE_LANDSCAPE);
         let tab_bar = layout.tab_bar.expect("expected tabbed palette");
         assert_eq!(tab_bar.active, PaletteCategory::Basic);
@@ -844,13 +879,18 @@ mod tests {
     }
 
     #[test]
-    fn desktop_arithmetic_gates_follow_rzz() {
+    fn desktop_arithmetic_and_qft_occupy_multi_qubit_columns() {
         let layout = Palette::Full.layout(DESKTOP);
-        let positions = [12, 38, 36, 37].map(|index| Palette::Full.local_pos(index, &layout));
+        let positions = [36, 37, 22, 23].map(|index| Palette::Full.local_pos(index, &layout));
 
         assert_eq!(
             positions,
-            [12.0, 13.0, 14.0, 15.0].map(|column| Some(cell_pos(column as usize, 0)))
+            [
+                Some(cell_pos(16, 0)),
+                Some(cell_pos(17, 0)),
+                Some(cell_pos(16, 1)),
+                Some(cell_pos(17, 1)),
+            ]
         );
     }
 
@@ -859,7 +899,7 @@ mod tests {
         let rotation = Palette::Full.layout_with_category(SMALL, PaletteCategory::Rotation);
         assert_eq!(
             Palette::Full.local_pos(38, &rotation),
-            Some(cell_pos(4, 0) + egui::vec2(0.0, PALETTE_TAB_CONTENT_Y))
+            Some(cell_pos(1, 2) + egui::vec2(0.0, PALETTE_TAB_CONTENT_Y))
         );
         assert_eq!(Palette::Full.local_pos(36, &rotation), None);
 
@@ -931,16 +971,16 @@ mod tests {
     }
 
     #[test]
-    fn small_window_places_basic_gates_in_two_rows_of_six() {
+    fn small_window_places_basic_gates_in_xyz_rows() {
         let layout = Palette::Full.layout_with_category(SMALL, PaletteCategory::Basic);
 
         assert_eq!(
             Palette::Full.local_pos(6, &layout),
-            Some(cell_pos(0, 1) + egui::vec2(0.0, PALETTE_TAB_CONTENT_Y))
+            Some(cell_pos(3, 2) + egui::vec2(0.0, PALETTE_TAB_CONTENT_Y))
         );
         assert_eq!(
             Palette::Full.local_pos(8, &layout),
-            Some(cell_pos(2, 1) + egui::vec2(0.0, PALETTE_TAB_CONTENT_Y))
+            Some(cell_pos(5, 2) + egui::vec2(0.0, PALETTE_TAB_CONTENT_Y))
         );
     }
 
@@ -948,12 +988,9 @@ mod tests {
     fn categories_partition_all_left_section_gates_without_duplicates() {
         let mut from_categories: Vec<usize> = PaletteCategory::ALL
             .into_iter()
-            .flat_map(|cat| cat.indices().iter().copied())
+            .flat_map(|cat| cat.cells().iter().map(|&(idx, _, _)| idx))
             .collect();
-        let mut expected: Vec<usize> = PALETTE_GATES_ROW1_INDICES
-            .into_iter()
-            .chain(PALETTE_GATES_ROW2_INDICES)
-            .collect();
+        let mut expected: Vec<usize> = FULL_LEFT_CELLS.iter().map(|&(idx, _, _)| idx).collect();
         from_categories.sort_unstable();
         expected.sort_unstable();
         assert_eq!(from_categories, expected);
@@ -1111,7 +1148,7 @@ mod tests {
     }
 
     #[test]
-    fn desktop_circuit_block_sits_in_the_right_sections_third_bottom_slot() {
+    fn desktop_circuit_block_sits_in_the_right_sections_bottom_row() {
         let layout = Palette::Full.layout(DESKTOP);
 
         assert_eq!(
@@ -1119,8 +1156,8 @@ mod tests {
             Some(egui::pos2(
                 layout.separator.unwrap().max.x
                     + PALETTE_SECTION_GAP
-                    + 2.0 * (PALETTE_SIZE + PALETTE_GAP),
-                PALETTE_SIZE + PALETTE_ROW_GAP,
+                    + (PALETTE_SIZE + PALETTE_GAP),
+                2.0 * (PALETTE_SIZE + PALETTE_ROW_GAP),
             ))
         );
     }

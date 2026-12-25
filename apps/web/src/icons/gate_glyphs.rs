@@ -193,24 +193,56 @@ pub(super) fn draw_gate_icon(
             painter.line_segment([p(6.0, 5.0), p(6.0, 43.0)], stroke);
             painter.line_segment([p(37.4516, 5.0), p(43.5, 24.0)], stroke);
             painter.line_segment([p(43.5, 24.0), p(37.4516, 43.0)], stroke);
-            let (symbol, font_size) = match kind {
-                GateKind::WritePlus => ("+", 24.0),
-                GateKind::WriteMinus => ("−", 24.0),
-                GateKind::WriteI => ("i", 24.0),
-                _ => ("−i", 18.0),
-            };
             let symbol_color = if grabbed {
                 colors.label
             } else {
                 colors.semantic_intermediate
             };
-            painter.text(
-                p(22.0, 24.0),
-                egui::Align2::CENTER_CENTER,
-                symbol,
-                egui::FontId::monospace(font_size * scale),
-                symbol_color,
-            );
+            match kind {
+                GateKind::WritePlus => {
+                    painter.text(
+                        p(22.0, 24.0),
+                        egui::Align2::CENTER_CENTER,
+                        "+",
+                        egui::FontId::monospace(24.0 * scale),
+                        symbol_color,
+                    );
+                }
+                GateKind::WriteMinus => {
+                    painter.text(
+                        p(22.0, 24.0),
+                        egui::Align2::CENTER_CENTER,
+                        "−",
+                        egui::FontId::monospace(24.0 * scale),
+                        symbol_color,
+                    );
+                }
+                GateKind::WriteI => {
+                    painter.text(
+                        p(23.5, 24.0),
+                        egui::Align2::CENTER_CENTER,
+                        "i",
+                        egui::FontId::monospace(24.0 * scale),
+                        symbol_color,
+                    );
+                }
+                _ => {
+                    painter.text(
+                        p(13.0, 24.0),
+                        egui::Align2::CENTER_CENTER,
+                        "−",
+                        egui::FontId::monospace(15.0 * scale),
+                        symbol_color,
+                    );
+                    painter.text(
+                        p(23.5, 24.0),
+                        egui::Align2::CENTER_CENTER,
+                        "i",
+                        egui::FontId::monospace(24.0 * scale),
+                        symbol_color,
+                    );
+                }
+            }
         }
         GateKind::ZParityControl | GateKind::XParityControl => {
             let axis = if kind == GateKind::ZParityControl {

@@ -340,7 +340,6 @@ pub(crate) const PALETTE_RIGHT_GATES: [GateKind; 6] = [
 ];
 pub(crate) const PALETTE_GATE_COUNT: usize =
     PALETTE_GATES_ROW1.len() + PALETTE_GATES_ROW2.len() + PALETTE_RIGHT_GATES.len();
-pub(crate) const PALETTE_ROW1_COUNT: usize = PALETTE_GATES_ROW1.len();
 pub(crate) const PALETTE_GATES_ROW1_INDICES: [usize; 18] =
     [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 38, 36, 37, 22, 23];
 pub(crate) const PALETTE_GATES_ROW2_INDICES: [usize; 19] = [

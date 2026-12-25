@@ -7,7 +7,7 @@ expression: output.shapes
         clip_rect: [[0.0 0.0] - [10000.0 10000.0]],
         shape: Rect(
             RectShape {
-                rect: [[160.0 256.0] - [164.0 312.0]],
+                rect: [[160.0 304.0] - [164.0 360.0]],
                 corner_radius: CornerRadius {
                     nw: 0,
                     ne: 0,
