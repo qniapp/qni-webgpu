@@ -139,10 +139,10 @@ test('right section slot after Spacer reports the comment block palette hover in
   if (!box) {
     throw new Error('expected egui canvas to be measurable')
   }
-  const commentBlockCenter = getPaletteGateCenter(box.width, 43)
+  const commentBlockCenter = getPaletteGateCenter(box.width, 45)
   await page.mouse.move(box.x + commentBlockCenter.x, box.y + commentBlockCenter.y)
 
-  await expect.poll(async () => (await hoverSnapshot(page)).hoveredPaletteIndex).toBe(43)
+  await expect.poll(async () => (await hoverSnapshot(page)).hoveredPaletteIndex).toBe(45)
 })
 
 test('Density palette icon maximizes circle outlines without touching the hover frame', async ({ page }) => {

@@ -466,6 +466,16 @@ impl GateKind {
                 paragraphs: &["Keeps only the |−⟩ outcome and renormalizes the surviving state."],
                 transitions: &[],
             },
+            GateKind::PostSelectAntiY => GateInfo {
+                name: "Postselect |i⟩",
+                paragraphs: &["Keeps only the |i⟩ outcome and renormalizes the surviving state."],
+                transitions: &[],
+            },
+            GateKind::PostSelectY => GateInfo {
+                name: "Postselect |−i⟩",
+                paragraphs: &["Keeps only the |−i⟩ outcome and renormalizes the surviving state."],
+                transitions: &[],
+            },
             GateKind::XDetector => GateInfo {
                 name: "X Detector",
                 paragraphs: &[
@@ -725,6 +735,14 @@ impl GateKind {
                     "|−⟩ 事後選択",
                     &["|−⟩ の結果だけを残し、生存状態を正規化します。"],
                 ),
+                GateKind::PostSelectAntiY => (
+                    "|i⟩ 事後選択",
+                    &["|i⟩ の結果だけを残し、生存状態を正規化します。"],
+                ),
+                GateKind::PostSelectY => (
+                    "|−i⟩ 事後選択",
+                    &["|−i⟩ の結果だけを残し、生存状態を正規化します。"],
+                ),
                 GateKind::XDetector => (
                     "X 軸検出器",
                     &[
@@ -898,6 +916,14 @@ impl GateKind {
                 GateKind::PostSelectX => (
                     "|−⟩ 后选择",
                     &["仅保留 |−⟩ 结果并对存活态重新归一化。"],
+                ),
+                GateKind::PostSelectAntiY => (
+                    "|i⟩ 后选择",
+                    &["仅保留 |i⟩ 结果并对存活态重新归一化。"],
+                ),
+                GateKind::PostSelectY => (
+                    "|−i⟩ 后选择",
+                    &["仅保留 |−i⟩ 结果并对存活态重新归一化。"],
                 ),
                 GateKind::XDetector => (
                     "X 轴检测器",

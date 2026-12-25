@@ -31,6 +31,8 @@ const branches = [
   { token: '|1⟩⟨1|', before: 'H', state: [0, 0, 1, 0], rate: 0.5 },
   { token: '|+⟩⟨+|', before: 'H', state: [0.70711, 0, 0.70711, 0], rate: 1 },
   { token: '|-⟩⟨-|', before: 'X', state: [-0.70711, 0, 0.70711, 0], rate: 0.5 },
+  { token: '|i⟩⟨i|', before: '|i>', state: [0.70711, 0, 0, 0.70711], rate: 1 },
+  { token: '|-i⟩⟨-i|', before: '|0>', state: [0.70711, 0, 0, -0.70711], rate: 0.5 },
 ]
 
 for (const branch of branches) {
@@ -65,6 +67,15 @@ for (const [token, zToken] of [['|+⟩⟨+|', '|0⟩⟨0|'], ['|-⟩⟨-|', '|1�
     await openCircuit(page, [['H'], ['S'], [token]])
     const direct = await readState(page)
     await openCircuit(page, [['H'], ['S'], ['H'], [zToken], ['H']])
+    await expect.poll(() => readState(page)).toEqual(direct)
+  })
+}
+
+for (const [token, zToken] of [['|i⟩⟨i|', '|0⟩⟨0|'], ['|-i⟩⟨-i|', '|1⟩⟨1|']]) {
+  test(`${token} agrees with S† H projector H S`, async ({ page }) => {
+    await openCircuit(page, [['H'], ['T'], [token]])
+    const direct = await readState(page)
+    await openCircuit(page, [['H'], ['T'], ['S†'], ['H'], [zToken], ['H'], ['S']])
     await expect.poll(() => readState(page)).toEqual(direct)
   })
 }

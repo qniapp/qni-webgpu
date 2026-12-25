@@ -86,9 +86,9 @@ test('phone portrait uses the vertical layout', async ({ page }) => {
   expect(layout.orientation).toBe('vertical')
 })
 
-test('palette carousel starts on the first of eleven pages', async ({ page }) => {
+test('palette carousel starts on the first of twelve pages', async ({ page }) => {
   const carousel = carouselOf(await openPhone(page, EMPTY))
-  expect({ page: carousel.page, pageCount: carousel.pageCount }).toEqual({ page: 0, pageCount: 11 })
+  expect({ page: carousel.page, pageCount: carousel.pageCount }).toEqual({ page: 0, pageCount: 12 })
 })
 
 test('palette carousel sits below the circuit area', async ({ page }) => {
@@ -315,8 +315,8 @@ test('fourth palette page renders arithmetic after RZ', async ({ page }) => {
 })
 
 for (const { pageIndex, name } of [
-  { pageIndex: 9, name: 'displays' },
-  { pageIndex: 10, name: 'density-spacer-comment' },
+  { pageIndex: 10, name: 'displays' },
+  { pageIndex: 11, name: 'spacer-comment' },
 ]) {
   test(`carousel page ${pageIndex + 1} renders ${name}`, async ({ page }) => {
     const carousel = carouselOf(await openPhone(page, EMPTY))

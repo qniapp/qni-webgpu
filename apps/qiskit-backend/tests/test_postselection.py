@@ -6,10 +6,11 @@ from qni_qiskit_backend.contract import parse_run_request
 from qni_qiskit_backend.runners import QiskitRunner, RunnerUnavailable, load_qiskit
 from test_axis_detectors import FakeCircuit, MATRICES, build, single_gate
 
-TOKENS = ("|0⟩⟨0|", "|1⟩⟨1|", "|+⟩⟨+|", "|-⟩⟨-|")
+TOKENS = ("|0⟩⟨0|", "|1⟩⟨1|", "|+⟩⟨+|", "|-⟩⟨-|", "|i⟩⟨i|", "|-i⟩⟨-i|")
 PROJECTORS = (
     ((1, 0), (0, 0)), ((0, 0), (0, 1)),
     ((0.5, 0.5), (0.5, 0.5)), ((0.5, -0.5), (-0.5, 0.5)),
+    ((0.5, -0.5j), (0.5j, 0.5)), ((0.5, 0.5j), (-0.5j, 0.5)),
 )
 
 def project(state, target, token, controls=(), antis=()):

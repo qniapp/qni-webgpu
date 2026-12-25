@@ -204,8 +204,8 @@ mod tests {
     }
 
     #[test]
-    fn full_palette_has_eleven_pages() {
-        assert_eq!(carousel().page_count(), 11);
+    fn full_palette_has_twelve_pages() {
+        assert_eq!(carousel().page_count(), 12);
     }
 
     #[test]
@@ -262,30 +262,25 @@ mod tests {
     }
 
     #[test]
-    fn tenth_page_is_postselect_x_and_first_three_displays() {
+    fn tenth_page_is_postselect_x_y_and_bloch() {
         assert_eq!(
             page_kinds(9),
             vec![
                 GateKind::PostSelectX,
-                GateKind::BlochDisplay,
-                GateKind::ProbabilityDisplay,
-                GateKind::SampleDisplay
+                GateKind::PostSelectAntiY,
+                GateKind::PostSelectY,
+                GateKind::BlochDisplay
             ]
         );
     }
 
     #[test]
-    fn eleventh_page_is_amplitude_density_spacer_and_comment() {
+    fn twelfth_page_is_spacer_and_comment() {
         assert_eq!(
             (0..CAROUSEL_GATES_PER_PAGE)
-                .map(|slot| Palette::Full.carousel_entry(10 * CAROUSEL_GATES_PER_PAGE + slot))
+                .map(|slot| Palette::Full.carousel_entry(11 * CAROUSEL_GATES_PER_PAGE + slot))
                 .collect::<Vec<_>>(),
-            vec![
-                Some(24),
-                Some(25),
-                Some(21),
-                Some(PALETTE_CIRCUIT_BLOCK_INDEX)
-            ]
+            vec![Some(21), Some(PALETTE_CIRCUIT_BLOCK_INDEX), None, None]
         );
     }
 
@@ -423,14 +418,14 @@ mod tests {
         let carousel = carousel();
 
         assert_eq!(
-            carousel.hit_test(&Palette::Full, 10, carousel.slot_rect(3).center()),
+            carousel.hit_test(&Palette::Full, 11, carousel.slot_rect(1).center()),
             Some(CarouselHit::Gate(PALETTE_CIRCUIT_BLOCK_INDEX))
         );
     }
 
     #[test]
     fn next_on_last_page_stays() {
-        assert_eq!(carousel().page_after(10, CarouselHit::Next), 10);
+        assert_eq!(carousel().page_after(11, CarouselHit::Next), 11);
     }
 
     #[test]

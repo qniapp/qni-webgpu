@@ -162,6 +162,10 @@ const GATE_ALIASES = new Map([
   ['|+⟩⟨+|', 29],
   ['postselect-minus', 30],
   ['|-⟩⟨-|', 30],
+  ['postselect-i', 43],
+  ['|i⟩⟨i|', 43],
+  ['postselect-minus-i', 44],
+  ['|-i⟩⟨-i|', 44],
 ])
 
 const normalizeGateName = (gate: unknown): string => String(gate || '').trim().toLowerCase()

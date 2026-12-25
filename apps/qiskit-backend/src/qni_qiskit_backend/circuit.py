@@ -16,7 +16,7 @@ DENSITY_DISPLAY_RE = re.compile(r"^Density(?:[1-8])?$")
 SAMPLE_DISPLAY_MAX_SPAN = 8
 SAMPLE_DISPLAY_RE = re.compile(r"^Sample([1-9][0-9]?)$")
 DISPLAY_TOKENS = {"Bloch"}
-POSTSELECTION_TOKENS = {"|0⟩⟨0|", "|1⟩⟨1|", "|+⟩⟨+|", "|-⟩⟨-|"}
+POSTSELECTION_TOKENS = {"|0⟩⟨0|", "|1⟩⟨1|", "|+⟩⟨+|", "|-⟩⟨-|", "|i⟩⟨i|", "|-i⟩⟨-i|"}
 
 class CircuitBuildError(ValueError):
     pass
@@ -407,8 +407,12 @@ def apply_postselection(
     bit = ClassicalRegister(1, f"postselect_{len(postselection_registers(qc))}")
     qc.add_register(bit)
     x_basis = token in {"|+⟩⟨+|", "|-⟩⟨-|"}
-    keep_one = token in {"|1⟩⟨1|", "|-⟩⟨-|"}
+    y_basis = token in {"|i⟩⟨i|", "|-i⟩⟨-i|"}
+    keep_one = token in {"|1⟩⟨1|", "|-⟩⟨-|", "|-i⟩⟨-i|"}
     if x_basis:
+        qc.h(target)
+    elif y_basis:
+        qc.sdg(target)
         qc.h(target)
     for wire in anti_controls:
         qc.x(wire)
@@ -423,6 +427,9 @@ def apply_postselection(
     qc.reset(auxiliary[0])
     if x_basis:
         qc.h(target)
+    elif y_basis:
+        qc.h(target)
+        qc.s(target)
 
 def group_same_angle_phases(
     deferred: list[tuple[int, str]],
