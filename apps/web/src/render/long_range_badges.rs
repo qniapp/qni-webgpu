@@ -393,6 +393,7 @@ fn connected_wire_groups<'a>(
                 | GateKind::ZDetectControlReset
                 | GateKind::ZParityControl
                 | GateKind::XParityControl
+                | GateKind::YParityControl
         ) {
             controls.push(gate);
         } else {

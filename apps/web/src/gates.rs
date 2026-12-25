@@ -5,6 +5,7 @@ pub(crate) enum GateKind {
     AntiControl,
     ZParityControl,
     XParityControl,
+    YParityControl,
     SampleDisplay,
     BlochDisplay,
     Measurement,
@@ -78,7 +79,7 @@ pub(crate) struct GateSpec {
     pub(crate) resizable_span: bool,
 }
 
-const GATE_SPECS: [GateSpec; 52] = [
+const GATE_SPECS: [GateSpec; 53] = [
     GateSpec {
         kind: GateKind::ZParityControl,
         url_token: "zpar",
@@ -87,6 +88,11 @@ const GATE_SPECS: [GateSpec; 52] = [
     GateSpec {
         kind: GateKind::XParityControl,
         url_token: "xpar",
+        resizable_span: false,
+    },
+    GateSpec {
+        kind: GateKind::YParityControl,
+        url_token: "ypar",
         resizable_span: false,
     },
     GateSpec {
@@ -370,7 +376,7 @@ pub(crate) const PALETTE_GATES_ROW1: [GateKind; 25] = [
     GateKind::QuarterY,
     GateKind::QuarterYDagger,
 ];
-pub(crate) const PALETTE_GATES_ROW2: [GateKind; 21] = [
+pub(crate) const PALETTE_GATES_ROW2: [GateKind; 22] = [
     GateKind::Swap,
     GateKind::Control,
     GateKind::AntiControl,
@@ -392,6 +398,7 @@ pub(crate) const PALETTE_GATES_ROW2: [GateKind; 21] = [
     GateKind::PostSelectX,
     GateKind::PostSelectAntiY,
     GateKind::PostSelectY,
+    GateKind::YParityControl,
 ];
 pub(crate) const PALETTE_RIGHT_GATES: [GateKind; 6] = [
     GateKind::BlochDisplay,
@@ -406,8 +413,8 @@ pub(crate) const PALETTE_GATE_COUNT: usize =
 pub(crate) const PALETTE_GATES_ROW1_INDICES: [usize; 25] = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 38, 36, 37, 22, 23, 45, 46, 47, 48, 49, 50, 51,
 ];
-pub(crate) const PALETTE_GATES_ROW2_INDICES: [usize; 21] = [
-    13, 14, 15, 31, 32, 17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 27, 28, 29, 30, 43, 44,
+pub(crate) const PALETTE_GATES_ROW2_INDICES: [usize; 22] = [
+    13, 14, 15, 31, 32, 17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 27, 28, 29, 30, 43, 44, 52,
 ];
 pub(crate) const PALETTE_RIGHT_INDICES: [usize; 6] = [16, 20, 33, 24, 25, 21];
 

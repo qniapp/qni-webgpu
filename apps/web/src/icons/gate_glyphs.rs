@@ -309,11 +309,11 @@ pub(super) fn draw_gate_icon(
                 color,
             );
         }
-        GateKind::ZParityControl | GateKind::XParityControl => {
-            let axis = if kind == GateKind::ZParityControl {
-                "Z"
-            } else {
-                "X"
+        GateKind::ZParityControl | GateKind::XParityControl | GateKind::YParityControl => {
+            let axis = match kind {
+                GateKind::ZParityControl => "Z",
+                GateKind::XParityControl => "X",
+                _ => "Y",
             };
             let center = rect.center();
             painter.text(

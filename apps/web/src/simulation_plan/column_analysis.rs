@@ -125,7 +125,7 @@ pub(crate) fn external_parity_controls<'a>(
         .filter(|gate| {
             matches!(
                 gate.kind,
-                GateKind::ZParityControl | GateKind::XParityControl
+                GateKind::ZParityControl | GateKind::XParityControl | GateKind::YParityControl
             )
         })
         .filter(|parity| !resizable_span_covers(gates, parity.wire.as_usize(), qubits))

@@ -593,6 +593,7 @@ fn control_connection_sides(column: &AnalyzedColumn<'_>, gate: &PlacedGate) -> C
                     | GateKind::ZDetectControlReset
                     | GateKind::ZParityControl
                     | GateKind::XParityControl
+                    | GateKind::YParityControl
             )
         })
         .count();
@@ -610,6 +611,7 @@ fn control_connection_sides(column: &AnalyzedColumn<'_>, gate: &PlacedGate) -> C
                     | GateKind::ZDetectControlReset
                     | GateKind::ZParityControl
                     | GateKind::XParityControl
+                    | GateKind::YParityControl
                     | GateKind::Swap
             )
         })

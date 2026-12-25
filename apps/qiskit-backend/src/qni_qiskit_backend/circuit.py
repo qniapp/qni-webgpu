@@ -193,7 +193,7 @@ def apply_column_to_qiskit(
             detect_control_reset_wires.append(wire)
             controls.append(wire)
             continue
-        if token in {"zpar", "xpar"}:
+        if token in {"zpar", "xpar", "ypar"}:
             continue
         if token in CONTROL_TOKENS:
             controls.append(wire)
@@ -236,12 +236,22 @@ def apply_column_to_qiskit(
             raise CircuitBuildError(f"{name} span overlaps a ZDetectControlReset wire")
     for wire in detect_control_reset_wires:
         qc.measure(wire, wire)
-    parity_setup: list[tuple[str, int, int | None]] = [
-        ("h", wire, None) for wire, token in parity_targets if token == "xpar"
-    ]
+    parity_setup: list[tuple[str, int, int | None]] = []
+    parity_uncompute: list[tuple[str, int, int | None]] = []
+    for wire, token in parity_targets:
+        if token == "xpar":
+            parity_setup.append(("h", wire, None))
+            parity_uncompute.append(("h", wire, None))
+        elif token == "ypar":
+            parity_setup.append(("sdg", wire, None))
+            parity_setup.append(("h", wire, None))
+            parity_uncompute.append(("s", wire, None))
+            parity_uncompute.append(("h", wire, None))
     if parity_targets:
         anchor = parity_targets[0][0]
-        parity_setup.extend(("cx", wire, anchor) for wire, _ in parity_targets[1:])
+        for wire, _ in parity_targets[1:]:
+            parity_setup.append(("cx", wire, anchor))
+            parity_uncompute.append(("cx", wire, anchor))
     for operation, wire, target in parity_setup:
         apply_parity_step(qc, basis, operation, wire, target)
     for wire, token in detector_targets:
@@ -315,7 +325,7 @@ def apply_column_to_qiskit(
     for wire in detect_control_reset_wires:
         qc.reset(wire)
         basis[wire] = 0
-    for operation, wire, target in reversed(parity_setup):
+    for operation, wire, target in reversed(parity_uncompute):
         apply_parity_step(qc, basis, operation, wire, target)
 
 def column_parity_targets(column: list[Any], qubits: int) -> list[tuple[int, str]]:
@@ -325,7 +335,7 @@ def column_parity_targets(column: list[Any], qubits: int) -> list[tuple[int, str
         token = token_text(raw)
         if token is None:
             continue
-        if token in {"zpar", "xpar"}:
+        if token in {"zpar", "xpar", "ypar"}:
             if wire >= qubits:
                 raise CircuitBuildError("parity control references a wire beyond qubits")
             parity.append((wire, token))
@@ -347,6 +357,10 @@ def apply_parity_step(
     if operation == "h":
         qc.h(wire)
         basis[wire] = None
+    elif operation == "sdg":
+        qc.sdg(wire)
+    elif operation == "s":
+        qc.s(wire)
     else:
         assert target is not None
         qc.cx(wire, target)

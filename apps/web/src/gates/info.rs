@@ -396,14 +396,20 @@ impl GateKind {
                 ],
                 transitions: &[],
             },
-            GateKind::ZParityControl | GateKind::XParityControl => GateInfo {
-                name: if self == GateKind::ZParityControl { "Z Parity Control" } else { "X Parity Control" },
-                paragraphs: &[
-                    "Applies the column when an odd number of parity controls are satisfied.",
-                    "Zpar uses the Z basis; Xpar uses the X basis. Ordinary controls are combined by AND.",
-                ],
-                transitions: &[],
-            },
+            GateKind::ZParityControl | GateKind::XParityControl | GateKind::YParityControl => {
+                GateInfo {
+                    name: match self {
+                        GateKind::ZParityControl => "Z Parity Control",
+                        GateKind::XParityControl => "X Parity Control",
+                        _ => "Y Parity Control",
+                    },
+                    paragraphs: &[
+                        "Applies the column when an odd number of parity controls are satisfied.",
+                        "Zpar, Xpar, and Ypar use the Z, X, and Y bases. Ordinary controls are combined by AND.",
+                    ],
+                    transitions: &[],
+                }
+            }
             GateKind::SampleDisplay => GateInfo {
                 name: "Sample Display",
                 paragraphs: &[
@@ -753,7 +759,14 @@ impl GateKind {
                     "X パリティ制御",
                     &[
                         "条件を満たすパリティ制御が奇数個のとき列の操作を適用します。",
-                        "Zpar は Z 基底、Xpar は X 基底を使います。通常の制御とは AND で結合されます。",
+                        "Zpar / Xpar / Ypar は Z / X / Y 基底を使います。通常の制御とは AND で結合されます。",
+                    ],
+                ),
+                GateKind::YParityControl => (
+                    "Y パリティ制御",
+                    &[
+                        "条件を満たすパリティ制御が奇数個のとき列の操作を適用します。",
+                        "Zpar / Xpar / Ypar は Z / X / Y 基底を使います。通常の制御とは AND で結合されます。",
                     ],
                 ),
                 GateKind::SampleDisplay => (
@@ -960,7 +973,14 @@ impl GateKind {
                     "X 奇偶控制",
                     &[
                         "当满足条件的奇偶控制为奇数个时应用该列操作。",
-                        "Zpar 使用 Z 基，Xpar 使用 X 基。普通控制按逻辑与组合。",
+                        "Zpar / Xpar / Ypar 使用 Z / X / Y 基。普通控制按逻辑与组合。",
+                    ],
+                ),
+                GateKind::YParityControl => (
+                    "Y 奇偶控制",
+                    &[
+                        "当满足条件的奇偶控制为奇数个时应用该列操作。",
+                        "Zpar / Xpar / Ypar 使用 Z / X / Y 基。普通控制按逻辑与组合。",
                     ],
                 ),
                 GateKind::SampleDisplay => (
