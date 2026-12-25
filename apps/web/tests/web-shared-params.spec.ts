@@ -24,6 +24,21 @@ const QAOA_SHARED_PARAMS_JSON = JSON.stringify({
   params: { γ: '3π_4', β: 'π_4' },
 })
 
+test('shared parameters from a startup URL are saved in My Circuits', async ({ page }) => {
+  const circuit = { cols: [['Rx(β)']], params: { β: 'π_4' } }
+  await page.goto(`/#${encodeURIComponent(JSON.stringify(circuit))}`)
+  await waitForStartupReady(page)
+
+  const savedParams = await page.evaluate(() => {
+    const library = JSON.parse(localStorage.getItem('qni.circuit_library.v2') ?? 'null')
+    const active = library?.entries.find(
+      (entry: { id: string }) => entry.id === library.active_id,
+    )
+    return active ? JSON.parse(active.circuit_json).params : undefined
+  })
+  expect(savedParams).toEqual(circuit.params)
+})
+
 test('shared parameters survive URL load, popover preset edit, and horizontal scrub', async ({
   page,
 }) => {

@@ -6,6 +6,7 @@ use crate::qubit_count::QubitCount;
 
 use super::EMPTY_CIRCUIT_JSON;
 
+#[cfg(test)]
 pub(crate) fn circuit_to_json(
     placed_gates: &[PlacedGate],
     blocks: &CircuitBlocks,

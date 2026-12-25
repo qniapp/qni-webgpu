@@ -170,9 +170,10 @@ impl QniApp {
                 crate::url_circuit::qubit_count_from_gates(&url_circuit.gates);
             let url_serialized_qubits = QubitCount::try_new(url_required_qubits.max(MIN_QUBITS))
                 .expect("URL serialized qubit count is at least one");
-            let url_json = crate::url_circuit::circuit_to_json(
+            let url_json = crate::url_circuit::circuit_to_json_with_params(
                 &url_circuit.gates,
                 &url_circuit.blocks,
+                &url_circuit.params,
                 &url_circuit.title,
                 url_serialized_qubits,
             );
