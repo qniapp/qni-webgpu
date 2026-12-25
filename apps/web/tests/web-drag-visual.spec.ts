@@ -121,7 +121,7 @@ test('dragged palette gate keeps rounded corners', async ({ page }) => {
   const REM = 32
   const GATE_SIZE = UI_CONSTANTS.GATE_SIZE
   const hSource = getPaletteGateCenter(cssWidth, 0)
-  const dragTarget = { x: hSource.x + 80, y: hSource.y + 80 }
+  const dragTarget = { x: hSource.x + 80, y: hSource.y + 100 }
   const dragRect = {
     x: dragTarget.x - GATE_SIZE / 2,
     y: dragTarget.y - GATE_SIZE / 2,

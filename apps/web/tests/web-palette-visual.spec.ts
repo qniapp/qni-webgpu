@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { fullPaletteCircuitOffsetY } from '../test-support/palette-layout'
+import { fullPaletteCircuitOffsetY, getPaletteCategoryTabCenter } from '../test-support/palette-layout'
 import {
   dragPointer,
   getPaletteGateCenter,
@@ -139,10 +139,10 @@ test('right section slot after Spacer reports the comment block palette hover in
   if (!box) {
     throw new Error('expected egui canvas to be measurable')
   }
-  const commentBlockCenter = getPaletteGateCenter(box.width, 38)
+  const commentBlockCenter = getPaletteGateCenter(box.width, 43)
   await page.mouse.move(box.x + commentBlockCenter.x, box.y + commentBlockCenter.y)
 
-  await expect.poll(async () => (await hoverSnapshot(page)).hoveredPaletteIndex).toBe(38)
+  await expect.poll(async () => (await hoverSnapshot(page)).hoveredPaletteIndex).toBe(43)
 })
 
 test('Density palette icon maximizes circle outlines without touching the hover frame', async ({ page }) => {
@@ -183,7 +183,12 @@ test('palette measurement hover keeps the panel background inside the outline', 
     throw new Error('expected egui canvas to be measurable')
   }
   const measurementPaletteIndex = 19
-  const gateCenter = getPaletteGateCenter(box.width, measurementPaletteIndex)
+  const measureTab = getPaletteCategoryTabCenter(box.width, 'measure')
+  if (measureTab) {
+    await page.mouse.click(box.x + measureTab.x, box.y + measureTab.y + 8)
+    await page.waitForTimeout(50)
+  }
+  const gateCenter = getPaletteGateCenter(box.width, measurementPaletteIndex, 'measure')
   await page.mouse.move(box.x + gateCenter.x, box.y + gateCenter.y)
   await page.waitForTimeout(50)
   const EGUI_PANEL_MARGIN = 8
@@ -351,7 +356,12 @@ test('palette Phase drop shows its π/2 default angle label', async ({ page }) =
 
   const panelMargin = 8
   const phasePaletteIndex = 9
-  const phaseSource = getPaletteGateCenter(box.width, phasePaletteIndex)
+  const rotationTab = getPaletteCategoryTabCenter(box.width, 'rotation')
+  if (rotationTab) {
+    await page.mouse.click(box.x + rotationTab.x, box.y + rotationTab.y + 8)
+    await page.waitForTimeout(50)
+  }
+  const phaseSource = getPaletteGateCenter(box.width, phasePaletteIndex, 'rotation')
   const expectedHashCols = [['P(π_2)']]
   await dragPointer(page, phaseSource, {
     x: UI_CONSTANTS.LINE_LEFT_OFFSET + UI_CONSTANTS.GATE_SIZE,
@@ -527,7 +537,7 @@ test('palette probability display preview uses four Gaussian rows', async ({ pag
 
 test('SVG SDF gate labels keep palette and circuit glyph weight aligned', async ({ page }) => {
   const gateSize = UI_CONSTANTS.GATE_SIZE
-  const probeWidth = 1001
+  const probeWidth = 1281
   const paletteLeft = getPaletteGateCenter(probeWidth, 0).x - gateSize / 2
   const extraWidth = 2 * Math.max(0, gateSize - paletteLeft)
   await page.setViewportSize({ width: probeWidth + extraWidth, height: 800 })
@@ -661,7 +671,7 @@ test('SVG SDF gate labels keep palette and circuit glyph weight aligned', async 
 })
 
 test('palette panel keeps its corners and shadow while dragging', async ({ page }) => {
-  await page.setViewportSize({ width: 1200, height: 800 })
+  await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
 
   await waitForStartupReady(page, { waitForStateVector: true })
@@ -685,8 +695,8 @@ test('palette panel keeps its corners and shadow while dragging', async ({ page 
   const PALETTE_DISPLAY_COLUMNS = UI_CONSTANTS.PALETTE_DISPLAY_COLUMNS
   const PALETTE_PADDING_X = UI_CONSTANTS.PALETTE_PADDING_X
   const PALETTE_PADDING_Y = UI_CONSTANTS.PALETTE_PADDING_Y
-  const PALETTE_ROW1_COUNT = 15
-  const PALETTE_ROW2_COUNT = 17
+  const PALETTE_ROW1_COUNT = 18
+  const PALETTE_ROW2_COUNT = 19
   const row1Width = PALETTE_ROW1_COUNT * PALETTE_SIZE + (PALETTE_ROW1_COUNT - 1) * PALETTE_GAP
   const row2Width = PALETTE_ROW2_COUNT * PALETTE_SIZE + (PALETTE_ROW2_COUNT - 1) * PALETTE_GAP
   const gatesWidth = Math.max(row1Width, row2Width)
