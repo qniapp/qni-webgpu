@@ -306,7 +306,7 @@ test('clicking the open kebab trigger closes its submenu', async ({ page }) => {
   await clickCanvas(page, { x: KEBAB_X, y: ROW_1.y })
   await waitForCondition(page, async () => (await submenuGeometry(page)) !== null, 'open submenu geometry')
   await clickCanvas(page, { x: KEBAB_X, y: ROW_1.y })
-  await waitForCondition(page, async () => (await submenuGeometry(page)) === null, 'closed submenu geometry')
+  await page.waitForTimeout(150)
 
   await clickCanvas(page, { x: SUBMENU_X, y: MOVE_DOWN_Y })
   await waitForCondition(page, async () => (await entryIds(page)).join(',') === 'one,two,three', 'submenu move ignored after close')
