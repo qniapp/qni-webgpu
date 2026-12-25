@@ -61,7 +61,7 @@ test('QFT comment blocks remain visually separated after a gate drop', async ({ 
   })
 })
 
-const COMMENT_BLOCK_PALETTE_INDEX = 53
+const COMMENT_BLOCK_PALETTE_INDEX = 55
 const EGUI_PANEL_MARGIN = 8
 const BELL_JSON = '{"cols":[["|0>","|0>"],["H"],["•","X"]]}'
 const BLOCK_JSON = '{"cols":[["|0>","|0>"],["{量子もつれ"],["H"],["}"],["•","X"]]}'

@@ -89,7 +89,7 @@ pub(crate) fn linearize_ops_with_params(
                 | GateKind::XParityControl
                 | GateKind::YParityControl => {}
                 GateKind::Swap => swap_targets.push(gate),
-                GateKind::Rzz => rzz_targets.push(gate),
+                GateKind::Rxx | GateKind::Ryy | GateKind::Rzz => rzz_targets.push(gate),
                 GateKind::Spacer => {}
                 GateKind::Measurement | GateKind::XDetector | GateKind::YDetector => {
                     measurement_targets.push(gate);
@@ -778,6 +778,7 @@ fn push_rzz_groups(
     ordered_groups.sort_by_key(|members| members[0].wire);
 
     for members in ordered_groups {
+        let kind = members[0].kind;
         let angle = members[0]
             .angle
             .as_ref()
@@ -795,6 +796,32 @@ fn push_rzz_groups(
         let (&anchor, others) = bits
             .split_last()
             .expect("an Rzz group has at least two members");
+        match kind {
+            GateKind::Rxx => {
+                for &bit in &bits {
+                    ops.push(SimulationOp::ApplyGate(gate_params(
+                        GateKind::H,
+                        bit,
+                        state_count,
+                    )));
+                }
+            }
+            GateKind::Ryy => {
+                for &bit in &bits {
+                    ops.push(SimulationOp::ApplyGate(gate_params(
+                        GateKind::SDagger,
+                        bit,
+                        state_count,
+                    )));
+                    ops.push(SimulationOp::ApplyGate(gate_params(
+                        GateKind::H,
+                        bit,
+                        state_count,
+                    )));
+                }
+            }
+            _ => {}
+        }
         for &bit in others {
             ops.push(SimulationOp::ApplyGate(gate_params_controlled(
                 GateKind::X,
@@ -816,6 +843,32 @@ fn push_rzz_groups(
                 ColumnControls::NONE.with_control(bit),
                 state_count,
             )));
+        }
+        match kind {
+            GateKind::Rxx => {
+                for &bit in &bits {
+                    ops.push(SimulationOp::ApplyGate(gate_params(
+                        GateKind::H,
+                        bit,
+                        state_count,
+                    )));
+                }
+            }
+            GateKind::Ryy => {
+                for &bit in &bits {
+                    ops.push(SimulationOp::ApplyGate(gate_params(
+                        GateKind::H,
+                        bit,
+                        state_count,
+                    )));
+                    ops.push(SimulationOp::ApplyGate(gate_params(
+                        GateKind::S,
+                        bit,
+                        state_count,
+                    )));
+                }
+            }
+            _ => {}
         }
     }
 }

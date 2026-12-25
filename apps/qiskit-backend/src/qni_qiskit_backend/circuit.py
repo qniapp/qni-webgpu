@@ -171,7 +171,7 @@ def apply_column_to_qiskit(
     controls: list[int] = []
     anti_controls: list[int] = []
     swap_wires: list[int] = []
-    rzz_targets: list[tuple[int, float]] = []
+    rzz_targets: list[tuple[int, str, float]] = []
     measurement_wires: list[int] = []
     detector_targets: list[tuple[int, str]] = []
     detect_control_reset_wires: list[int] = []
@@ -205,10 +205,10 @@ def apply_column_to_qiskit(
             swap_wires.append(wire)
             continue
         base_token, angle_expr = split_parametric(token)
-        if base_token == "Rzz":
+        if base_token in {"Rxx", "Ryy", "Rzz"}:
             if wire >= qubits:
-                raise CircuitBuildError("Rzz references a wire beyond qubits")
-            rzz_targets.append((wire, parse_angle(angle_expr)))
+                raise CircuitBuildError(f"{base_token} references a wire beyond qubits")
+            rzz_targets.append((wire, base_token, parse_angle(angle_expr)))
             continue
         if token == "…":
             continue
@@ -642,25 +642,41 @@ def apply_controlled_swap(
 
 def apply_rzz_groups(
     qc: Any,
-    rzz_targets: list[tuple[int, float]],
+    rzz_targets: list[tuple[int, str, float]],
     controls: list[int],
     anti_controls: list[int],
     qubits: int,
     basis: BasisTracker,
 ) -> None:
-    groups: dict[float, list[int]] = {}
-    for wire, angle in rzz_targets:
-        groups.setdefault(angle, []).append(wire)
-    for angle, wires in groups.items():
+    groups: dict[tuple[str, float], list[int]] = {}
+    for wire, kind, angle in rzz_targets:
+        groups.setdefault((kind, angle), []).append(wire)
+    for (kind, angle), wires in groups.items():
         if len(wires) < 2:
             continue
         anchor = wires[-1]
         others = wires[:-1]
+        if kind == "Rxx":
+            for wire in wires:
+                qc.h(wire)
+                basis[wire] = None
+        elif kind == "Ryy":
+            for wire in wires:
+                qc.sdg(wire)
+                qc.h(wire)
+                basis[wire] = None
         for wire in others:
             qc.cx(wire, anchor)
         apply_gate(qc, anchor, f"Rz({angle!r})", controls, anti_controls, qubits, basis[:])
         for wire in reversed(others):
             qc.cx(wire, anchor)
+        if kind == "Rxx":
+            for wire in wires:
+                qc.h(wire)
+        elif kind == "Ryy":
+            for wire in wires:
+                qc.h(wire)
+                qc.s(wire)
 
 def apply_qft_swaps(
     qc: Any,

@@ -338,6 +338,22 @@ impl GateKind {
                     },
                 ],
             },
+            GateKind::Rxx => GateInfo {
+                name: "Rxx Gate",
+                paragraphs: &[
+                    "Rotates the XX parity of paired qubits by angle θ (exp(-iθ/2 X⊗X)).",
+                    "Place two Rxx gates in the same column (default θ = π/2).",
+                ],
+                transitions: &[],
+            },
+            GateKind::Ryy => GateInfo {
+                name: "Ryy Gate",
+                paragraphs: &[
+                    "Rotates the YY parity of paired qubits by angle θ (exp(-iθ/2 Y⊗Y)).",
+                    "Place two Ryy gates in the same column (default θ = π/2).",
+                ],
+                transitions: &[],
+            },
             GateKind::Rzz => GateInfo {
                 name: "Rzz Gate",
                 paragraphs: &[
@@ -698,6 +714,20 @@ impl GateKind {
                         "初期値は θ = π/2 です。",
                     ],
                 ),
+                GateKind::Rxx => (
+                    "Rxx ゲート",
+                    &[
+                        "同じ列に置いた 2 量子ビットの X 基底パリティに応じて位相を ±θ/2 回転します。",
+                        "初期値は θ = π/2 です。",
+                    ],
+                ),
+                GateKind::Ryy => (
+                    "Ryy ゲート",
+                    &[
+                        "同じ列に置いた 2 量子ビットの Y 基底パリティに応じて位相を ±θ/2 回転します。",
+                        "初期値は θ = π/2 です。",
+                    ],
+                ),
                 GateKind::Rzz => (
                     "Rzz ゲート",
                     &[
@@ -921,6 +951,20 @@ impl GateKind {
                 GateKind::Rx => ("Rx 门", &["绕 X 轴旋转角度 θ。", "默认 θ = π/2。"]),
                 GateKind::Ry => ("Ry 门", &["绕 Y 轴旋转角度 θ。", "默认 θ = π/2。"]),
                 GateKind::Rz => ("Rz 门", &["绕 Z 轴旋转角度 θ。", "默认 θ = π/2。"]),
+                GateKind::Rxx => (
+                    "Rxx 门",
+                    &[
+                        "按同一列两个量子比特的 X 基奇偶旋转相位 ±θ/2。",
+                        "默认 θ = π/2。",
+                    ],
+                ),
+                GateKind::Ryy => (
+                    "Ryy 门",
+                    &[
+                        "按同一列两个量子比特的 Y 基奇偶旋转相位 ±θ/2。",
+                        "默认 θ = π/2。",
+                    ],
+                ),
                 GateKind::Rzz => (
                     "Rzz 门",
                     &[

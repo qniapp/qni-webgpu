@@ -209,7 +209,13 @@ impl QniApp {
         };
         if !matches!(
             gate.kind,
-            GateKind::Phase | GateKind::Rx | GateKind::Ry | GateKind::Rz | GateKind::Rzz
+            GateKind::Phase
+                | GateKind::Rx
+                | GateKind::Ry
+                | GateKind::Rz
+                | GateKind::Rxx
+                | GateKind::Ryy
+                | GateKind::Rzz
         ) {
             self.angle_affordance = None;
             return;
@@ -421,9 +427,9 @@ impl QniApp {
                 .ensure_with_default(&param_ref.name, prev_resolved);
         }
         self.placed_gates[index].angle = Some(angle.clone());
-        if target_kind == GateKind::Rzz {
+        if matches!(target_kind, GateKind::Rxx | GateKind::Ryy | GateKind::Rzz) {
             for gate in &mut self.placed_gates {
-                if gate.kind == GateKind::Rzz
+                if gate.kind == target_kind
                     && gate.column == target_col
                     && gate.angle.clone().unwrap_or_default() == prev_angle
                     && gate.flag == prev_flag

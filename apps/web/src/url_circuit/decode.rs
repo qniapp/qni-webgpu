@@ -425,9 +425,13 @@ impl DecodedAngle {
         match angle {
             Some(angle) => Self::Explicit(angle),
             None => match kind {
-                GateKind::Phase | GateKind::Rx | GateKind::Ry | GateKind::Rz | GateKind::Rzz => {
-                    Self::Bare
-                }
+                GateKind::Phase
+                | GateKind::Rx
+                | GateKind::Ry
+                | GateKind::Rz
+                | GateKind::Rxx
+                | GateKind::Ryy
+                | GateKind::Rzz => Self::Bare,
                 _ => Self::NotParametric,
             },
         }
@@ -521,6 +525,8 @@ fn base_token_to_gate(token: &str) -> Option<(GateKind, usize, Option<AngleExpr>
         ("Rx(", GateKind::Rx),
         ("Ry(", GateKind::Ry),
         ("Rz(", GateKind::Rz),
+        ("Rxx(", GateKind::Rxx),
+        ("Ryy(", GateKind::Ryy),
         ("Rzz(", GateKind::Rzz),
     ] {
         if let Some(rest) = token.strip_prefix(prefix) {

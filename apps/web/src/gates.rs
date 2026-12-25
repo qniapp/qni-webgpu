@@ -1,4 +1,4 @@
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum GateKind {
     H,
     Control,
@@ -47,6 +47,8 @@ pub(crate) enum GateKind {
     Rx,
     Ry,
     Rz,
+    Rxx,
+    Ryy,
     Rzz,
     Swap,
     QftGate,
@@ -79,7 +81,7 @@ pub(crate) struct GateSpec {
     pub(crate) resizable_span: bool,
 }
 
-const GATE_SPECS: [GateSpec; 53] = [
+const GATE_SPECS: [GateSpec; 55] = [
     GateSpec {
         kind: GateKind::ZParityControl,
         url_token: "zpar",
@@ -276,6 +278,16 @@ const GATE_SPECS: [GateSpec; 53] = [
         resizable_span: false,
     },
     GateSpec {
+        kind: GateKind::Rxx,
+        url_token: "Rxx",
+        resizable_span: false,
+    },
+    GateSpec {
+        kind: GateKind::Ryy,
+        url_token: "Ryy",
+        resizable_span: false,
+    },
+    GateSpec {
         kind: GateKind::Rzz,
         url_token: "Rzz",
         resizable_span: false,
@@ -349,7 +361,7 @@ const GATE_SPECS: [GateSpec; 53] = [
 
 pub(crate) const SAMPLE_MAX_SPAN: usize = 8;
 
-pub(crate) const PALETTE_GATES_ROW1: [GateKind; 25] = [
+pub(crate) const PALETTE_GATES_ROW1: [GateKind; 27] = [
     GateKind::H,
     GateKind::X,
     GateKind::Y,
@@ -375,6 +387,8 @@ pub(crate) const PALETTE_GATES_ROW1: [GateKind; 25] = [
     GateKind::QuarterXDagger,
     GateKind::QuarterY,
     GateKind::QuarterYDagger,
+    GateKind::Rxx,
+    GateKind::Ryy,
 ];
 pub(crate) const PALETTE_GATES_ROW2: [GateKind; 22] = [
     GateKind::Swap,
@@ -410,8 +424,9 @@ pub(crate) const PALETTE_RIGHT_GATES: [GateKind; 6] = [
 ];
 pub(crate) const PALETTE_GATE_COUNT: usize =
     PALETTE_GATES_ROW1.len() + PALETTE_GATES_ROW2.len() + PALETTE_RIGHT_GATES.len();
-pub(crate) const PALETTE_GATES_ROW1_INDICES: [usize; 25] = [
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 38, 36, 37, 22, 23, 45, 46, 47, 48, 49, 50, 51,
+pub(crate) const PALETTE_GATES_ROW1_INDICES: [usize; 27] = [
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 38, 36, 37, 22, 23, 45, 46, 47, 48, 49, 50, 51, 53,
+    54,
 ];
 pub(crate) const PALETTE_GATES_ROW2_INDICES: [usize; 22] = [
     13, 14, 15, 31, 32, 17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 27, 28, 29, 30, 43, 44, 52,
@@ -420,9 +435,13 @@ pub(crate) const PALETTE_RIGHT_INDICES: [usize; 6] = [16, 20, 33, 24, 25, 21];
 
 pub(crate) fn default_palette_angle(kind: GateKind) -> Option<ParametricAngle> {
     match kind {
-        GateKind::Phase | GateKind::Rx | GateKind::Ry | GateKind::Rz | GateKind::Rzz => {
-            Some(ParametricAngle::default())
-        }
+        GateKind::Phase
+        | GateKind::Rx
+        | GateKind::Ry
+        | GateKind::Rz
+        | GateKind::Rxx
+        | GateKind::Ryy
+        | GateKind::Rzz => Some(ParametricAngle::default()),
         _ => None,
     }
 }

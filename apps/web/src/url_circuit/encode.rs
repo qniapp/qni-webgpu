@@ -145,9 +145,13 @@ fn gate_token(
 ) -> String {
     let spec = kind.spec();
     match kind {
-        GateKind::Phase | GateKind::Rx | GateKind::Ry | GateKind::Rz | GateKind::Rzz => {
-            format_parametric(spec.url_token, angle, resolve_params)
-        }
+        GateKind::Phase
+        | GateKind::Rx
+        | GateKind::Ry
+        | GateKind::Rz
+        | GateKind::Rxx
+        | GateKind::Ryy
+        | GateKind::Rzz => format_parametric(spec.url_token, angle, resolve_params),
         GateKind::QftGate | GateKind::QftDaggerGate => {
             format!("{}{}", spec.url_token, span.max(1))
         }
