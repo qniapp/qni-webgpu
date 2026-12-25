@@ -182,6 +182,26 @@ impl GateKind {
                     },
                 ],
             },
+            GateKind::QuarterX => GateInfo {
+                name: "X^¼ Gate",
+                paragraphs: &["Rotates around the X-axis by π/4."],
+                transitions: &[],
+            },
+            GateKind::QuarterXDagger => GateInfo {
+                name: "X^-¼ Gate",
+                paragraphs: &["Rotates around the X-axis by -π/4."],
+                transitions: &[],
+            },
+            GateKind::QuarterY => GateInfo {
+                name: "Y^¼ Gate",
+                paragraphs: &["Rotates around the Y-axis by π/4."],
+                transitions: &[],
+            },
+            GateKind::QuarterYDagger => GateInfo {
+                name: "Y^-¼ Gate",
+                paragraphs: &["Rotates around the Y-axis by -π/4."],
+                transitions: &[],
+            },
             GateKind::S => GateInfo {
                 name: "S Gate",
                 paragraphs: &[
@@ -612,6 +632,10 @@ impl GateKind {
                     "√Y† ゲート (√Y の逆)",
                     &["Y 軸まわりに -π/2 回転します。"],
                 ),
+                GateKind::QuarterX => ("X^¼ ゲート", &["X 軸まわりに π/4 回転します。"]),
+                GateKind::QuarterXDagger => ("X^-¼ ゲート", &["X 軸まわりに -π/4 回転します。"]),
+                GateKind::QuarterY => ("Y^¼ ゲート", &["Y 軸まわりに π/4 回転します。"]),
+                GateKind::QuarterYDagger => ("Y^-¼ ゲート", &["Y 軸まわりに -π/4 回転します。"]),
                 GateKind::S => (
                     "S ゲート",
                     &[
@@ -857,6 +881,10 @@ impl GateKind {
                 GateKind::SqrtXDagger => ("√X† 门 (√X 逆门)", &["绕 X 轴旋转 -π/2。"]),
                 GateKind::SqrtY => ("√Y 门 (Y 门平方根)", &["绕 Y 轴旋转 π/2。"]),
                 GateKind::SqrtYDagger => ("√Y† 门 (√Y 逆门)", &["绕 Y 轴旋转 -π/2。"]),
+                GateKind::QuarterX => ("X^¼ 门", &["绕 X 轴旋转 π/4。"]),
+                GateKind::QuarterXDagger => ("X^-¼ 门", &["绕 X 轴旋转 -π/4。"]),
+                GateKind::QuarterY => ("Y^¼ 门", &["绕 Y 轴旋转 π/4。"]),
+                GateKind::QuarterYDagger => ("Y^-¼ 门", &["绕 Y 轴旋转 -π/4。"]),
                 GateKind::S => (
                     "S 门",
                     &["π/2 相位门的简写。", "对 |1⟩ 态施加 e^(iπ/2) 的相位。"],

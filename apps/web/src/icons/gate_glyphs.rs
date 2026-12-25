@@ -284,6 +284,31 @@ pub(super) fn draw_gate_icon(
                 }
             }
         }
+        GateKind::QuarterX
+        | GateKind::QuarterXDagger
+        | GateKind::QuarterY
+        | GateKind::QuarterYDagger => {
+            let (axis, exp, exp_x, exp_size) = match kind {
+                GateKind::QuarterX => ("X", "¼", 33.0, 13.0),
+                GateKind::QuarterXDagger => ("X", "−¼", 32.5, 11.5),
+                GateKind::QuarterY => ("Y", "¼", 33.0, 13.0),
+                _ => ("Y", "−¼", 32.5, 11.5),
+            };
+            painter.text(
+                p(15.5, 26.5),
+                egui::Align2::CENTER_CENTER,
+                axis,
+                egui::FontId::proportional(22.0 * scale),
+                color,
+            );
+            painter.text(
+                p(exp_x, 14.5),
+                egui::Align2::CENTER_CENTER,
+                exp,
+                egui::FontId::proportional(exp_size * scale),
+                color,
+            );
+        }
         GateKind::ZParityControl | GateKind::XParityControl => {
             let axis = if kind == GateKind::ZParityControl {
                 "Z"
