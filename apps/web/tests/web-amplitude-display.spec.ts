@@ -397,6 +397,7 @@ test.describe('Amplitude Display', () => {
   })
 
   test('Amps4 bottom handle renders at 60 percent of the body width', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto(`/#${circuitHash([['Amps4']])}`)
     await waitForStartupReady(page, { waitForStateVector: true })
     const LINE_Y = await getCircuitOriginY(page)

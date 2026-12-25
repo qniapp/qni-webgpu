@@ -121,7 +121,7 @@ test('dragged palette gate keeps rounded corners', async ({ page }) => {
   const REM = 32
   const GATE_SIZE = UI_CONSTANTS.GATE_SIZE
   const hSource = getPaletteGateCenter(cssWidth, 0)
-  const dragTarget = { x: hSource.x + 80, y: hSource.y + 100 }
+  const dragTarget = { x: hSource.x + 80, y: hSource.y + 150 }
   const dragRect = {
     x: dragTarget.x - GATE_SIZE / 2,
     y: dragTarget.y - GATE_SIZE / 2,
@@ -257,7 +257,7 @@ test('x gate uses a circular body in palette, circuit, and drag preview', async 
           rgbDistance(pixel, dragPreviewFill) <= 80
         const isFill = (pixel: CanvasPixel): boolean =>
           isRegularGateFill(pixel) || isDragPreviewFill(pixel)
-        const searchRadius = Math.ceil(gateSize * 0.9)
+        const searchRadius = Math.floor(gateSize / 2) + 3
         let minX = Infinity
         let minY = Infinity
         let maxX = -Infinity

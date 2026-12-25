@@ -1060,17 +1060,28 @@ fn draw_cell(
             s.push_str(&format!(
                 r##"<polyline points="{kx:.1},{top:.1} {tip_x:.1},{mid_y:.1} {kx:.1},{bot:.1}" fill="none" stroke="{COLOR_TX_2}" stroke-width="{sw:.1}" stroke-linecap="round" stroke-linejoin="round" />"##
             ));
-            let label = xml_escape(&cell.label);
-            let font_size = if cell.label.chars().count() > 1 {
-                18.0 * icon_scale
+            if cell.label == "−i" {
+                let minus_size = 15.0 * icon_scale;
+                let i_size = 24.0 * icon_scale;
+                let mx = gx + 13.0 * icon_scale;
+                let my = gy + 24.0 * icon_scale + minus_size * 0.34;
+                let ix = gx + 23.5 * icon_scale;
+                let iy = gy + 24.0 * icon_scale + i_size * 0.34;
+                s.push_str(&format!(
+                    r##"<text x="{mx:.1}" y="{my:.1}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="{minus_size:.1}" font-weight="600" fill="{COLOR_PURPLE_600}">−</text>"##
+                ));
+                s.push_str(&format!(
+                    r##"<text x="{ix:.1}" y="{iy:.1}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="{i_size:.1}" font-weight="600" fill="{COLOR_PURPLE_600}">i</text>"##
+                ));
             } else {
-                24.0 * icon_scale
-            };
-            let tx = gx + 22.0 * icon_scale;
-            let ty = gy + 24.0 * icon_scale + font_size * 0.34;
-            s.push_str(&format!(
-                r##"<text x="{tx:.1}" y="{ty:.1}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="{font_size:.1}" font-weight="600" fill="{COLOR_PURPLE_600}">{label}</text>"##
-            ));
+                let label = xml_escape(&cell.label);
+                let font_size = 24.0 * icon_scale;
+                let tx = gx + if cell.label == "i" { 23.5 } else { 22.0 } * icon_scale;
+                let ty = gy + 24.0 * icon_scale + font_size * 0.34;
+                s.push_str(&format!(
+                    r##"<text x="{tx:.1}" y="{ty:.1}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="{font_size:.1}" font-weight="600" fill="{COLOR_PURPLE_600}">{label}</text>"##
+                ));
+            }
         }
         CellKind::Measure => {
             let mask_pad = 3.0 * scale;
@@ -1324,7 +1335,8 @@ mod tests {
         let parsed = parse_circuit(json).expect("parsed");
         let svg = build_card_svg(&parsed, false);
         assert!(svg.contains(COLOR_PURPLE_600));
-        assert!(svg.contains(">−i<"));
+        assert!(svg.contains(">−<"));
+        assert!(svg.contains(">i<"));
         let png = renderer.render_circuit_png(json).expect("equatorial png");
         assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
     }

@@ -83,7 +83,7 @@ pub(crate) const MAX_STATE_COUNT: usize = 1 << MAX_QUBITS;
 pub(crate) const PALETTE_CIRCUIT_GAP: f32 = crate::tailwind::SPACING_12;
 
 pub(crate) const LINE_Y: f32 = PALETTE_ROW_Y
-    + (PALETTE_SIZE * 2.0 + PALETTE_ROW_GAP)
+    + (PALETTE_SIZE * 3.0 + PALETTE_ROW_GAP * 2.0)
     + PALETTE_PADDING_Y
     + PALETTE_CIRCUIT_GAP
     + GATE_SIZE / 2.0;
@@ -137,8 +137,8 @@ pub(crate) const PALETTE_ROW_GAP: f32 = crate::tailwind::SPACING_2;
 pub(crate) const PALETTE_SECTION_GAP: f32 = crate::tailwind::SPACING_2;
 pub(crate) const SECTION_DIVIDER_WIDTH: f32 = 2.0;
 pub(crate) const PALETTE_SEPARATOR_WIDTH: f32 = SECTION_DIVIDER_WIDTH;
-pub(crate) const PALETTE_DISPLAY_COLUMNS: usize = 4;
-pub(crate) const PALETTE_DISPLAY_ROWS: usize = 2;
+pub(crate) const PALETTE_DISPLAY_COLUMNS: usize = 3;
+pub(crate) const PALETTE_DISPLAY_ROWS: usize = 3;
 pub(crate) const PALETTE_PADDING_X: f32 = crate::tailwind::SPACING_4;
 pub(crate) const PALETTE_PADDING_Y: f32 = crate::tailwind::SPACING_5;
 pub(crate) const PALETTE_MARGIN_X: f32 = crate::tailwind::SPACING_4;

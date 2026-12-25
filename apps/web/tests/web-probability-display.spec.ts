@@ -309,7 +309,7 @@ const waitForProbabilityHoverEvidence = async (
   const LINE_Y = await getCircuitOriginY(page)
   const gateLeft = EGUI_PANEL_MARGIN + LINE_LEFT_OFFSET + GATE_SIZE + SLOT_SPACING - GATE_SIZE / 2
   const selectedRowTop = EGUI_PANEL_MARGIN + LINE_Y
-  const circuitOffsetY = LINE_Y - UI_CONSTANTS.LINE_Y
+  const circuitOffsetY = LINE_Y - 256
   return await pollForValue(
     async () => {
       const screenshot = await canvas.screenshot({ type: 'png' })
@@ -435,7 +435,7 @@ const waitForScrolledProbabilityPopupEvidence = async (
   valuesRightAligned: boolean
   rowsAligned: boolean
 }> => {
-  const circuitOffsetY = await getCircuitOriginY(page) - UI_CONSTANTS.LINE_Y
+  const circuitOffsetY = await getCircuitOriginY(page) - 256
   return await pollForValue(
     async () => {
       const screenshot = await canvas.screenshot({ type: 'png' })

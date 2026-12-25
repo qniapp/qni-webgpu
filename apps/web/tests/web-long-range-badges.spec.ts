@@ -49,7 +49,7 @@ test('off-screen long-range badges jump between q0 and q15 and drag edge auto-sc
   await expect.poll(() => readCellY(1, 15)).toBeLessThan(610)
   await expect.poll(() => readCellY(1, 15)).toBeGreaterThan(240)
 
-  await page.mouse.click(badgeX, 234)
+  await page.mouse.click(badgeX, 58)
   await expect.poll(() => readCellY(1, 0)).toBeGreaterThan(240)
   await expect.poll(() => readCellY(1, 0)).toBeLessThan(460)
 

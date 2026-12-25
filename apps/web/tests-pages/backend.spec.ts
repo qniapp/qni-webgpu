@@ -35,8 +35,8 @@ test('Pages renders the seventeenth wire of an oversized shared circuit', async 
   await page.goto(`./#${oversizedHash}`)
   await waitForStartupReady(page)
   const pixels = await sampleCanvasPixels(page, page.locator('#egui-canvas'), [
-    { name: 'wire', x: 300, y: 1160 },
-    { name: 'background', x: 300, y: 1180 },
+    { name: 'wire', x: 300, y: 1208 },
+    { name: 'background', x: 300, y: 1228 },
   ])
   expect(pixels.wire).not.toEqual(pixels.background)
 })

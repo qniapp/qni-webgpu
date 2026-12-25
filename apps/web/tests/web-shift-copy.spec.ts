@@ -8,11 +8,11 @@ test('shift copy insertion preview stays above the moved state panel', async ({ 
   await waitForStartupReady(page, { waitForStateVector: true })
   await dragPointer(page, { x: 640, y: 552 }, { x: 470, y: 252 })
   await page.keyboard.down('Shift')
-  await page.mouse.move(180, 264)
+  await page.mouse.move(180, 312)
   await page.mouse.down()
   await page.waitForTimeout(100)
   const pixels = await sampleCanvasPixels(page, page.locator('#egui-canvas'), [
-    { name: 'copy', x: 198, y: 278 },
+    { name: 'copy', x: 198, y: 326 },
   ])
   expect(isDragPreviewFill(pixels.copy)).toBe(true)
   await page.mouse.up()

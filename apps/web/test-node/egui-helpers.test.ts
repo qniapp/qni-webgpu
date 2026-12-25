@@ -391,27 +391,27 @@ test('releasePointer releases relative to the egui canvas', async () => {
 })
 
 test('getPaletteGateCenter matches Rust rounding on an odd viewport', () => {
-  assert.deepEqual(getPaletteGateCenter(1001, 0), { x: 280, y: 128 })
+  assert.deepEqual(getPaletteGateCenter(1001, 0), { x: 352, y: 128 })
 })
 
 test('getPaletteGateCenter rounds within the central panel before adding its margin', () => {
-  assert.deepEqual(getPaletteGateCenter(1025, 0), { x: 292, y: 128 })
+  assert.deepEqual(getPaletteGateCenter(1025, 0), { x: 364, y: 128 })
 })
 
-test('getPaletteGateCenter places the detector after measurement on row two', () => {
-  assert.deepEqual(getPaletteGateCenter(1280, 26), { x: 683, y: 148 })
+test('getPaletteGateCenter places the detector after measurement on row three', () => {
+  assert.deepEqual(getPaletteGateCenter(1280, 26), { x: 779, y: 196 })
 })
 
 test('getPaletteGateCenter places the sample display gate third in the right section', () => {
   assert.deepEqual(getPaletteGateCenter(1280, 33), { x: 1125, y: 100 })
 })
 
-test('getPaletteGateCenter places zpar after anticontrol on row two', () => {
-  assert.deepEqual(getPaletteGateCenter(1280, 31), { x: 251, y: 148 })
+test('getPaletteGateCenter places zpar on the Z row', () => {
+  assert.deepEqual(getPaletteGateCenter(1280, 31), { x: 539, y: 196 })
 })
 
-test('getPaletteGateCenter places xpar after zpar on row two', () => {
-  assert.deepEqual(getPaletteGateCenter(1280, 32), { x: 299, y: 148 })
+test('getPaletteGateCenter places xpar on the X row', () => {
+  assert.deepEqual(getPaletteGateCenter(1280, 32), { x: 539, y: 100 })
 })
 
 test('sampleCanvasPixels passes screenshot bytes and css size into page evaluation', async () => {
@@ -494,7 +494,7 @@ test('getDragPreviewAboveStatePanelProbe preserves the current drag target contr
     dragFillPoint: probe.dragFillPoint,
     sourceFillPoint: probe.sourceFillPoint,
   }, {
-    source: { x: 279, y: 128 },
+    source: { x: 351, y: 128 },
     handleBelowSource: true,
     dragFillPoint: { name: 'fill', x: probe.handleCenter.x + 14, y: probe.handleCenter.y + 14 },
     sourceFillPoint: { name: 'sourceFill', x: probe.source.x + 14, y: probe.source.y + 14 },
@@ -503,7 +503,7 @@ test('getDragPreviewAboveStatePanelProbe preserves the current drag target contr
 
 export {}
 
-for (const [gateIndex, x, y, row] of [[13, 107, 148, 2], [14, 155, 148, 2], [15, 203, 148, 2], [31, 251, 148, 2], [32, 299, 148, 2], [17, 347, 148, 2], [18, 395, 148, 2], [39, 443, 148, 2], [40, 491, 148, 2], [41, 539, 148, 2], [42, 587, 148, 2], [19, 635, 148, 2], [26, 683, 148, 2], [34, 731, 148, 2], [35, 779, 148, 2], [22, 875, 100, 1], [23, 923, 100, 1], [21, 1077, 148, 2], [27, 827, 148, 2], [28, 875, 148, 2], [29, 923, 148, 2], [30, 971, 148, 2]] as const) {
+for (const [gateIndex, x, y, row] of [[13, 203, 148, 2], [14, 539, 148, 2], [15, 587, 148, 2], [31, 539, 196, 3], [32, 539, 100, 1], [17, 635, 196, 3], [18, 683, 196, 3], [39, 635, 100, 1], [40, 683, 100, 1], [41, 635, 148, 2], [42, 683, 148, 2], [19, 731, 196, 3], [26, 779, 196, 3], [34, 731, 100, 1], [35, 731, 148, 2], [22, 923, 148, 2], [23, 971, 148, 2], [21, 1029, 196, 3], [27, 827, 196, 3], [28, 875, 196, 3], [29, 827, 100, 1], [30, 875, 100, 1]] as const) {
   test(`palette helper locates gate ${gateIndex} in row ${row} at 1280 px`, () => {
     assert.deepEqual(getPaletteGateCenter(1280, gateIndex), { x, y })
   })

@@ -46,23 +46,23 @@ const paletteCenter = (width: number, index: number, category: PaletteCategory =
 }
 
 const TAB_CATEGORIES: readonly { category: PaletteCategory; indices: readonly number[] }[] = [
-  { category: 'basic', indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15, 16, 20, 33, 24, 25, 21, 43] },
-  { category: 'rotation', indices: [9, 10, 11, 12, 38, 31, 32] },
-  { category: 'measure', indices: [17, 18, 39, 40, 41, 42, 19, 26, 34, 35] },
-  { category: 'advanced', indices: [36, 37, 22, 23, 27, 28, 29, 30] },
+  { category: 'basic', indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 15, 16, 20, 33, 24, 25, 21, 43] },
+  { category: 'rotation', indices: [10, 11, 12, 38, 31, 32] },
+  { category: 'measure', indices: [17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 27, 28, 29, 30] },
+  { category: 'advanced', indices: [36, 37, 22, 23] },
 ]
 
 const EMPTY_AFTER = { '4x2': [43], '3x3': [25, 43] } as const
 
 for (const { rightGrid, ...viewport } of [
-  { width: 1280, height: 800, rightGrid: '4x2' },
-  { width: 1000, height: 800, rightGrid: '4x2' },
-  { width: 960, height: 800, rightGrid: '4x2' },
-  { width: 640, height: 600, rightGrid: '4x2' },
-  { width: 600, height: 580, rightGrid: '4x2' },
-  { width: 900, height: 800, rightGrid: '4x2' },
-  { width: 840, height: 800, rightGrid: '4x2' },
-  { width: 800, height: 800, rightGrid: '4x2' },
+  { width: 1280, height: 800, rightGrid: '3x3' },
+  { width: 1000, height: 800, rightGrid: '3x3' },
+  { width: 960, height: 800, rightGrid: '3x3' },
+  { width: 640, height: 600, rightGrid: '3x3' },
+  { width: 600, height: 580, rightGrid: '3x3' },
+  { width: 900, height: 800, rightGrid: '3x3' },
+  { width: 840, height: 800, rightGrid: '3x3' },
+  { width: 800, height: 800, rightGrid: '3x3' },
 ] as const) {
   test.describe(`${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport })
