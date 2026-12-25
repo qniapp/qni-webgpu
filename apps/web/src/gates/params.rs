@@ -36,6 +36,10 @@ fn gate_matrix(kind: GateKind) -> GateMatrix {
         },
         GateKind::Write0
         | GateKind::Write1
+        | GateKind::WritePlus
+        | GateKind::WriteMinus
+        | GateKind::WriteI
+        | GateKind::WriteMinusI
         | GateKind::ZDetectControlReset
         | GateKind::XDetector
         | GateKind::YDetector
@@ -218,6 +222,9 @@ impl GateParams {
 fn gate_mode(kind: GateKind) -> u32 {
     match kind {
         GateKind::Write0 => panic!("Write0 must be lowered into measurement and conditional X"),
+        GateKind::WritePlus | GateKind::WriteMinus | GateKind::WriteI | GateKind::WriteMinusI => {
+            panic!("{kind:?} must be lowered into reset and preparation gates")
+        }
         GateKind::Write1 => GATE_MODE_WRITE1,
         _ => GATE_MODE_MATRIX,
     }

@@ -17,6 +17,10 @@ pub(crate) enum GateKind {
     Spacer,
     Write0,
     Write1,
+    WritePlus,
+    WriteMinus,
+    WriteI,
+    WriteMinusI,
     PostSelectOff,
     PostSelectOn,
     PostSelectAntiX,
@@ -65,7 +69,7 @@ pub(crate) struct GateSpec {
     pub(crate) resizable_span: bool,
 }
 
-const GATE_SPECS: [GateSpec; 39] = [
+const GATE_SPECS: [GateSpec; 43] = [
     GateSpec {
         kind: GateKind::ZParityControl,
         url_token: "zpar",
@@ -139,6 +143,26 @@ const GATE_SPECS: [GateSpec; 39] = [
     GateSpec {
         kind: GateKind::Write1,
         url_token: "|1>",
+        resizable_span: false,
+    },
+    GateSpec {
+        kind: GateKind::WritePlus,
+        url_token: "|+>",
+        resizable_span: false,
+    },
+    GateSpec {
+        kind: GateKind::WriteMinus,
+        url_token: "|->",
+        resizable_span: false,
+    },
+    GateSpec {
+        kind: GateKind::WriteI,
+        url_token: "|i>",
+        resizable_span: false,
+    },
+    GateSpec {
+        kind: GateKind::WriteMinusI,
+        url_token: "|-i>",
         resizable_span: false,
     },
     GateSpec {
@@ -265,7 +289,7 @@ const GATE_SPECS: [GateSpec; 39] = [
 
 pub(crate) const SAMPLE_MAX_SPAN: usize = 8;
 
-pub(crate) const PALETTE_GATES_ROW1: [GateKind; 16] = [
+pub(crate) const PALETTE_GATES_ROW1: [GateKind; 18] = [
     GateKind::H,
     GateKind::X,
     GateKind::Y,
@@ -282,8 +306,10 @@ pub(crate) const PALETTE_GATES_ROW1: [GateKind; 16] = [
     GateKind::Rzz,
     GateKind::Increment,
     GateKind::Decrement,
+    GateKind::QftGate,
+    GateKind::QftDaggerGate,
 ];
-pub(crate) const PALETTE_GATES_ROW2: [GateKind; 17] = [
+pub(crate) const PALETTE_GATES_ROW2: [GateKind; 19] = [
     GateKind::Swap,
     GateKind::Control,
     GateKind::AntiControl,
@@ -291,12 +317,14 @@ pub(crate) const PALETTE_GATES_ROW2: [GateKind; 17] = [
     GateKind::XParityControl,
     GateKind::Write0,
     GateKind::Write1,
+    GateKind::WritePlus,
+    GateKind::WriteMinus,
+    GateKind::WriteI,
+    GateKind::WriteMinusI,
     GateKind::Measurement,
     GateKind::ZDetectControlReset,
     GateKind::XDetector,
     GateKind::YDetector,
-    GateKind::QftGate,
-    GateKind::QftDaggerGate,
     GateKind::PostSelectOff,
     GateKind::PostSelectOn,
     GateKind::PostSelectAntiX,
@@ -313,10 +341,10 @@ pub(crate) const PALETTE_RIGHT_GATES: [GateKind; 6] = [
 pub(crate) const PALETTE_GATE_COUNT: usize =
     PALETTE_GATES_ROW1.len() + PALETTE_GATES_ROW2.len() + PALETTE_RIGHT_GATES.len();
 pub(crate) const PALETTE_ROW1_COUNT: usize = PALETTE_GATES_ROW1.len();
-pub(crate) const PALETTE_GATES_ROW1_INDICES: [usize; 16] =
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 38, 36, 37];
-pub(crate) const PALETTE_GATES_ROW2_INDICES: [usize; 17] = [
-    13, 14, 15, 31, 32, 17, 18, 19, 26, 34, 35, 22, 23, 27, 28, 29, 30,
+pub(crate) const PALETTE_GATES_ROW1_INDICES: [usize; 18] =
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 38, 36, 37, 22, 23];
+pub(crate) const PALETTE_GATES_ROW2_INDICES: [usize; 19] = [
+    13, 14, 15, 31, 32, 17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 27, 28, 29, 30,
 ];
 pub(crate) const PALETTE_RIGHT_INDICES: [usize; 6] = [16, 20, 33, 24, 25, 21];
 
@@ -372,6 +400,18 @@ impl GateKind {
             .iter()
             .find(|spec| spec.url_token == token)
             .map(|spec| spec.kind)
+    }
+
+    pub(crate) const fn is_write(self) -> bool {
+        matches!(
+            self,
+            GateKind::Write0
+                | GateKind::Write1
+                | GateKind::WritePlus
+                | GateKind::WriteMinus
+                | GateKind::WriteI
+                | GateKind::WriteMinusI
+        )
     }
 
     pub(crate) fn is_resizable_span(self) -> bool {
@@ -628,6 +668,38 @@ mod tests {
         assert_eq!(
             ["inc1<a", "dec16<a", "inc<a", "dec<a"].map(GateFlag::split_token),
             [None, None, None, None]
+        );
+    }
+
+    #[test]
+    fn equatorial_write_url_round_trip_preserves_tokens() {
+        let json = r#"{"cols":[["|+>"],["|->"],["|i>"],["|-i>"]]}"#;
+        let circuit = crate::url_circuit::parse_circuit_json(json);
+        assert_eq!(
+            crate::url_circuit::circuit_to_json(
+                &circuit.gates,
+                &circuit.blocks,
+                &circuit.title,
+                crate::qubit_count::QubitCount::try_new(1).unwrap()
+            ),
+            json
+        );
+    }
+
+    #[test]
+    fn equatorial_write_specs_and_palette_ids_are_stable() {
+        assert_eq!(
+            [39, 40, 41, 42].map(|id| palette_gate_kind(id).map(|kind| (
+                kind,
+                kind.spec().url_token,
+                kind.is_write()
+            ))),
+            [
+                Some((GateKind::WritePlus, "|+>", true)),
+                Some((GateKind::WriteMinus, "|->", true)),
+                Some((GateKind::WriteI, "|i>", true)),
+                Some((GateKind::WriteMinusI, "|-i>", true)),
+            ]
         );
     }
 }

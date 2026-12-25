@@ -4,7 +4,7 @@ const { fullPaletteCircuitOffsetY } = require('../test-support/palette-layout')
 const { getCircuitWireY, getCircuitCellCenter, getCircuitOriginY } = require('../features/support/egui-helpers')
 const { UI_CONSTANTS } = require('../test-support/generated-ui-constants')
 
-for (const [width, offset] of [[1000, 48], [1280, 0]]) {
+for (const [width, offset] of [[1000, 28], [1280, 0]]) {
   test(`full palette circuit offset at ${width}px`, () => {
     assert.equal(fullPaletteCircuitOffsetY(width), offset)
   })

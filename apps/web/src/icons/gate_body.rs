@@ -140,10 +140,9 @@ fn is_frameless(kind: GateKind) -> bool {
             | GateKind::AntiControl
             | GateKind::Swap
             | GateKind::Spacer
-            | GateKind::Write0
-            | GateKind::Write1
             | GateKind::ZDetectControlReset
-    ) || kind.is_sampled_measurement()
+    ) || kind.is_write()
+        || kind.is_sampled_measurement()
         || kind.is_postselection()
 }
 
@@ -156,10 +155,10 @@ fn draw_gate_icon_colored(
     grabbed: bool,
 ) {
     let icon_color = if grabbed && is_frameless(kind) {
-        match kind {
-            GateKind::Write0 | GateKind::Write1 => colors.drag_accent,
-            _ if kind.is_sampled_measurement() || kind.is_postselection() => colors.drag_accent,
-            _ => colors.label,
+        if kind.is_write() || kind.is_sampled_measurement() || kind.is_postselection() {
+            colors.drag_accent
+        } else {
+            colors.label
         }
     } else if kind == GateKind::Control || kind == GateKind::AntiControl || kind == GateKind::Swap {
         fill
@@ -169,7 +168,7 @@ fn draw_gate_icon_colored(
         colors.semantic_intermediate
     } else if kind == GateKind::Spacer {
         colors.spacer_dots
-    } else if kind == GateKind::Write0 || kind == GateKind::Write1 || kind.is_postselection() {
+    } else if kind.is_write() || kind.is_postselection() {
         colors.semantic_disabled
     } else {
         colors.label

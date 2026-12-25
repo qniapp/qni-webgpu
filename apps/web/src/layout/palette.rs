@@ -36,7 +36,7 @@ impl PaletteCategory {
         match self {
             Self::Basic => &[0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15],
             Self::Rotation => &[9, 10, 11, 12, 38, 31, 32],
-            Self::Measure => &[17, 18, 19, 26, 34, 35],
+            Self::Measure => &[17, 18, 39, 40, 41, 42, 19, 26, 34, 35],
             Self::Advanced => &[36, 37, 22, 23, 27, 28, 29, 30],
         }
     }
@@ -717,7 +717,7 @@ mod tests {
 
     #[test]
     fn desktop_full_palette_keeps_its_two_row_width() {
-        assert_eq!(Palette::Full.layout(DESKTOP).total_width, 1010.0);
+        assert_eq!(Palette::Full.layout(DESKTOP).total_width, 1106.0);
     }
 
     #[test]
@@ -730,21 +730,21 @@ mod tests {
                 layout.total_width + 2.0 * PALETTE_PADDING_X,
                 Palette::Full.panel_height(DESKTOP)
             ),
-            (1010.0, 88.0, 1042.0, 128.0)
+            (1106.0, 88.0, 1138.0, 128.0)
         );
     }
 
     #[test]
-    fn laptop_dimensions_use_the_minimum_height_right_grid() {
+    fn laptop_dimensions_use_the_compact_tabbed_grid() {
         let layout = Palette::Full.layout(LAPTOP);
         assert_eq!(
             (
+                layout.tab_bar.is_some(),
                 layout.total_width,
                 layout.total_height,
-                layout.total_width + 2.0 * PALETTE_PADDING_X,
                 Palette::Full.panel_height(LAPTOP)
             ),
-            (914.0, 136.0, 946.0, 176.0)
+            (true, 482.0, 116.0, 156.0)
         );
     }
 
@@ -810,7 +810,7 @@ mod tests {
 
     #[test]
     fn comment_keeps_stable_id() {
-        assert_eq!(PALETTE_CIRCUIT_BLOCK_INDEX, 39);
+        assert_eq!(PALETTE_CIRCUIT_BLOCK_INDEX, 43);
     }
 
     #[test]
@@ -889,23 +889,21 @@ mod tests {
 
         assert_eq!(
             Palette::Full.local_pos(DENSITY_DISPLAY, &layout).unwrap().y,
-            PALETTE_SIZE + PALETTE_ROW_GAP
+            PALETTE_TAB_CONTENT_Y + PALETTE_SIZE + PALETTE_ROW_GAP
         );
     }
 
     #[test]
-    fn laptop_separator_spans_three_rows() {
-        assert_eq!(
-            Palette::Full.layout(LAPTOP).separator.unwrap().height(),
-            3.0 * PALETTE_SIZE + 2.0 * PALETTE_ROW_GAP
-        );
+    fn laptop_separator_spans_tabbed_panel_height() {
+        let layout = Palette::Full.layout(LAPTOP);
+        assert_eq!(layout.separator.unwrap().height(), layout.total_height);
     }
 
     #[test]
-    fn laptop_pushes_circuit_down_one_row() {
+    fn laptop_keeps_compact_tabbed_height() {
         assert_eq!(
             Palette::Full.circuit_shift_y(LAPTOP),
-            -(PALETTE_SIZE + PALETTE_ROW_GAP)
+            -PALETTE_TAB_CONTENT_Y
         );
     }
 

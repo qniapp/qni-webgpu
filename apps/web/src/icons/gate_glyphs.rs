@@ -189,6 +189,29 @@ pub(super) fn draw_gate_icon(
             let digit_color = if grabbed { colors.label } else { digit_color };
             super::svg_icon::draw_glyph(painter, rect, digit_color, glyph);
         }
+        GateKind::WritePlus | GateKind::WriteMinus | GateKind::WriteI | GateKind::WriteMinusI => {
+            painter.line_segment([p(6.0, 5.0), p(6.0, 43.0)], stroke);
+            painter.line_segment([p(37.4516, 5.0), p(43.5, 24.0)], stroke);
+            painter.line_segment([p(43.5, 24.0), p(37.4516, 43.0)], stroke);
+            let (symbol, font_size) = match kind {
+                GateKind::WritePlus => ("+", 24.0),
+                GateKind::WriteMinus => ("−", 24.0),
+                GateKind::WriteI => ("i", 24.0),
+                _ => ("−i", 18.0),
+            };
+            let symbol_color = if grabbed {
+                colors.label
+            } else {
+                colors.semantic_intermediate
+            };
+            painter.text(
+                p(22.0, 24.0),
+                egui::Align2::CENTER_CENTER,
+                symbol,
+                egui::FontId::monospace(font_size * scale),
+                symbol_color,
+            );
+        }
         GateKind::ZParityControl | GateKind::XParityControl => {
             let axis = if kind == GateKind::ZParityControl {
                 "Z"

@@ -507,6 +507,9 @@ def apply_gate(
             anti_controls=anti_controls,
         )
         return
+    if base in EQUATORIAL_WRITE_GATES:
+        apply_equatorial_write(qc, basis, wire, base, controls, anti_controls)
+        return
     if controls or anti_controls:
         apply_controlled_gate(qc, wire, base, angle, controls, anti_controls)
         track_controlled_gate(basis, controls, anti_controls, wire, base)
@@ -991,6 +994,47 @@ def apply_controlled_reset(
     qc.reset(auxiliary)
     for control in reversed(anti_controls):
         qc.x(control)
+
+EQUATORIAL_WRITE_GATES: dict[str, tuple[str, ...]] = {
+    "|+>": ("H",),
+    "|->": ("X", "H"),
+    "|i>": ("H", "S"),
+    "|-i>": ("H", "S†"),
+}
+
+def apply_equatorial_write(
+    qc: Any,
+    basis: BasisTracker,
+    wire: int,
+    base: str,
+    controls: list[int],
+    anti_controls: list[int],
+) -> None:
+    prep_gates = EQUATORIAL_WRITE_GATES[base]
+    if controls or anti_controls:
+        apply_controlled_write(
+            qc,
+            basis,
+            wire,
+            target=0,
+            controls=controls,
+            anti_controls=anti_controls,
+        )
+        for gate_token in prep_gates:
+            apply_controlled_gate(qc, wire, gate_token, None, controls, anti_controls)
+            track_controlled_gate(basis, controls, anti_controls, wire, gate_token)
+        return
+    apply_write0(qc, basis, wire)
+    for gate_token in prep_gates:
+        if gate_token == "H":
+            qc.h(wire)
+        elif gate_token == "X":
+            qc.x(wire)
+        elif gate_token == "S":
+            qc.s(wire)
+        elif gate_token == "S†":
+            qc.sdg(wire)
+    basis[wire] = None
 
 def apply_write0(qc: Any, basis: BasisTracker, wire: int) -> None:
     qc.reset(wire)

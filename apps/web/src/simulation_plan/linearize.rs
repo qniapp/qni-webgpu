@@ -179,7 +179,14 @@ pub(crate) fn linearize_ops_with_params(
                     .iter()
                     .fold(controls, |controls, bit| controls.with_control(*bit)),
             };
-            if target.kind == GateKind::Write0 {
+            if matches!(
+                target.kind,
+                GateKind::Write0
+                    | GateKind::WritePlus
+                    | GateKind::WriteMinus
+                    | GateKind::WriteI
+                    | GateKind::WriteMinusI
+            ) {
                 push_reset(
                     &mut ops,
                     target,
@@ -188,6 +195,22 @@ pub(crate) fn linearize_ops_with_params(
                     &mut measurement_slots,
                     controls,
                 );
+                let prep_gates: &[GateKind] = match target.kind {
+                    GateKind::Write0 => &[],
+                    GateKind::WritePlus => &[GateKind::H],
+                    GateKind::WriteMinus => &[GateKind::X, GateKind::H],
+                    GateKind::WriteI => &[GateKind::H, GateKind::S],
+                    GateKind::WriteMinusI => &[GateKind::H, GateKind::SDagger],
+                    _ => unreachable!(),
+                };
+                for &prep_kind in prep_gates {
+                    let prep_params = if controls.is_uncontrolled() {
+                        gate_params(prep_kind, bit, state_count)
+                    } else {
+                        gate_params_controlled(prep_kind, bit, controls, state_count)
+                    };
+                    ops.push(SimulationOp::ApplyGate(prep_params));
+                }
                 continue;
             }
             type ParametricBuilder =
@@ -2392,6 +2415,30 @@ mod tests {
             if cx1.bit() == 2 && cx1.control_mask() == 2 && cx1.control_value() == 2
                 && rz.bit() == 2 && rz.control_mask() == 1 && rz.control_value() == 1
                 && cx2.bit() == 2 && cx2.control_mask() == 2 && cx2.control_value() == 2
+        ));
+    }
+
+    #[test]
+    fn equatorial_writes_lower_to_reset_and_prep_gates() {
+        let counts = ["|+>", "|->", "|i>", "|-i>"].map(|token| {
+            let json = format!(r#"{{"cols":[["{token}"]]}}"#);
+            let gates = flagged_gates(&json);
+            linearize_ops(&gates, qubit_count(1), 0)
+                .into_iter()
+                .filter(|op| matches!(op, SimulationOp::ApplyGate(_)))
+                .count()
+        });
+        assert_eq!(counts, [2, 3, 3, 3]);
+    }
+
+    #[test]
+    fn controlled_equatorial_write_attaches_control_to_prep_gate() {
+        let gates = flagged_gates(r#"{"cols":[["•","|+>"]]}"#);
+        let ops = linearize_ops(&gates, qubit_count(2), 0);
+        assert!(matches!(
+            ops.last(),
+            Some(SimulationOp::ApplyGate(prep))
+            if prep.bit() == 1 && prep.control_mask() == 1 && prep.control_value() == 1
         ));
     }
 
