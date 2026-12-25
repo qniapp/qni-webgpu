@@ -10,10 +10,7 @@ use crate::constants::{
     SLOT_SPACING,
 };
 use crate::layout::{nearest_slot_index, LayoutMetrics};
-use crate::render::{
-    circuit_block_boundary_x, circuit_block_label_width, circuit_block_rect,
-    CIRCUIT_BLOCK_LABEL_GAP_X,
-};
+use crate::render::{circuit_block_boundary_x, circuit_block_rect, CIRCUIT_BLOCK_LABEL_GAP_X};
 
 pub(crate) const CIRCUIT_BLOCK_DEFAULT_LABEL: &str = "comment";
 
@@ -89,7 +86,7 @@ impl DragController {
             ) => {
                 let max_click_dist = ctx.options(|options| options.input_options.max_click_dist);
                 let moved = moved || cursor.distance(press_pos) > max_click_dist;
-                let removing = moved && outside_block_band(app, index, cursor, metrics, ctx);
+                let removing = moved && outside_block_band(app, index, cursor, metrics);
                 let mut index = index;
                 if moved && !removing {
                     if let Some(start) = move_target(app, index, cursor.x - grab_dx, metrics) {
@@ -252,13 +249,13 @@ fn outside_block_band(
     index: usize,
     cursor: egui::Pos2,
     metrics: &LayoutMetrics,
-    ctx: &egui::Context,
 ) -> bool {
     app.circuit_blocks.get(index).is_some_and(|block| {
         circuit_block_rect(block, metrics).is_some_and(|body| {
             let bottom_margin = if app.orientation.is_vertical() {
-                CIRCUIT_BLOCK_MARGIN_Y
-                    .max(CIRCUIT_BLOCK_LABEL_GAP_X + circuit_block_label_width(ctx, block.label()))
+                CIRCUIT_BLOCK_MARGIN_Y.max(
+                    CIRCUIT_BLOCK_LABEL_GAP_X + crate::constants::CIRCUIT_BLOCK_LABEL_LINE_HEIGHT,
+                )
             } else {
                 CIRCUIT_BLOCK_MARGIN_Y
             };
