@@ -192,7 +192,13 @@ fn circuit_block_editor_rect(
 ) -> egui::Rect {
     let padded_width = text_width + crate::tailwind::SPACING_4;
     if projection.is_vertical() {
-        circuit_block_vertical_label_rect(body, padded_width)
+        egui::Rect::from_min_size(
+            egui::pos2(
+                body.left() - crate::render::CIRCUIT_BLOCK_LABEL_GAP_X - padded_width,
+                body.top(),
+            ),
+            egui::vec2(padded_width, CIRCUIT_BLOCK_LABEL_LINE_HEIGHT),
+        )
     } else {
         egui::Rect::from_center_size(
             circuit_block_label_center(body, slot),

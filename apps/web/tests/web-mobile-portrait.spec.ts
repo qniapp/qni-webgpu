@@ -326,6 +326,14 @@ for (const { pageIndex, name } of [
   })
 }
 
+test('portrait comment block renders rotated label and blended measurement mask', async ({ page }) => {
+  const hash = `#${encodeURIComponent(JSON.stringify({
+    cols: [['{Bell pair'], [1, 'H', 1], [1, '•', 'X'], ['}'], ['{measurement'], ['Measure', 1, 1], ['}']],
+  }))}`
+  await openPhone(page, hash)
+  await expect(page).toHaveScreenshot('mobile-comment-block-390x844.png')
+})
+
 test.describe('phone landscape', () => {
   test.use({ viewport: { width: PHONE.height, height: PHONE.width } })
 

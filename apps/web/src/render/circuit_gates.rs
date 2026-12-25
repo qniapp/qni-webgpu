@@ -255,11 +255,32 @@ impl QniApp {
             let measurement_has_slot =
                 gate.kind.is_sampled_measurement() && self.gpu_plan.has_measurement_slot(gate.id);
             let edit_hover_visible = !self.library.active_locked();
-            let circuit_fill = colors.background;
+            let in_circuit_block = dragging_gate_id != Some(gate.id)
+                && self
+                    .circuit_blocks
+                    .iter()
+                    .enumerate()
+                    .any(|(index, block)| {
+                        !matches!(
+                            self.circuit_block_drag,
+                            Some(crate::app::CircuitBlockDrag::Label {
+                                index: dragged,
+                                removing: true,
+                                ..
+                            }) if dragged == index
+                        ) && block.start().as_usize() <= gate.column.as_usize()
+                            && gate.column.as_usize() < block.end().as_usize()
+                    });
+            let mask_rect_with_surface = |rect: egui::Rect| {
+                painter.rect_filled(rect, egui::CornerRadius::ZERO, colors.background);
+                if in_circuit_block {
+                    painter.rect_filled(rect, egui::CornerRadius::ZERO, colors.circuit_block_fill);
+                }
+            };
             if gate.kind.is_sampled_measurement() {
                 let mask_rect =
                     gate_rect.expand2(projection.time_axis().abs() * MEASUREMENT_WIRE_CLEARANCE);
-                painter.rect_filled(mask_rect, egui::CornerRadius::ZERO, circuit_fill);
+                mask_rect_with_surface(mask_rect);
             }
             if !fast_drag && edit_hover_visible && self.hovered_gate_id == Some(gate.id) {
                 let hover_outer = body_rect.expand(4.0);
@@ -271,7 +292,7 @@ impl QniApp {
                 );
             }
             if gate.kind.is_write() || gate.kind.is_postselection() {
-                painter.rect_filled(gate_rect, egui::CornerRadius::ZERO, colors.background);
+                mask_rect_with_surface(gate_rect);
             }
             if dragging_gate_id == Some(gate.id) {
                 draw_drag_gate_body(painter, body_rect, gate.kind, colors);
@@ -309,6 +330,13 @@ impl QniApp {
                         ANTI_CONTROL_WIRE_MASK_RADIUS,
                         colors.background,
                     );
+                    if in_circuit_block {
+                        painter.circle_filled(
+                            gate_rect.center(),
+                            ANTI_CONTROL_WIRE_MASK_RADIUS,
+                            colors.circuit_block_fill,
+                        );
+                    }
                 }
             }
             if let Some(handles) = SpanResizeHandles::for_gate_at_with_availability(

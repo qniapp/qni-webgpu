@@ -86,10 +86,10 @@ pub(crate) fn circuit_block_label_rect(
 pub(crate) fn circuit_block_vertical_label_rect(body: egui::Rect, text_width: f32) -> egui::Rect {
     egui::Rect::from_min_size(
         egui::pos2(
-            body.left() - CIRCUIT_BLOCK_LABEL_GAP_X - text_width,
+            body.left() - CIRCUIT_BLOCK_LABEL_GAP_X - CIRCUIT_BLOCK_LABEL_LINE_HEIGHT,
             body.top(),
         ),
-        egui::vec2(text_width, CIRCUIT_BLOCK_LABEL_LINE_HEIGHT),
+        egui::vec2(CIRCUIT_BLOCK_LABEL_LINE_HEIGHT, text_width),
     )
 }
 
@@ -248,17 +248,32 @@ impl QniApp {
                     .as_ref()
                     .is_none_or(|editor| editor.index != index)
                 {
-                    let text_rect = painter.text(
-                        egui::pos2(body.left() - CIRCUIT_BLOCK_LABEL_GAP_X, body.top()),
-                        egui::Align2::RIGHT_TOP,
-                        block.label(),
+                    let galley = painter.layout_no_wrap(
+                        block.label().to_owned(),
                         font.clone(),
                         colors.circuit_block_label,
+                    );
+                    let galley_size = galley.size();
+                    let label_rect = circuit_block_vertical_label_rect(body, galley_size.x);
+                    let pos = egui::pos2(
+                        label_rect.right() - (label_rect.width() - galley_size.y) * 0.5,
+                        label_rect.top(),
+                    );
+                    painter.add(
+                        egui::epaint::TextShape::new(pos, galley, colors.circuit_block_label)
+                            .with_angle(std::f32::consts::FRAC_PI_2),
                     );
                     if self.circuit_block_hover_shown().is_some_and(|hover| {
                         hover.index == index && hover.label == Some(CircuitBlockLabelSlot::Top)
                     }) {
-                        paint_circuit_block_underline(painter, text_rect, colors);
+                        let x = label_rect.center().x - CIRCUIT_BLOCK_LABEL_FONT_SIZE * 0.5;
+                        painter.line_segment(
+                            [
+                                egui::pos2(x, label_rect.top()),
+                                egui::pos2(x, label_rect.bottom()),
+                            ],
+                            egui::Stroke::new(1.0_f32, colors.text),
+                        );
                     }
                 }
                 continue;

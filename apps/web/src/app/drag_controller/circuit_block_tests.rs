@@ -511,7 +511,7 @@ fn portrait_label_drag_along_time_moves_instead_of_removing_the_block() {
         body.center().x,
         body.bottom()
             + crate::render::CIRCUIT_BLOCK_LABEL_GAP_X
-            + crate::render::circuit_block_label_width(&ctx, "comment") / 2.0,
+            + crate::constants::CIRCUIT_BLOCK_LABEL_LINE_HEIGHT / 2.0,
     );
     super::DragController::start_circuit_block_label_drag(
         &mut app,
