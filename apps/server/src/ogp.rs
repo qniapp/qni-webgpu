@@ -16,25 +16,23 @@ const OGP_CACHE_CAPACITY: usize = 256;
 const MAX_VISIBLE_WIRES: usize = 8;
 const MAX_VISIBLE_COLS: usize = 16;
 
-// Exact Flexoki Light tokens from apps/web/src/colors/flexoki.rs and apps/web/src/colors.rs
-const COLOR_BG: &str = "#FFFCF0"; // surface, gate icon label
-const COLOR_BG_2: &str = "#F2F0E5"; // circuit canvas background, bloch sphere bg
-const COLOR_UI: &str = "#E6E4D9"; // circuit block fill (50%), subtle dividers
-const COLOR_UI_2: &str = "#DAD8CE"; // circuit wire line
-const COLOR_TX_3: &str = "#B7B5AC"; // bloch sphere lines, muted chrome
-const COLOR_TX_2: &str = "#6F6E69"; // secondary text, ket brackets
-const COLOR_TX: &str = "#100F0F"; // strong text, angle labels
-const COLOR_RED_600: &str = "#AF3029"; // semantic_off (|0> digit)
-const COLOR_ORANGE_600: &str = "#BC5215"; // param accent 2
-const COLOR_GREEN_600: &str = "#66800B"; // param accent 5
-const COLOR_CYAN_400: &str = "#3AA99F"; // box_fill (gates, connectors, controls, swap)
-const COLOR_CYAN_600: &str = "#24837B"; // param accent 4
-const COLOR_BLUE_200: &str = "#92BFDB"; // state_fill (probability/amplitude display)
-const COLOR_BLUE_400: &str = "#4385BE"; // circuit_block_border, circuit_block_label
-const COLOR_BLUE_600: &str = "#205EA6"; // semantic_on (|1> digit), param accent 1
-const COLOR_PURPLE_600: &str = "#5E409D"; // semantic_intermediate (Measure), param accent 3
+const COLOR_BG: &str = "#FFFCF0";
+const COLOR_BG_2: &str = "#F2F0E5";
+const COLOR_UI: &str = "#E6E4D9";
+const COLOR_UI_2: &str = "#DAD8CE";
+const COLOR_TX_3: &str = "#B7B5AC";
+const COLOR_TX_2: &str = "#6F6E69";
+const COLOR_TX: &str = "#100F0F";
+const COLOR_RED_600: &str = "#AF3029";
+const COLOR_ORANGE_600: &str = "#BC5215";
+const COLOR_GREEN_600: &str = "#66800B";
+const COLOR_CYAN_400: &str = "#3AA99F";
+const COLOR_CYAN_600: &str = "#24837B";
+const COLOR_BLUE_200: &str = "#92BFDB";
+const COLOR_BLUE_400: &str = "#4385BE";
+const COLOR_BLUE_600: &str = "#205EA6";
+const COLOR_PURPLE_600: &str = "#5E409D";
 
-// Exact param_accent_color palette from apps/web/src/colors.rs
 const PARAM_ACCENT_COLORS: [&str; 5] = [
     COLOR_BLUE_600,
     COLOR_ORANGE_600,
@@ -43,7 +41,6 @@ const PARAM_ACCENT_COLORS: [&str; 5] = [
     COLOR_GREEN_600,
 ];
 
-// Embedded 48x48 gate icon SVGs from apps/web/assets/icons/
 const ICON_H: &str = include_str!("../../web/assets/icons/h.svg");
 const ICON_PLUS: &str = include_str!("../../web/assets/icons/plus.svg");
 const ICON_Y: &str = include_str!("../../web/assets/icons/y.svg");
@@ -278,7 +275,6 @@ fn parse_circuit(raw_json: &str) -> Result<ParsedCircuit, String> {
 }
 
 fn parse_token(token: &str, wire: usize) -> ParsedCell {
-    // Split classical flag (`>` for measure write, `<` for conditional)
     let (base_tok, flag, is_write_flag) = if let Some((left, right)) = token.split_once('<') {
         (left, Some(right.to_string()), false)
     } else if let Some((left, right)) = token.split_once('>') {
@@ -291,7 +287,6 @@ fn parse_token(token: &str, wire: usize) -> ParsedCell {
         (token, None, false)
     };
 
-    // Split optional angle in parentheses: `Rx(π/2)`, `Ry(-π_2)`, `Rzz(γ)`, `P(π/4)`
     let (head, angle) = if let Some(idx) = base_tok.find('(') {
         if base_tok.ends_with(')') && idx + 1 < base_tok.len() {
             (
@@ -562,13 +557,11 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="{OGP_WIDTH}" height="{OGP_HEIGHT}" viewBox="0 0 {OGP_WIDTH} {OGP_HEIGHT}">"##
     ));
 
-    // Full canvas background: Qni's exact circuit background (#F2F0E5)
     let footer_y = 486.0_f32;
     s.push_str(&format!(
         r##"<rect x="0" y="0" width="{OGP_WIDTH}" height="{footer_y}" fill="{COLOR_BG_2}" />"##
     ));
 
-    // Clean white/paper footer band (#FFFCF0) with crisp divider (#E6E4D9)
     s.push_str(&format!(
         r##"<rect x="0" y="{footer_y}" width="{OGP_WIDTH}" height="{}" fill="{COLOR_BG}" />"##,
         OGP_HEIGHT as f32 - footer_y
@@ -577,7 +570,6 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
         r##"<line x1="0" y1="{footer_y}" x2="{OGP_WIDTH}" y2="{footer_y}" stroke="{COLOR_UI}" stroke-width="1.5" />"##
     ));
 
-    // Optional shared parameter bar inside top-left (matching apps/web/src/render/param_bar.rs)
     let stage_x = 40.0_f32;
     let stage_w = 1120.0_f32;
     let mut inner_top = 34.0_f32;
@@ -586,7 +578,6 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
         inner_top = 72.0;
     }
 
-    // Circuit geometry inside stage
     let vis_wires = circuit.total_wires.min(MAX_VISIBLE_WIRES);
     let vis_cols = circuit.cols.len().min(MAX_VISIBLE_COLS);
     let hidden_wires = circuit.total_wires.saturating_sub(vis_wires);
@@ -604,7 +595,6 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
     let cols_for_scale = vis_cols.max(1) as f32;
     let wires_for_scale = vis_wires.max(1) as f32;
 
-    // Match qni-webgpu's 40px gate on 56px slot spacing / 64px wire gap ratio (1.40 / 1.56)
     let max_gate_by_w = avail_w / (cols_for_scale * 1.44);
     let max_gate_by_h = avail_h / (wires_for_scale * 1.54);
     let gate_size = max_gate_by_w.min(max_gate_by_h).clamp(28.0, 62.0);
@@ -626,7 +616,6 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
     let wire_x2 =
         (origin_x + grid_w + gate_size * 0.65).min(stage_x + stage_w - right_badge_pad + 16.0);
 
-    // 1. Circuit blocks (behind wires, matching apps/web/src/render/circuit_blocks.rs)
     for block in &circuit.blocks {
         if block.start_col >= vis_cols {
             continue;
@@ -644,11 +633,9 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
         let bh = (last_wy - first_wy) + pad_y * 2.0;
         let rule_h = (2.0 * scale).clamp(2.0, 3.0);
 
-        // Soft #E6E4D9 50% fill, sharp corners
         s.push_str(&format!(
             r##"<rect x="{bx:.1}" y="{by:.1}" width="{bw:.1}" height="{bh:.1}" fill="{COLOR_UI}" fill-opacity="0.55" />"##
         ));
-        // Top and bottom BLUE_400 horizontal rules (matching circuit_blocks.rs)
         s.push_str(&format!(
             r##"<rect x="{bx:.1}" y="{by:.1}" width="{bw:.1}" height="{rule_h:.1}" fill="{COLOR_BLUE_400}" />"##
         ));
@@ -668,7 +655,6 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
         }
     }
 
-    // 2. Qubit wires (matching apps/web/src/render/circuit.rs: 2px UI_2 #DAD8CE)
     let wire_stroke = (2.0 * scale).clamp(1.8, 3.0);
     for w in 0..vis_wires {
         let wy = origin_y + (w as f32) * wire_step + gate_size * 0.5;
@@ -677,7 +663,6 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
         ));
     }
 
-    // Parameter accent color lookup (exact match to colors::param_accent_color)
     let param_color_map: BTreeMap<&str, &str> = circuit
         .params
         .keys()
@@ -690,7 +675,6 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
         })
         .collect();
 
-    // 3. Connectors (4px CYAN_400 bar, matching apps/web/src/render/circuit_connectors.rs)
     let conn_w = (4.0 * scale).clamp(3.0, 6.0);
     for (col_idx, col) in circuit.cols.iter().take(vis_cols).enumerate() {
         let cx = origin_x + (col_idx as f32) * col_step + gate_size * 0.5;
@@ -740,7 +724,6 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
             }
         }
 
-        // Swap vertical bar
         let swap_wires: Vec<usize> = col
             .iter()
             .filter(|c| c.kind == CellKind::Swap && c.wire < vis_wires)
@@ -758,7 +741,6 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
             ));
         }
 
-        // Rzz vertical bars (same angle key)
         let mut rzz_groups: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
         for c in col {
             if let Some(key) = c.rzz_key.as_deref() {
@@ -781,7 +763,6 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
             }
         }
 
-        // Phase-Phase vertical bars (same angle key)
         let mut phase_groups: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
         for c in col {
             if let Some(key) = c.phase_key.as_deref() {
@@ -804,7 +785,6 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
             }
         }
 
-        // Draw each gate in column
         for cell in col {
             if cell.wire >= vis_wires {
                 continue;
@@ -844,7 +824,6 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
         }
     }
 
-    // Truncation notices for large circuits (>8 qubits or >16 cols)
     if hidden_wires > 0 {
         s.push_str(&format!(
             r##"<text x="52" y="{:.1}" font-family="Geist Mono, monospace" font-size="14" font-weight="600" fill="{COLOR_TX_2}">… +{hidden_wires} more qubits ({} total)</text>"##,
@@ -866,7 +845,6 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
         ));
     }
 
-    // Footer: title (left) + Qni brand (right)
     let footer_title = if is_default_brand {
         "Qni".to_string()
     } else {
@@ -905,8 +883,6 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
     } else {
         "Geist Mono, QniJapaneseFallback, monospace"
     };
-    // Place eyebrow metadata above the title so both stay clear of X/Twitter's
-    // bottom-left domain badge overlay (~y > 558).
     s.push_str(&format!(
         r##"<text x="52" y="514" font-family="{sub_font}" font-size="16" font-weight="600" fill="{COLOR_TX_2}">{}</text>"##,
         xml_escape(&footer_sub)
@@ -916,7 +892,6 @@ fn build_card_svg(circuit: &ParsedCircuit, is_default_brand: bool) -> String {
         xml_escape(&title_text)
     ));
 
-    // Exact Qni icon from apps/web/icon.svg
     s.push_str(r##"<g transform="translate(954, 522) scale(0.125)">"##);
     s.push_str(r##"<circle cx="256" cy="256" r="236" fill="#FFFFFF" />"##);
     s.push_str(r##"<circle cx="256" cy="256" r="180" fill="#1CB0F6" />"##);
@@ -958,8 +933,6 @@ fn draw_param_chips(s: &mut String, params: &BTreeMap<String, String>, start_x: 
     }
 }
 
-/// Embed one of apps/web/assets/icons/*.svg (viewBox 0 0 48 48) inside `(x, y, size, size)`
-/// colored with `color`.
 fn draw_embedded_svg_icon(s: &mut String, icon_svg: &str, x: f32, y: f32, size: f32, color: &str) {
     let inner = strip_outer_svg_tags(icon_svg).replace("currentColor", color);
     let icon_scale = size / 48.0;
@@ -997,14 +970,12 @@ fn draw_cell(
 
     match cell.kind {
         CellKind::Control => {
-            // Exact CONTROL_RADIUS = 8.0 in 48x48 viewbox, CYAN_400
             let r = 8.0 * icon_scale;
             s.push_str(&format!(
                 r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="{r:.1}" fill="{COLOR_CYAN_400}" />"##
             ));
         }
         CellKind::AntiControl => {
-            // Hollow circle with BG_2 fill so wire does not cut through
             let r = 5.0 * icon_scale;
             let sw = 3.0 * icon_scale;
             s.push_str(&format!(
@@ -1012,7 +983,6 @@ fn draw_cell(
             ));
         }
         CellKind::Swap => {
-            // Exact Swap X: (12,36)-(36,12) & (12,12)-(36,36), stroke 4.0*scale, CYAN_400
             let sw = 4.0 * icon_scale;
             let x1 = gx + 12.0 * icon_scale;
             let x2 = gx + 36.0 * icon_scale;
@@ -1026,7 +996,6 @@ fn draw_cell(
             ));
         }
         CellKind::NotX => {
-            // Exact qni-webgpu X gate: CYAN_400 filled circle + BG white plus.svg
             let r = gw * 0.5;
             s.push_str(&format!(
                 r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="{r:.1}" fill="{COLOR_CYAN_400}" />"##
@@ -1034,7 +1003,6 @@ fn draw_cell(
             draw_embedded_svg_icon(s, ICON_PLUS, gx, gy, gw, COLOR_BG);
         }
         CellKind::Phase => {
-            // Exact qni-webgpu Phase gate: CYAN_400 filled circle + BG white p.svg
             let r = gw * 0.5;
             s.push_str(&format!(
                 r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="{r:.1}" fill="{COLOR_CYAN_400}" />"##
@@ -1042,7 +1010,6 @@ fn draw_cell(
             draw_embedded_svg_icon(s, ICON_P, gx, gy, gw, COLOR_BG);
         }
         CellKind::Write0 | CellKind::Write1 => {
-            // Frameless: mask wire with BG_2, draw ket lines in TX_2, digit0 in RED_600 / digit1 in BLUE_600
             s.push_str(&format!(
                 r##"<rect x="{gx:.1}" y="{gy:.1}" width="{gw:.1}" height="{gw:.1}" fill="{COLOR_BG_2}" />"##
             ));
@@ -1067,7 +1034,6 @@ fn draw_cell(
             draw_embedded_svg_icon(s, icon, gx, gy, gw, digit_color);
         }
         CellKind::Measure => {
-            // Frameless: mask wire with BG_2, draw exact draw_meter_icon in PURPLE_600
             let mask_pad = 3.0 * scale;
             s.push_str(&format!(
                 r##"<rect x="{:.1}" y="{gy:.1}" width="{:.1}" height="{gw:.1}" fill="{COLOR_BG_2}" />"##,
@@ -1096,7 +1062,6 @@ fn draw_cell(
             ));
         }
         CellKind::Bloch => {
-            // Exact BlochDisplay: circle BG_2 fill, 1.5px TX_3 outline, axes + ellipses + center dot
             let r = gw * 0.5 - 1.0;
             s.push_str(&format!(
                 r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="{r:.1}" fill="{COLOR_BG_2}" stroke="{COLOR_TX_3}" stroke-width="1.5" />"##
@@ -1175,7 +1140,6 @@ fn draw_cell(
             ));
         }
         CellKind::PostSelect => {
-            // Frameless: mask wire with BG_2, vertical projector bars in TX_2, symbol colored by semantic
             s.push_str(&format!(
                 r##"<rect x="{gx:.1}" y="{gy:.1}" width="{gw:.1}" height="{gw:.1}" fill="{COLOR_BG_2}" />"##
             ));
@@ -1200,7 +1164,6 @@ fn draw_cell(
             ));
         }
         CellKind::Standard | CellKind::Rzz => {
-            // Exact qni-webgpu gate box: CYAN_400 filled rounded rect + BG white embedded SVG icon
             s.push_str(&format!(
                 r##"<rect x="{gx:.1}" y="{gy:.1}" width="{gw:.1}" height="{gh:.1}" rx="{rx:.1}" fill="{COLOR_CYAN_400}" />"##
             ));
@@ -1224,7 +1187,6 @@ fn draw_cell(
         }
     }
 
-    // Angle sub-label below gate (exact param accent color or TX strong)
     let mut sub_offset = 0.0_f32;
     if show_sub_label {
         if let Some(angle) = cell.sub_label.as_deref() {
@@ -1239,7 +1201,6 @@ fn draw_cell(
         }
     }
 
-    // Classical flag label below gate (`s0` for Measure>s0, `if s0&!s1` for X<s0&!s1)
     if let Some(flag) = cell.flag.as_deref() {
         let font = (gw * 0.24).clamp(9.5, 13.0);
         let text = if cell.is_write_flag {

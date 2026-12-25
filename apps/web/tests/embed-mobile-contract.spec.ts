@@ -186,7 +186,6 @@ test('mobile vertical scroll does not require an app frame after touchstart', as
     w.heldFrames = []
     window.requestAnimationFrame = callback => { w.heldFrames.push(callback); return 0 }
   })
-  // Drain any callback scheduled before the pause; new app frames are held.
   await page.waitForTimeout(100)
   try {
     await MobileEmbed.swipe(page, { x: 330, y: 420 }, { x: 330, y: 200 }, 0)
@@ -215,7 +214,6 @@ test('mobile vertical palette drag captures the touch without page scroll', asyn
     cols: JSON.parse((window as any).runner.circuitJSON()).cols, scrollY,
   }))).toEqual({ cols: [['H', 1, 1, 'X'], ['X'], ['X', 1, 'H'], ...Array.from({ length: 11 }, () => ['X'])], scrollY: 400 })
 })
-
 
 test('mobile state panel header drag captures touch without scrolling the article', async ({ page }, testInfo) => {
   await MobileEmbed.start(page, circuit, ['H', 'X'], true)

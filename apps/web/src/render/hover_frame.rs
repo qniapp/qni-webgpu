@@ -20,8 +20,6 @@ pub(crate) fn hover_frame_corner_radius(kind: GateKind) -> egui::CornerRadius {
     }
 }
 
-/// Palette-only inner cutout corner. It must stay square for square display
-/// blocks; otherwise the filled gap would reintroduce rounded corners.
 pub(crate) fn hover_frame_inner_corner_radius(kind: GateKind) -> egui::CornerRadius {
     if display_block_has_square_body(kind) {
         egui::CornerRadius::ZERO

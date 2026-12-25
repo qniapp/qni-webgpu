@@ -46,7 +46,6 @@ impl<'a> AnalyzedColumn<'a> {
     }
 }
 
-/// Only semantic columns have a computed control mask.
 pub(crate) struct SimulationColumn<'a> {
     pub(crate) slot: usize,
     gates: Vec<&'a PlacedGate>,
@@ -116,7 +115,6 @@ impl<'a> SimulationColumnAnalysis<'a> {
     }
 }
 
-/// 伸縮できる範囲の外にあるパリティ制御を、上のワイヤから順に返す。先頭が集約先である。
 pub(crate) fn external_parity_controls<'a>(
     gates: &[&'a PlacedGate],
     qubits: QubitCount,

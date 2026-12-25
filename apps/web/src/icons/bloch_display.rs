@@ -1,5 +1,3 @@
-//! Bloch sphere and center dot icon drawing.
-
 use eframe::egui;
 
 use crate::colors::Colors;

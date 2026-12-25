@@ -2,7 +2,6 @@ import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-// Serve the bundle on a different origin and nested path without a second server.
 const assetOrigin = 'http://localhost:4175/tutorial/assets/'
 const CNOT = '{"cols":[["|0>","|0>"],["H"],["•","X"]]}'
 const BB84 = '{"cols":[["{送信内容を決める2つの乱数を生成"],["|0>"],["H"],["Measure>aliceX"],["|0>"],["H"],["Measure>aliceH"],["}"],["|0>"],["{|1⟩をセット"],["X<aliceX"],["}"],["Bloch"],["{Hを適用"],["H<aliceH"],["}"],["Bloch"],["Swap","Swap"],["{🕶イブ"],[1,"Measure>eveX"],[1,"|0>"],[1,"X<eveX"],[1,"Bloch"],["}"],[1],["{Hのための乱数を生成"],[1,1,"|0>"],[1,1,"H"],[1,1,"Measure>bobH"],["}"],[1,"Swap","Swap"],["{Hを適用"],[1,1,"H<bobH"],["}"],[1,1,"Bloch"],["{測定"],[1,1,"Measure"],["}"],[1]]}'
@@ -123,7 +122,6 @@ for (const dpr of [1, 2]) {
         await hostEmbed(page, CNOT, options)
         await waitForStepZero(page, 2)
         await page.evaluate(() => (window as any).runner.selectStep(2))
-        // Identical CSS coordinates at either DPR: column 1, below q1.
         await page.locator('qni-webgpu-test canvas').click({ position: { x: 218, y: 295 } })
         await page.mouse.move(990, 750)
         await expect.poll(() => page.evaluate(() => (window as any).runner.selectedStep())).toBe(1)
@@ -132,7 +130,6 @@ for (const dpr of [1, 2]) {
   })
 }
 
-// Every circuit used here starts in |0...0> at step 0.
 async function waitForStepZero(page: Page, qubits = 1) {
   await expect.poll(() => page.evaluate(async () => {
     try { return Array.from(await (window as any).readState()) } catch { return null }
@@ -263,8 +260,6 @@ for (const action of ['pointer', 'Enter', 'Space'] as const) {
     if (action === 'pointer') await page.mouse.click(x, y)
     else {
       await canvas.focus()
-      // Restart is the last registered focusable control. Reverse Tab enters
-      // it directly without activating the aspect popover along the way.
       await page.keyboard.press('Shift+Tab')
       await page.waitForTimeout(100)
       await page.keyboard.press(action)
@@ -283,7 +278,6 @@ test('destroy is idempotent and the same canvas can restart', async ({ page }) =
     w.runner.destroy()
     w.runner = await w.startEmbed(w.canvas, '{"cols":[["X"]]}', {showStatePanel: true})
   })
-  // Poll the resolved readback, not an async waitForFunction predicate's Promise.
   await expect.poll(() => page.evaluate(async () => {
     try { return Array.from(await (window as any).readState()) } catch { return null }
   })).toEqual([0, 0, 1, 0])
@@ -295,8 +289,6 @@ test('invalid embed circuit rejects before runner startup', async ({ page }) => 
 })
 
 test('qni BB84 tutorial circuit with measurement variables starts', async ({ page }) => {
-  // Issue #53: qni `bb84_circuit.html` stores measurements in named variables
-  // (`Measure>aliceX`) and conditions gates on them (`X<aliceX`).
   await hostEmbed(page, BB84, { settings: { showStatePanel: true, palette: [] } })
   expect(await page.evaluate(() => (window as any).startError)).toBeUndefined()
 })
@@ -319,7 +311,6 @@ for (const showStatePanel of [true, false]) {
       await hostEmbed(page, SELECT_BELL, { settings: { showStatePanel } })
       const values = await page.evaluate(async n => {
         const runner = (window as any).runner
-        // Switch away first, then read without polling or waiting for a frame.
         runner.selectStep(1 - n)
         runner.selectStep(n)
         return Array.from(await runner.readStateVector())
@@ -412,7 +403,7 @@ test('invalid selectStep leaves the locked step unchanged', async ({ page }) => 
   const selected = await page.evaluate(() => {
     const runner = (window as any).runner
     runner.selectStep(1)
-    try { runner.selectStep(2) } catch { /* expected invalid index */ }
+    try { runner.selectStep(2) } catch {  }
     return runner.selectedStep()
   })
   expect(selected).toBe(1)
@@ -472,7 +463,7 @@ test('runner keeps rejecting readback after snapshot capacity failure and select
   await hostEmbed(page, JSON.stringify({ cols }), { settings: { showStatePanel: false } })
   const error = await page.evaluate(async () => {
     const runner = (window as any).runner
-    try { await runner.readStateVector() } catch { /* selection must not clear this error */ }
+    try { await runner.readStateVector() } catch {  }
     runner.selectStep(0)
     try { await runner.readStateVector(); return null } catch (error) { return String(error) }
   })
@@ -510,7 +501,6 @@ test('small embed with restricted palette keeps CNOT clear of the state panel', 
   await expect(page.locator('qni-webgpu-test canvas')).toHaveScreenshot('embed-cnot-960x560-restricted-palette.png')
 })
 
-// qni tutorial pages at 390px give embeds a 354px canvas (issue #52).
 const PHASE_PALETTE = ['H', 'X', 'Y', 'Z', 'P(π/2)', 'X^½', 'Rx(π/2)', 'Ry(π/2)', 'Rz(π/2)']
 const ENTANGLEMENT = '{"cols":[["|0>","|0>"],["{量子もつれ"],["H"],["•","X"],["}"],["Measure"],[1,"Measure"]]}'
 const ROTATIONS = '{"cols":[["|0>"],["X"],["Rx(π/2)"],["Rz(π/2)"],["Ry(π/2)"]]}'
@@ -522,7 +512,6 @@ test('narrow embed wraps a nine-gate palette into two rows', async ({ page }) =>
 })
 
 test('narrow embed keeps trailing measurements inside the canvas', async ({ page }) => {
-  // Seed zero preserves the pre-seed screenshot outcome; the contract suite tests fresh shots.
   await page.addInitScript(() => { Math.random = () => 0 })
   await hostEmbed(page, ENTANGLEMENT, { settings: { palette: ['H', '•', 'X'] }, width: 354, height: 592 })
   await waitForStepZero(page, 2)
@@ -550,7 +539,6 @@ test('narrow embed drops a gate from the wrapped second palette row', async ({ p
     .toEqual([0.707, 0, 0, -0.707])
 })
 
-// qni's h_gate.html tutorial: data-max-wire-count="1" with an H/X palette.
 const H_GATE_TUTORIAL = { settings: { palette: ['H', 'X'], maxWireCount: 1 } }
 
 test('narrow single-wire embed selects the initial gap', async ({ page }) => {
@@ -604,7 +592,6 @@ test('embed state panel follows a gate added after the initial selected step', a
   await waitForStepZero(page)
   await dropXOnSlot1(page)
   await waitForCircuit(page, ZERO_X)
-  // Leave the circuit so a hover preview cannot mask the locked panel state.
   await page.mouse.move(900, 100)
   await expect.poll(async () => page.evaluate(async () =>
     Array.from(await (window as any).readState())))
@@ -681,7 +668,6 @@ test('embed toolbar has no clear button', async ({ page }) => {
   await hostEmbed(page, ZERO, H_GATE_TUTORIAL)
   await waitForStepZero(page)
   await clickToolbar(page, FORMER_CLEAR)
-  // Events apply in order: had the click cleared |0>, X would land alone.
   await dropXOnSlot1(page)
   await expect.poll(() => circuitJSON(page)).toBe(ZERO_X)
 })
@@ -728,15 +714,12 @@ test('maxWireCount 1 offers no second wire to drop on', async ({ page }) => {
     await page.mouse.move(box.x + SLOT_1_X, box.y + toY, { steps: 8 })
     await page.mouse.up()
   }
-  // H released where q1 would be is discarded; X then lands on q0. Without
-  // the limit, H would stay on q1 and the column would read ["X","H"].
   await drag(PALETTE_H_X, 216 + 56)
   await drag(PALETTE_H_X + 48, 216)
   await expect.poll(() => page.evaluate(() => (window as any).runner.circuitJSON()))
     .toBe('{"cols":[["|0>"],["X"]]}')
 })
 
-// Issue #59: qni `superdense_coding_circuit.html` carries a root `title`.
 const SUPERDENSE = '{"cols":[[1,1,1,"|0>","|0>"],["{ベル回路"],[1,1,1,"H"],[1,1,1,"•","X"],["}"],[1,1,"Swap","Swap"],[1,1,1,1,"Swap",1,"Swap"],["{送信する2ビットを生成"],["|0>","|0>"],["H","H"],["Measure>bit1","Measure>bit2"],["}"],[1],["|0>","|0>"],["{送信ビットに応じたベル状態を作る"],["X<bit1","X<bit2"],[1,"•","X"],["•",1,"Z"],["}"],["Measure","Measure"],[1,1,"Swap",1,1,"Swap"],["{ベル測定"],[1,1,1,1,1,"•","X"],[1,1,1,1,1,"H"],[1,1,1,1,1,"Measure","Measure"],["}"],[1]],"title":"Superdense Coding"}'
 
 test('qni Superdense Coding tutorial circuit with a title starts', async ({ page }) => {
@@ -744,7 +727,6 @@ test('qni Superdense Coding tutorial circuit with a title starts', async ({ page
   expect(await page.evaluate(() => (window as any).startError)).toBeUndefined()
 })
 
-// Only a string `title` is accepted beside `cols`; anything else is rejected.
 for (const [name, circuit] of [
   ['an unknown root key', '{"cols":[["H"]],"title":"Bell","mode":"gpu"}'],
   ['a null title', '{"cols":[["H"]],"title":null}'],
@@ -785,8 +767,6 @@ test('invalid maxWireCount rejects before runner startup', async ({ page }) => {
   expect(await page.evaluate(() => (window as any).startError)).toContain('maxWireCount must be a positive integer')
 })
 
-// eframe's TextAgent INPUT must not take the page's autofocus: the browser
-// would scroll a tutorial article to the embed on every load.
 const textAgent = (page: Page) => page.locator('qni-webgpu-test input')
 
 test('embed text agent input has no autofocus', async ({ page }) => {
@@ -797,7 +777,6 @@ test('embed text agent input has no autofocus', async ({ page }) => {
 test('embed below a long article leaves the page at the top', async ({ page }) => {
   await hostEmbed(page, '{"cols":[["H"]]}', { articleHeight: 3000, fragment: '' })
   await waitForHState(page)
-  // Autofocus runs at a rendering update; give the browser a few of them.
   const scrollY = await page.evaluate(async () => {
     for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame)
     return window.scrollY
@@ -805,9 +784,6 @@ test('embed below a long article leaves the page at the top', async ({ page }) =
   expect(scrollY).toBe(0)
 })
 
-// The angle editor is egui text input, which eframe routes through the
-// TextAgent INPUT. In the 960x640 host with an empty palette the π/2 label
-// sits above the gate at (170, 107).
 test('embed angle editor accepts typed text through the text agent', async ({ page }) => {
   await hostEmbed(page, '{"cols":[["P(π_2)"]]}', { settings: { palette: [] } })
   await waitForStepZero(page)
@@ -923,7 +899,6 @@ for (const width of [960, 354]) {
     })
     await waitForHState(page)
     if (width === 354) {
-      // The six-column circuit needs horizontal scrolling on tutorial phones.
       await page.locator('qni-webgpu-test canvas').hover({ position: { x: 300, y: 264 } })
       await page.mouse.wheel(400, 0)
     }

@@ -251,20 +251,6 @@ pub(crate) fn linearize_ops_with_params(
             }
         }
 
-        // Controls-only step ⇒ multi-controlled-Z (CZ / CCZ / …).
-        // Mirrors qni's `circuit-step-element.ts:1303-1310`: a step with
-        // ≥ 2 `ControlGateElement`s and no controllable target emits a
-        // single `'•'` operation whose first wire becomes the Z target
-        // and whose remaining wires become the controls. AntiControls
-        // and lone single controls stay no-ops (qni :1312-1316 and the
-        // `< 2` guard at :1306).
-        //
-        // `control_value` bits = Controls only (AntiControls live in
-        // `control_mask & !control_value`). We pick the highest set bit of
-        // `control_value` (now the bottommost wire, since our bit numbering
-        // runs 0..qubits-1 top→bottom with q0=LSB) as the Z target. CZ is
-        // physically symmetric so the choice only affects the GateParams
-        // shape, not the resulting state.
         if detector_targets.is_empty()
             && parity_targets.is_empty()
             && targets.is_empty()
@@ -356,8 +342,6 @@ pub(crate) fn linearize_ops_with_params(
             let span = display
                 .span
                 .clamped_for(display.kind, n - display.wire.as_usize());
-            // span 内の最下位ビット = 上端ワイヤ（q0=LSB なので wire がそのままビット位置）。
-            // outcome の bit j は上端から j 本目のワイヤに対応し、ケットでは q0=上端が右端になる。
             let base_bit = display
                 .wire
                 .to_qubit_bit(qubits)
@@ -376,8 +360,6 @@ pub(crate) fn linearize_ops_with_params(
             let span = display
                 .span
                 .clamped_for(display.kind, n - display.wire.as_usize());
-            // span 内の最下位ビット = 上端ワイヤ（q0=LSB なので wire がそのままビット位置）。
-            // outcome の bit j は上端から j 本目のワイヤに対応し、ケットでは q0=上端が右端になる。
             let base_bit = display
                 .wire
                 .to_qubit_bit(qubits)
@@ -396,8 +378,6 @@ pub(crate) fn linearize_ops_with_params(
             let span = display
                 .span
                 .clamped_for(display.kind, n - display.wire.as_usize());
-            // span 内の最下位ビット = 上端ワイヤ（q0=LSB なので wire がそのままビット位置）。
-            // outcome の bit j は上端から j 本目のワイヤに対応し、ケットでは q0=上端が右端になる。
             let base_bit = display
                 .wire
                 .to_qubit_bit(qubits)
@@ -574,9 +554,6 @@ enum PhaseRole {
     Partner,
 }
 
-/// Splits a column's `P` gates into `PhaseGroupKey` groups. A phase on
-/// |1…1⟩ is symmetric in its wires, so any member can be the target; the
-/// top-most one is picked for a stable op stream.
 fn phase_group_roles(targets: &[&PlacedGate], qubits: QubitCount) -> HashMap<GateId, PhaseRole> {
     let mut groups: HashMap<PhaseGroupKey<'_>, Vec<&PlacedGate>> = HashMap::new();
     for gate in targets {
@@ -627,25 +604,6 @@ fn register_external_controls(
     controls.restricted_outside(qft_span_mask)
 }
 
-/// Expand a placed QFT (or QFT†) gate into the textbook decomposition:
-/// a bit-reversal SWAP network plus `span` Hadamards interleaved with
-/// controlled-phase rotations `R_k = diag(1, exp(iπ/2^j))`.
-///
-/// The bare H/phase ladder (H on the top wire first, controlled phases
-/// running downward) realizes the DFT acting on bit-reversed input
-/// (`F·BR`). Putting the bit-reversal swaps *before* the ladder feeds it the
-/// reversed input, so the net transform is the true (symmetric) discrete
-/// Fourier transform `F[r,c] = (1/√N)·exp(+i2πrc/N)` — matching Quirk's
-/// `FourierTransformGates`, which likewise reverses first. A Quirk QFT circuit
-/// ports 1:1: e.g. a which-path mark on the QFT register's bit-2 wire yields
-/// 4 interference fringes, as in Quirk.
-///
-/// `QFT` = swaps then ladder; `QFT†` is its adjoint = inverse ladder then
-/// swaps, so the swap network comes *after* the (inverse) ladder.
-///
-/// Wire-to-bit mapping: `gate.wire + idx` (wire index of the i-th
-/// qubit in the QFT register) → `bit = wire` (the simulator convention
-/// where the top wire q0 is the LSB; identity map).
 fn linearize_qft(
     gate: &PlacedGate,
     qubits: QubitCount,
@@ -653,9 +611,6 @@ fn linearize_qft(
     dagger: bool,
     controls: ColumnControls,
 ) -> Vec<SimulationOp> {
-    // Clamp the span so the QFT never reaches past the qubit register;
-    // a user-resized QFT can momentarily extend beyond the placed
-    // bottom wire before `update_qubit_count` catches up.
     let span = gate
         .span
         .clamped_for(gate.kind, qubits.get() - gate.wire.as_usize())
@@ -761,9 +716,6 @@ fn push_swap_3cnot(
     ops.push(SimulationOp::ApplyGate(cx_a_to_b));
 }
 
-/// Lower each `RzzGroupKey` group of two or more wires into a CNOT parity
-/// ladder, an `Rz(θ)` on the bottom wire (carrying any external column
-/// controls), and the uncomputing CNOT ladder: `exp(-i θ/2 Z⊗…⊗Z)`.
 fn push_rzz_groups(
     ops: &mut Vec<SimulationOp>,
     rzz_targets: &[&PlacedGate],
@@ -1101,9 +1053,8 @@ mod tests {
                 64,
             );
             let mut ops = vec![SimulationOp::ApplyGate(h), SimulationOp::ApplyGate(gather)];
-            // Reuse the detector expectation, replacing ordinary controls with parity.
             let mut detector_ops = expected_detector_column(setup, cleanup);
-            detector_ops.pop(); // The combined column has Sample instead of Bloch.
+            detector_ops.pop();
             for op in &mut detector_ops {
                 match op {
                     SimulationOp::ApplyGate(params) if params.bit() == 3 => {
@@ -2169,7 +2120,7 @@ mod tests {
         });
         let (out_slot, count, negate_mask, slots) = eval.expect("expected EvalCondition op");
         assert_eq!(count, 2);
-        assert_eq!(negate_mask, 0b10); // s0 positive (bit 0 = 0), !s1 negated (bit 1 = 1)
+        assert_eq!(negate_mask, 0b10);
         assert_eq!(&slots[..2], &[0, 1]);
         let x_gate = ops.iter().find_map(|op| match op {
             SimulationOp::ApplyGate(params) => Some(params),

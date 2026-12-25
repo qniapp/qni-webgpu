@@ -9,12 +9,10 @@ from qni_qiskit_backend.contract import parse_run_request
 from qni_qiskit_backend.runners import QiskitRunner, RunnerUnavailable, load_qiskit
 from test_conditional_gates import FakeCircuit
 
-
 def build(column, qubits=None):
     qc = FakeCircuit()
     apply_columns_to_qiskit(qc, [column], len(column) if qubits is None else qubits)
     return qc.ops
-
 
 class ArithmeticFakeTests(unittest.TestCase):
     def test_increment_carry_high_to_low(self):
@@ -44,7 +42,6 @@ class ArithmeticFakeTests(unittest.TestCase):
             ("cx", 3, 2), ("h", 3)])
 
     def test_ordinary_targets_before_shared_resizable_row_order(self):
-        # JSON contains rows, not insertion IDs; stable row order mirrors QFT.
         self.assertEqual(build(["inc2", "•", "QFT1", "dec1", "X", "Measure"]), [
             ("mcx", [1], 4), ("mcx", [0], 1), ("x", 0),
             ("controlled", ("H", None), [1], [2]), ("mcx", [1], 3), ("measure", 5, 5)])
@@ -73,20 +70,17 @@ class ArithmeticFakeTests(unittest.TestCase):
         apply_column_to_qiskit(FakeCircuit(), ["•", "dec2"], 3, basis)
         self.assertEqual(basis, [None, None, None])
 
-
 def valid_token_case(token, span, decrement):
     def test(self):
         spec = parse_arithmetic_token(token)
         self.assertEqual((spec.span, spec.decrement), (span, decrement))
     return test
 
-
 def rejected_case(column, qubits):
     def test(self):
         with self.assertRaises(CircuitBuildError):
             build(column, qubits)
     return test
-
 
 for _span in range(1, 17):
     for _prefix in ("inc", "dec"):
@@ -106,7 +100,6 @@ for _label, _column, _qubits in (
     ("detect_reset_dec", ["dec2", "ZDetectControlReset"], 2),
 ):
     setattr(ArithmeticFakeTests, f"test_reject_{_label}", rejected_case(_column, _qubits))
-
 
 def sparse_reference(state, column):
     """Direct integer modular permutation, never the emitted carry ladder.
@@ -148,7 +141,6 @@ def sparse_reference(state, column):
         state = sparse_h(state, wire)
     return state
 
-
 def sparse_h(state, wire):
     result = {}
     for index, value in state.items():
@@ -156,7 +148,6 @@ def sparse_h(state, wire):
         result[zero] = result.get(zero, 0j) + value / math.sqrt(2)
         result[one] = result.get(one, 0j) + (-value if index & (1 << wire) else value) / math.sqrt(2)
     return result
-
 
 def sparse_primitives(state, ops):
     """Independent primitive interpreter; no arithmetic-word operations."""
@@ -176,29 +167,23 @@ def sparse_primitives(state, ops):
                  for index, value in state.items()}
     return state
 
-
 class ArithmeticReferenceTests(unittest.TestCase):
     pass
-
 
 def exact_case(span, decrement, controls):
     def test(self):
         prefix = "dec" if decrement else "inc"
         column = list(controls) + [f"{prefix}{span}"] + [1] * (span - 1)
         qubits = len(column)
-        # Unique Gaussian-integer amplitudes expose every wrong permutation,
-        # wraparound, spectator bit change, and relative/global phase exactly.
         state = {i: complex(2 * i + 1, 3 * i - 2) for i in range(1 << qubits)}
         self.assertEqual(sparse_primitives(state, build(column)), sparse_reference(state, column))
     return test
-
 
 for _span in range(1, 5):
     for _decrement in (False, True):
         for _i, _controls in enumerate(((), ("•",), ("◦",), ("•", "◦", "•"), ("zpar", "zpar"))):
             setattr(ArithmeticReferenceTests, f"test_exact_{_span}_{_decrement}_{_i}",
                     exact_case(_span, _decrement, _controls))
-
 
 def large_sparse_case(span, decrement):
     def test(self):
@@ -207,12 +192,10 @@ def large_sparse_case(span, decrement):
         self.assertEqual(sparse_primitives(state, build(column)), sparse_reference(state, column))
     return test
 
-
 for _span in range(1, 17):
     for _decrement in (False, True):
         setattr(ArithmeticReferenceTests, f"test_sparse_wrap_{_span}_{_decrement}",
                 large_sparse_case(_span, _decrement))
-
 
 def fixtures(span, prefix):
     token = f"{prefix}{span}"
@@ -230,7 +213,6 @@ def fixtures(span, prefix):
         "two_spans": [token] + empty + ["inc2", "◦", "X"],
     }
 
-
 def sparse_fixture_case(column):
     def test(self):
         state = {i: complex(i + 1, 2 * i - 3) for i in range(1 << len(column))}
@@ -240,19 +222,16 @@ def sparse_fixture_case(column):
                             for i in actual.keys() | expected.keys()), 1e-10)
     return test
 
-
 for _span in range(1, 5):
     for _prefix in ("inc", "dec"):
         for _label, _column in fixtures(_span, _prefix).items():
             setattr(ArithmeticReferenceTests, f"test_complex_{_prefix}{_span}_{_label}",
                     sparse_fixture_case(_column))
 
-
 def complex_state(qubits):
     values = {i: complex((i * 7) % 13 - 5, (i * 11) % 17 - 7) for i in range(1 << qubits)}
     norm = math.sqrt(sum(abs(v) ** 2 for v in values.values()))
     return {i: v / norm for i, v in values.items()}
-
 
 class ArithmeticAerTests(unittest.TestCase):
     @classmethod
@@ -272,7 +251,6 @@ class ArithmeticAerTests(unittest.TestCase):
         result = simulator.run(transpile(qc, simulator), shots=1).result()
         return list(result.get_statevector())
 
-
 def aer_complex_case(column):
     def test(self):
         qubits = len(column)
@@ -281,7 +259,6 @@ def aer_complex_case(column):
         actual = self.statevector(state, [column], qubits)
         self.assertLess(max(abs(a - expected.get(i, 0j)) for i, a in enumerate(actual)), 1e-10)
     return test
-
 
 def inverse_case(span, prefix):
     def test(self):
@@ -293,11 +270,9 @@ def inverse_case(span, prefix):
         self.assertLess(max(abs(a - state[i]) for i, a in enumerate(actual)), 1e-10)
     return test
 
-
 def runner_case(span, prefix, output):
     def test(self):
         qubits = span + 2
-        # Nonuniform complex input, prepared solely with backend-supported gates.
         prep = [["Ry(π_3)"] * qubits, ["T"] * qubits]
         column = ["xpar", "zpar", f"{prefix}{span}"] + [1] * (span - 1)
         state = {0: 1 + 0j}
@@ -326,7 +301,6 @@ def runner_case(span, prefix, output):
                         0.05 if output == "histogram" else 1e-10)
     return test
 
-
 for _span in range(1, 5):
     for _prefix in ("inc", "dec"):
         for _label, _column in fixtures(_span, _prefix).items():
@@ -335,7 +309,6 @@ for _span in range(1, 5):
         for _output in ("histogram", "probability"):
             setattr(ArithmeticAerTests, f"test_runner_{_output}_{_prefix}{_span}",
                     runner_case(_span, _prefix, _output))
-
 
 if __name__ == "__main__":
     unittest.main()

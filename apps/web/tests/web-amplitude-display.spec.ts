@@ -576,7 +576,6 @@ test.describe('Amplitude Display', () => {
     const samples = await sampleCanvasPixels(page, page.locator('#egui-canvas'), [
       {
         name: 'hostFrame',
-        // 上辺はポップアップの影が重なるため、同じホバー枠の左辺を調べる。
         x: EGUI_PANEL_MARGIN + amplitudeFirstCellCenterX(0) - GATE_SIZE / 2 - 4,
         y: EGUI_PANEL_MARGIN + LINE_Y,
       },

@@ -32,9 +32,6 @@ impl DragController {
             let edit_hover_allowed = !app.library.active_locked();
             let circuit_hit_allowed = geometry.circuit_hit_allowed(pointer.screen_pos);
             let upright = geometry.upright();
-            // Iterate top-of-stack first so a resizable-span handle wins
-            // over the gate body when the cursor is on both (span handles
-            // overhang the top / bottom edges).
             let previous_gate = app.hovered_gate_id;
             let previous_handle = app.hovered_span_resize_handle;
             let previous_probability_outcome = app.hovered_probability_outcome;
@@ -68,8 +65,6 @@ impl DragController {
                     }
                     if body_rect.contains(cursor) {
                         hovered_gate = Some(gate.id);
-                        // Display cells are laid out upright on the screen,
-                        // so their hit test runs in the upright frame.
                         let gate_rect = upright.to_screen_rect(gate_rect);
                         let cursor = upright.to_screen(cursor);
                         if gate.kind == GateKind::ProbabilityDisplay
@@ -117,9 +112,6 @@ impl DragController {
                 ctx.request_repaint();
             }
 
-            // Step preview: which column is the cursor on? Changes select a
-            // cached GPU snapshot so the state-vector panel reflects the new
-            // step without rerunning simulation.
             let new_hovered_step = circuit_hit_allowed
                 .then(|| step_at_cursor(cursor, &geometry.metrics))
                 .flatten();

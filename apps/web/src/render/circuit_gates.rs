@@ -34,11 +34,8 @@ use super::hover_frame::hover_frame_corner_radius;
 use super::popover::{self, PopoverPlacement, PopoverTail};
 use super::state_panel_popup::{draw_amplitude_icon, draw_phase_icon, draw_probability_icon};
 
-/// How to paint the body of a conditional gate.
 enum ConditionalGateBody {
-    /// No earlier measurement writes the flag: always the disabled fill.
     NeverApplies,
-    /// The GPU picks the fill from the measured outcome.
     Gpu(egui::Shape),
 }
 
@@ -54,15 +51,8 @@ impl CircuitGpuBatch {
     }
 }
 
-// qni's Bloch vector tip is a 6px dot whose centre lands on the sphere
-// circumference for ±Z states; the dot itself may extend slightly outside.
-// Font-rasterisation baseline correction for the GPU atlas: keep the visible
-// digit's vertical centre on the wire, matching qni's flex-centred value layer.
 const MEASUREMENT_DIGIT_CENTER_Y_OFFSET: f32 = 1.0;
 const MEASUREMENT_WIRE_CLEARANCE: f32 = crate::tailwind::SPACING_1;
-// 3px keeps the anti-control ring open without biting into the 3px stroke.
-// The mask is painted after the glyph so the qubit wire never remains in the
-// hollow center.
 const ANTI_CONTROL_WIRE_MASK_RADIUS: f32 = 3.0;
 fn probability_hover_popup_ket(outcome: u32, span: usize) -> String {
     let width = span.clamp(1, 16);
@@ -233,8 +223,6 @@ impl QniApp {
             _ => None,
         });
         let mut preview_painted = false;
-        // Keep positions unchanged, but paint left columns behind the insert
-        // preview and right columns in front, regardless of editor list order.
         let gates =
             self.placed_gates
                 .iter()
@@ -269,20 +257,12 @@ impl QniApp {
             let edit_hover_visible = !self.library.active_locked();
             let circuit_fill = colors.background;
             if gate.kind.is_sampled_measurement() {
-                // qni shortens the input/output wire around a measurement
-                // dropzone and the meter's interior is opaque. Mask the
-                // circuit wire before painting hover chrome / SVG strokes /
-                // digit overlay so the hover side borders remain visible.
                 let mask_rect =
                     gate_rect.expand2(projection.time_axis().abs() * MEASUREMENT_WIRE_CLEARANCE);
                 painter.rect_filled(mask_rect, egui::CornerRadius::ZERO, circuit_fill);
             }
             if !fast_drag && edit_hover_visible && self.hovered_gate_id == Some(gate.id) {
                 let hover_outer = body_rect.expand(4.0);
-                // 接続線はゲート本体の下に描く。ホバー枠の内側を背景色で
-                // 塗りつぶすと、Control / AntiControl / Swap / Phase などの
-                // 透明なゲート内部を通る縦接続線まで消えてしまうため、
-                // 回路上のホバーは全ゲートで内部を塗らない線だけのリングにする。
                 painter.rect_stroke(
                     hover_outer,
                     hover_frame_corner_radius(gate.kind),
@@ -320,8 +300,6 @@ impl QniApp {
                     }
                 }
             } else if gate.kind == GateKind::SampleDisplay {
-                // The GPU overlay paints the sample tiles with transparent gaps
-                // between wires; a CPU body underneath would show through.
                 if self.probability_display_slot(gate.id).is_none() {
                     draw_sample_placeholder_tiles(painter, body_rect, colors);
                 }
@@ -374,9 +352,6 @@ impl QniApp {
         preview_painted
     }
 
-    /// qni greys out a conditional gate (`X<name`) whose flag is not 1
-    /// (`quantum-simulator-element.ts` sets `disabled`). `None` paints the
-    /// regular body: the gate is unconditional or not planned yet.
     fn conditional_gate_body(
         &self,
         gate: &PlacedGate,
@@ -417,8 +392,6 @@ impl QniApp {
         )))
     }
 
-    /// Repaint only the insertion footprint above panels, preserving the
-    /// circuit's left gate -> preview -> right gate order within that footprint.
     pub(crate) fn draw_insert_preview_overlay(
         &self,
         painter: &egui::Painter,
@@ -774,7 +747,6 @@ impl QniApp {
                 );
                 let center = gate_rect.center();
                 let sphere_radius = gate_rect.width().min(gate_rect.height()) * 0.5 - 1.0;
-                // 6px slack covers the 4px tip dot + 1px outline + AA fringe.
                 let outer = sphere_radius + 6.0;
                 Some(BlochOverlayInstance {
                     center: [center.x, center.y],
@@ -811,11 +783,6 @@ impl QniApp {
                 instances: measurement_digit_instances.into(),
                 viewport_min: [callback_rect.min.x, callback_rect.min.y],
                 viewport_size: [callback_rect.width(), callback_rect.height()],
-                // Surface is rgba8unorm (non-sRGB) — egui paints text using
-                // sRGB-encoded colours straight to the framebuffer, so we
-                // need to do the same for the digit to read identically.
-                // `Rgba::from(Color32)` would convert to linear and produce
-                // a desaturated digit.
                 zero_color: colors.semantic_off.to_normalized_gamma_f32(),
                 one_color: colors.semantic_on.to_normalized_gamma_f32(),
                 grabbed_color: colors.label.to_normalized_gamma_f32(),
@@ -856,8 +823,6 @@ impl QniApp {
                     gate_rect.center() + egui::vec2(0.0, MEASUREMENT_DIGIT_CENTER_Y_OFFSET);
                 Some(MeasurementDigitInstance {
                     center: [center.x, center.y],
-                    // Quad spans the full gate body, matching the Write gate digit
-                    // rect so Measurement and Write share the same SVG/SDF digit size.
                     half_extent: GATE_SIZE * 0.5,
                     slot,
                     grabbed: u32::from(dragging_gate_id == Some(gate.id)),
@@ -986,7 +951,7 @@ impl QniApp {
         let label_gap = crate::tailwind::SPACING_2;
         let col_gap = crate::tailwind::SPACING_3;
         let label_w = 12.0;
-        let value_chars = 8.0; // Matches WGSL VALUE_CHARS.
+        let value_chars = 8.0;
         let value_w = POPUP_GLYPH_CELL_W as f32 * value_chars;
         let value_h = POPUP_GLYPH_CELL_H as f32;
         let value_pitch = crate::tailwind::LEADING_5;
@@ -1206,7 +1171,7 @@ impl QniApp {
         let subtitle_gap = crate::tailwind::SPACING_1;
         let divider_gap = crate::tailwind::SPACING_3;
         let row_gap = crate::tailwind::SPACING_4;
-        let value_chars = 12.0; // Must match WGSL VALUE_CHARS; fits raw percent and compact log dB rows.
+        let value_chars = 12.0;
         let value_w = POPUP_GLYPH_CELL_W as f32 * value_chars;
         let value_h = POPUP_GLYPH_CELL_H as f32;
         let value_pitch = crate::tailwind::LEADING_5;
@@ -1270,10 +1235,6 @@ impl QniApp {
             colors.text,
         );
 
-        // Raw/log values come from the GPU Probability buffer via a
-        // dedicated render pass. CPU paints only static labels; no readback.
-        // Align the GPU-rasterised 16px-tall value cells with the
-        // egui-painted RAW / LOG labels in the same popup rows.
         let value_anchor = egui::pos2(value_x, raw_y + 2.0);
         let value_color = colors.text_strong.to_normalized_gamma_f32();
         let callback = ProbabilityPopupValueCallback {

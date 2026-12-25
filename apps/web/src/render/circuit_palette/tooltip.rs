@@ -11,12 +11,6 @@ use crate::constants::{PALETTE_ROW_Y, PALETTE_SIZE};
 use crate::layout::{palette_start_x, PaletteItem};
 
 impl QniApp {
-    /// Hover tooltip painted over the palette: a card with the
-    /// gate's full name, qni-style description paragraphs, and a mini
-    /// transformation diagram (input amplitudes → gate → output
-    /// amplitudes). Anchored below the hovered palette button, clamped
-    /// to the screen rect. No-op when nothing is hovered or while a
-    /// gate drag is in progress.
     pub(crate) fn draw_palette_tooltip(
         &self,
         painter: &egui::Painter,

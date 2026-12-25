@@ -6,8 +6,6 @@ import { checkDrift, pack, wgsl } from './app-source'
 
 const { GPUBufferUsage, GPUMapMode } = globals as typeof globalThis
 
-// Test-only reference scatters input amplitudes forward; the shader gathers
-// output amplitudes through the inverse map, so these are independent paths.
 for (const span of [1, 2, 3, 4, 16]) {
   for (const amount of [1, -1]) {
     for (const controlled of span === 16 ? [false] : [false, true]) {

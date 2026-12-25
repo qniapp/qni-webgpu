@@ -292,8 +292,6 @@ impl QniApp {
         let alpha = editor_underline_alpha(editor.reveal_started_at, now);
         self.paint_underline(ui.painter(), label, colors, alpha);
 
-        // Show 1-click parameter binding chips below the inline editor when
-        // shared parameters already exist in this circuit.
         let mut clicked_param_chip: Option<String> = None;
         let mut pointer_in_chip_area = false;
         if !self.circuit_params.is_empty() {

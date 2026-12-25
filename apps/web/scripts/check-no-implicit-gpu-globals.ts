@@ -4,8 +4,6 @@ const browserConstants = new Set([
   'GPUBufferUsage', 'GPUMapMode', 'GPUShaderStage', 'GPUTextureUsage', 'GPUColorWrite',
 ])
 
-// Resolve lexical bindings, not the DOM declarations of property names: webgpu.globals
-// deliberately has the same property types as globalThis without being globalThis.
 export function implicitGpuGlobals(program: ts.Program, source: ts.SourceFile): string[] {
   const checker = program.getTypeChecker()
   const violations: string[] = []

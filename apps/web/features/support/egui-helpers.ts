@@ -8,8 +8,6 @@ import type { CanvasPixel, DragPreviewProbe, PixelSamplePoint, Point } from './s
 
 export { getPaletteGateCenter }
 
-// 全パレット・コメントブロックなしの横レイアウト用。
-// ワイヤ座標はパネル内、セル座標はキャンバス内（幅 656px 以上）。
 export const getCircuitWireY = (cssWidth: number, wire = 0): number =>
   UI_CONSTANTS.LINE_Y + fullPaletteCircuitOffsetY(cssWidth) + wire * UI_CONSTANTS.LINE_GAP
 
@@ -38,8 +36,6 @@ type WaitForCanvasContentOptions = ReadCanvasContentStatsOptions & { timeout?: n
 type ScreenshotWithRetryOptions = NonNullable<Parameters<Locator['screenshot']>[0]> & { waitForStateVector?: boolean }
 type ArtifactWorld = { artifactDir?: string } | null | undefined
 
-// 起動が固まった場合、`bootstrap.ts` の監視が 15 秒後に一度だけ自動で読み込み
-// 直す。その分の余裕を含めた待ち時間にする。
 export const DEFAULT_READY_TIMEOUT_MS = 30_000
 export const DEFAULT_CANVAS_CONTENT_TIMEOUT_MS = 5_000
 export const DEFAULT_ARTIFACT_DIR = path.join(os.tmpdir(), 'qni-web-cucumber')
@@ -73,8 +69,6 @@ export const waitForAppReady = async (page: Page, timeout = DEFAULT_READY_TIMEOU
       pageError,
     ])
   } catch (error) {
-    // 起動待ちの失敗は「どの段階で止まったか」が分からないと切り分けできない。
-    // 起動段階フラグとキャンバスの実サイズを添えて投げ直す。
     const state = await page.evaluate(() => {
       const canvas = document.getElementById('egui-canvas')
       return {
@@ -520,9 +514,6 @@ export const getDragPreviewAboveStatePanelProbe = (
   const source = getPaletteGateCenter(cssWidth, 0)
   const gateSize = UI_CONSTANTS.GATE_SIZE
 
-  // qni reference: `circle_notation` is rendered with `padding_x: 16,
-  // padding_y: 20` (`apps/www/app/views/circuits/show.html.erb:66-67`),
-  // matching the palette's `px-4 py-5`. Mirror that on the egui side.
   const statePaddingY = 20
 
   const columns = 4

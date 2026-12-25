@@ -112,8 +112,6 @@ export const waitForValue = async <Value>(
   throw new Error(`${failureMessage} (timeout ${timeout} ms)`)
 }
 
-// 「出ないこと」を確かめるテストもあるため、時間切れでも最後に観測した値を返す版。
-// 例: 確率表示のパーセント表記が出ない spec は、待ってから画素数の少なさを見る。
 export const pollForValue = async <Value>(
   read: () => Promise<Value>,
   done: (value: Value) => boolean,

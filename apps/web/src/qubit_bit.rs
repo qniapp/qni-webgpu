@@ -1,8 +1,3 @@
-/// GPU の量子状態計算が使うビット位置（state index のビット番号。`1 << value` で立つ）。
-///
-/// エディタのワイヤ番号（上から下へ 0 始まり）と並びが一致し、最上段ワイヤ q0 が
-/// 最下位ビット（LSB、Quirk/標準のリトルエンディアン）に対応する。`to_qubit_bit` の wire 恒等変換・
-/// 制御マスク・表示ブロックのスパンから生まれ、ビット位置は量子ビット数未満（量子ビット数 ≤ 32 なので 0..=31）に収まる。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(transparent)]
 pub(crate) struct QubitBit {
@@ -18,10 +13,6 @@ impl QubitBit {
         self.value
     }
 
-    /// このビット位置だけを立てたビットマスク。
-    ///
-    /// ビット位置が 32 未満であることを前提に `1u32 << value` を返す。この前提は
-    /// 生成元の範囲（量子ビット数 ≤ 32）から満たされる。
     pub(crate) const fn mask(self) -> u32 {
         1u32 << self.value
     }

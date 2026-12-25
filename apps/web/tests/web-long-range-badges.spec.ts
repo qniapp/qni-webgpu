@@ -45,17 +45,14 @@ test('off-screen long-range badges jump between q0 and q15 and drag edge auto-sc
 
   const badgeX = await readCellX(1, 0)
 
-  // Click the bottom ↓q15 badge to jump down to q15
   await page.mouse.click(badgeX, 620 - 14)
   await expect.poll(() => readCellY(1, 15)).toBeLessThan(610)
   await expect.poll(() => readCellY(1, 15)).toBeGreaterThan(240)
 
-  // Click the top ↑q0 badge (just below the floating palette) to jump back up to q0
   await page.mouse.click(badgeX, 254)
   await expect.poll(() => readCellY(1, 0)).toBeGreaterThan(240)
   await expect.poll(() => readCellY(1, 0)).toBeLessThan(460)
 
-  // Drag H at (0, 0) to the bottom edge of the viewport to verify drag edge auto-scroll
   const hX = await readCellX(0, 0)
   const hY = await readCellY(0, 0)
   await page.mouse.move(hX, hY)

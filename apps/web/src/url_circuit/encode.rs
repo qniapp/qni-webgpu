@@ -6,20 +6,6 @@ use crate::qubit_count::QubitCount;
 
 use super::EMPTY_CIRCUIT_JSON;
 
-/// Serialise the circuit to qni's `{"cols":[...]}` JSON shape. Returns
-/// `EMPTY_CIRCUIT_JSON` if there are no gates, no blocks, and no title.
-///
-/// Each entry of `cols` is one column; each column is an array indexed
-/// by wire (qubit) number, with `1` for an empty wire and the gate's
-/// token otherwise. Trailing `1`s in a column are stripped to match
-/// Quirk / qni's compact JSON; a column with no gates at all (which
-/// shouldn't happen post-`compact_empty_steps`) becomes `[1]`.
-///
-/// Each circuit block is written as an `["{<label>"]` column before its
-/// first column and a `["}"]` column after its last one.
-///
-/// A non-empty `title` follows `cols` as in qni's `toJson`:
-/// `{"cols":[...],"title":"..."}`.
 pub(crate) fn circuit_to_json(
     placed_gates: &[PlacedGate],
     blocks: &CircuitBlocks,
@@ -46,7 +32,6 @@ pub(crate) fn circuit_to_json_with_params(
         return EMPTY_CIRCUIT_JSON.to_string();
     }
     let mut cols = gate_columns_json(placed_gates, None, qubit_count, blocks.column_count());
-    // Insert markers back to front so earlier column indices stay valid.
     for block in blocks.iter().rev() {
         debug_assert!(
             !block.label().is_empty(),
@@ -134,7 +119,6 @@ fn gate_columns_json(
                 gate.angle.as_ref(),
                 resolve_params,
             );
-            // qni `gate-element-helpers.js` `tI` / `tF`: `X<name` / `Measure>name`.
             if let Some(flag) = &gate.flag {
                 token.push_str(&flag.token_suffix());
             }
@@ -153,13 +137,6 @@ fn gate_columns_json(
     cols
 }
 
-/// Map a gate kind + span + optional angle string to its URL token.
-///
-/// `angle` is `Some` only for parametric gates and is emitted as
-/// `Base(<angle>)` with `/` replaced by `_` so the literal fits cleanly
-/// into URL fragments — mirroring qni's `phase-gate-element.ts::toJson`.
-/// Palette drops store the explicit default `π/2`; `None` is kept for bare
-/// legacy tokens and emits bare `"Base"`.
 fn gate_token(
     kind: GateKind,
     span: usize,

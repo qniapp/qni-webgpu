@@ -1,5 +1,3 @@
-//! 次の所有権移動で変わり得る開始・時刻・計画更新の経路を固定する。
-
 use super::*;
 use crate::shared::test_clock::with_times;
 use std::time::Duration;
@@ -34,8 +32,6 @@ fn validation_failure(
     expected.status = StatusState::Failed(GpuFailure::Other(message));
     expected.run_id = None;
     expected.slots = Default::default();
-    // 開始前の検査失敗は旧 uploads・開始時刻・refresh・世代を保持する。
-    // 時刻取得にも到達しない。開始時刻が残る現状を修正せず固定する。
     with_times(&[], || app.start_external_gpu_run(ctx));
     (state(&app), expected)
 }
@@ -196,12 +192,10 @@ fn start_while_running_is_noop_even_with_invalid_qubit_count() {
 #[test]
 fn toolbar_clear_on_identical_empty_circuit_changes_only_status_in_run_state() {
     let (mut app, ctx) = app();
-    // 空回路の直列化結果を先に確定し、Clear 後の履歴確定を早期 return させる。
     app.commit_current_circuit_unchecked(&ctx);
     seeded(&mut app);
     let mut expected = state(&app);
     expected.status = StatusState::Idle;
-    // 同一回路の確定では受理権も開始時刻も残る。今回これを修正しない。
     let mut position = egui::Pos2::ZERO;
     let draw = |app: &mut QniApp, root_ui: &mut egui::Ui, position: &mut egui::Pos2| {
         egui::CentralPanel::default().show(root_ui, |ui| {
@@ -244,13 +238,11 @@ fn completed_override_then_matching_display_success_leaves_plan_clean_and_refres
     });
     expected.status = StatusState::Completed;
     expected.generation = 8;
-    // 表示成功後にも override の更新要求が残る現状を固定する。
     expected.refresh_pending = true;
     inject_valid_batches(RESPONSE);
     super::super::super::test_hooks::inject_external_gpu_status(ExternalGpuStatus::Completed {
         duration: Duration::from_secs(99),
     });
-    // override が開始時刻を消すので、完了処理は二回時刻を取得する。
     let (_, remaining) = with_times(&[20.0, 23.0], || poll(&mut app, &ctx, Ok(RESPONSE.into())));
     assert_eq!(
         (

@@ -53,13 +53,9 @@ pub(crate) const QNI_TOOLBAR_TUTORIAL_GEOMETRY_JSON: &str = "__qniToolbarTutoria
 #[cfg(target_arch = "wasm32")]
 pub(crate) const QNI_TOOLBAR_TOOLTIP_TEXT: &str = "__qniToolbarTooltipText";
 
-/// 起動完了フラグ。最初のフレームを描画した時点で立てる。
-/// `bootstrap.ts` の `start()` 呼び出し直後に立てると、eframe が canvas の
-/// イベントリスナを張る前にテストがクリックしてしまい入力が失われる。
 #[cfg(target_arch = "wasm32")]
 pub(crate) const QNI_EGUI_READY: &str = "__eguiReady";
 
-/// 起動の進行段階。起動が固まったときに、どこで止まったかを切り分けるために publish する。
 #[cfg(target_arch = "wasm32")]
 pub(crate) const QNI_STARTUP_STAGE: &str = "__qniStartupStage";
 
@@ -76,7 +72,6 @@ pub(crate) fn set_window_value(name: &str, value: &JsValue) {
     set_property(window.as_ref(), name, value);
 }
 
-/// 最初のフレーム描画後に一度だけ起動完了フラグを立てる。
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn mark_egui_ready() {
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -89,7 +84,6 @@ pub(crate) fn mark_egui_ready() {
     set_startup_stage("first-frame");
 }
 
-/// 起動の進行段階を publish する。値は `runner-start` / `app-new` / `first-frame`。
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn set_startup_stage(stage: &str) {
     set_window_value(QNI_STARTUP_STAGE, &JsValue::from_str(stage));

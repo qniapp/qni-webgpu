@@ -173,7 +173,6 @@ test('GPU mode Sample shows unlit grey tiles before Qiskit results', async ({ pa
   expect(pixelRgbDistance(pixel.tile, SAMPLE_UNLIT_FILL)).toBeLessThan(8)
 })
 
-// At the default 1000px width the state panel covers the lower Sample8 tiles.
 test.describe('GPU mode Sample8 at 1280x800', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 

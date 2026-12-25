@@ -2,11 +2,6 @@ use eframe::egui;
 
 use super::CircuitOrientation;
 
-/// Maps circuit space (x = time, y = wire) to the screen. Horizontal is a
-/// translation; vertical is the same translation after a 90° clockwise
-/// rotation, so time runs down and later wires sit further left. Text and
-/// gate glyphs are never rotated: callers project anchor points and rects
-/// and draw upright inside them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct CircuitProjection {
     orientation: CircuitOrientation,

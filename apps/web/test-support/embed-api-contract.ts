@@ -10,7 +10,6 @@ export type EmbedSettings = {
   showRestartButton?: boolean
 }
 
-/** Real asset origin: route interception is deliberately limited to the host HTML. */
 export class EmbedContractHost {
   private static server: Server | undefined
   static assetURL: string
@@ -67,8 +66,6 @@ export class EmbedContractHost {
         </script></body></html>`,
     }))
     await page.goto('/host/embed-contract')
-    // Routed HTML has no network address-space classification. Current Chrome
-    // therefore needs explicit permission to reach the real loopback listener.
     await page.context().grantPermissions(['local-network-access'], { origin: new URL(page.url()).origin })
     await page.evaluate(async assetURL => {
       const w = window as any

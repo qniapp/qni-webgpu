@@ -79,8 +79,6 @@ impl ParametricAngle {
         normalize_fraction(reduced_num, reduced_den).unwrap_or_default()
     }
 
-    /// Approximate angle in units of `π / steps_per_pi` (wrapped into `0..=2*steps_per_pi`
-    /// when `wrap_positive` is true, or signed otherwise).
     pub(crate) fn to_pi_steps(self, steps_per_pi: u32, wrap_positive: bool) -> i32 {
         let raw = (f64::from(self.numerator) * f64::from(steps_per_pi)
             / f64::from(self.denominator.get()))
@@ -105,8 +103,6 @@ impl ParametricAngle {
     }
 }
 
-/// Symbolic reference to a named circuit parameter with a rational scalar factor:
-/// `(coeff_num / coeff_den) * name` (e.g., `γ`, `-γ`, `2γ`, `γ/2`, `3γ/4`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct ParamRef {
     pub(crate) name: String,
@@ -138,8 +134,6 @@ impl ParamRef {
     }
 }
 
-/// Gate angle expression: either a fixed rational multiple of `π` or a named
-/// shared parameter with an optional rational coefficient.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum AngleExpr {
     Fixed(ParametricAngle),
@@ -208,8 +202,6 @@ impl AngleExpr {
     }
 }
 
-/// Insertion-ordered map of shared circuit parameter names to their current
-/// `ParametricAngle` values.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct CircuitParameters {
     entries: Vec<(String, ParametricAngle)>,

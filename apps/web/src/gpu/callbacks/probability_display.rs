@@ -35,7 +35,6 @@ pub(crate) struct ProbabilityDisplayCallback {
 }
 
 impl ProbabilityDisplayCallback {
-    /// クリップ済みコールバック矩形の左上。各成分は 0 以上。
     pub(crate) fn clipped_callback_origin(clipped_callback: egui::Rect) -> [f32; 2] {
         assert!(clipped_callback.min.x >= 0.0 && clipped_callback.min.y >= 0.0);
         [clipped_callback.min.x, clipped_callback.min.y]

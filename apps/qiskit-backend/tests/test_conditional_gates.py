@@ -13,7 +13,6 @@ from qni_qiskit_backend.runners import (
 )
 from test_axis_detectors import FakeCircuit as AxisFakeCircuit, MATRICES, single_gate
 
-
 class FakeCircuit(AxisFakeCircuit):
     def __getattr__(self, name):
         if name in {"y", "sx", "tdg", "p", "rx", "ry", "rz"}:
@@ -29,16 +28,13 @@ class FakeCircuit(AxisFakeCircuit):
     def save_probabilities(self, qargs, *, label):
         self.ops.append(("probability", qargs, label))
 
-
 def build(columns, qubits=1):
     qc = FakeCircuit()
     apply_columns_to_qiskit(qc, columns, qubits)
     return qc.ops
 
-
 WRITE = [("measure", 0, 0), ("measure", 0, "flag_0")]
 IFABLE = ("H", "X", "Y", "Z", "√X", "S", "S†", "T", "T†")
-
 
 class ConditionalFakeTests(unittest.TestCase):
     def test_plain_measure_unchanged(self):
@@ -135,7 +131,6 @@ class ConditionalFakeTests(unittest.TestCase):
         self.assertEqual(qc.ops, WRITE + [("if", "flag_0", 1), ("x", 1), ("end_if",),
                                         ("probability", [1], "probability:7")])
 
-
 def gate_case(token, controls):
     def test(self):
         target = len(controls)
@@ -144,16 +139,13 @@ def gate_case(token, controls):
                          WRITE + [("if", "flag_0", 1)] + plain + [("end_if",)])
     return test
 
-
 setattr(ConditionalFakeTests, "test_sqrt_x_url_alias", gate_case("X^½", []))
-
 
 for _token in IFABLE:
     for _label, _controls in (("bare", []), ("positive", ["•"]),
                               ("negative", ["◦"]), ("mixed", ["•", "◦"])):
         setattr(ConditionalFakeTests, f"test_gate_{IFABLE.index(_token)}_{_label}",
                 gate_case(_token, _controls))
-
 
 def invalid_case(token):
     def test(self):
@@ -165,12 +157,9 @@ def invalid_case(token):
         self.assertIsInstance(error, CircuitBuildError)
     return test
 
-
-# GateFlag::split_token rejects non-ifable suffixes, even blank suffixes.
 for _index, _token in enumerate(("P<a", "P(π_2)<a", "Rx<a", "Ry<a", "Rz<a",
                                  "Rx(π_2)<a", "P< ", "Measure<a", "Swap<a", "X>a")):
     setattr(ConditionalFakeTests, f"test_reject_non_ifable_{_index}", invalid_case(_token))
-
 
 def immutable_case(later):
     def test(self):
@@ -178,11 +167,9 @@ def immutable_case(later):
         self.assertEqual(ops[-3:], [("if", "flag_0", 1), ("x", 0), ("end_if",)])
     return test
 
-
 for _label, _later in (("other_name", [["Measure>b"]]), ("plain", [["Measure"]]),
                         ("reset", [["ZDetectControlReset"]])):
     setattr(ConditionalFakeTests, f"test_source_immutable_after_{_label}", immutable_case(_later))
-
 
 def basis_case(token, initial, expected):
     def test(self):
@@ -194,13 +181,11 @@ def basis_case(token, initial, expected):
         self.assertEqual(basis, [None, expected])
     return test
 
-
 for _token, _initial, _expected in (("X", 0, None), ("Y", 1, None), ("H", 0, None),
                                     ("√X", 0, None), ("Z", 1, 1), ("S", 0, 0),
                                     ("T†", None, None)):
     setattr(ConditionalFakeTests, f"test_basis_join_{IFABLE.index(_token)}",
             basis_case(_token, _initial, _expected))
-
 
 REFERENCE_MATRICES = {
     **{key.upper(): value for key, value in MATRICES.items()},
@@ -209,13 +194,11 @@ REFERENCE_MATRICES = {
     "√X": (((1+1j)/2, (1-1j)/2), ((1-1j)/2, (1+1j)/2)),
 }
 
-
 def controlled(state, wire, matrix, controls, antis):
     transformed = single_gate(state, wire, matrix)
     return [transformed[i] if all(i & (1 << c) for c in controls)
             and all(not i & (1 << c) for c in antis) else value
             for i, value in enumerate(state)]
-
 
 def split_measurement(branch, wire, name=None):
     weight, flags, state = branch
@@ -231,7 +214,6 @@ def split_measurement(branch, wire, name=None):
             updated[name] = outcome
         result.append((weight * probability, updated, normalized))
     return result
-
 
 def exact(columns, qubits, *, normalize=True):
     branches = [(1.0, {}, [1+0j] + [0j] * ((1 << qubits)-1))]
@@ -266,7 +248,6 @@ def exact(columns, qubits, *, normalize=True):
     total = sum(p for p, _, _ in branches)
     return [(p/total, flags, state) for p, flags, state in branches] if normalize and total else branches
 
-
 def density(branches, wire):
     result = [[0j, 0j], [0j, 0j]]
     for weight, _, state in branches:
@@ -278,15 +259,11 @@ def density(branches, wire):
                         result[row][col] += weight * pair[row] * pair[col].conjugate()
     return result
 
-
 def probabilities(branches, qubits):
     return [sum(p * abs(state[i])**2 for p, _, state in branches) for i in range(1 << qubits)]
 
-
-# BB84-style: retain two independent random choices while reusing/resetting q0.
 BB84 = [["H"], ["Measure>aliceX"], ["X<aliceX"], ["H"], ["Measure>aliceH"],
         ["X<aliceH"], [1, "X<aliceX"], [1, "H<aliceH"]]
-# Teleport an arbitrary complex input T H|0> using two classical corrections.
 TELEPORT = [["H", "H"], ["T"], [1, "•", "X"], ["•", "X"], ["H"],
             ["Measure>phase", "Measure>flip"], [1, 1, "X<flip"], [1, 1, "Z<phase"]]
 TELEPORT_DECODED = TELEPORT + [[1, 1, "T†"], [1, 1, "H"]]
@@ -295,7 +272,6 @@ OVERWRITE = [["X"], ["Measure>a", "Measure>a"], [1, "X<a"]]
 SAME_COLUMN = [["X"], ["Measure>a", "X<a"], [1, "X<a"]]
 POSTSELECT = [["H"], ["Measure>a"], [1, "X<a"], ["|1⟩⟨1|"]]
 INTERLEAVED = [["H"], ["Measure>a"], ["|1⟩⟨1|"], ["Measure>b"], [1, "X<b"]]
-
 
 class ConditionalReferenceTests(unittest.TestCase):
     def test_webgpu_applied(self):
@@ -314,10 +290,8 @@ class ConditionalReferenceTests(unittest.TestCase):
         expected = [[0.5, cmath.exp(-1j*math.pi/4)/2], [cmath.exp(1j*math.pi/4)/2, 0.5]]
         self.assertLess(max(abs(rho[r][c]-expected[r][c]) for r in range(2) for c in range(2)), 1e-12)
 
-
     def test_teleportation_decodes_to_zero(self):
         self.assertLess(abs(density(exact(TELEPORT_DECODED, 3), 2)[0][0]-1), 1e-12)
-
 
 class ConditionalAerTests(unittest.TestCase):
     @classmethod
@@ -357,8 +331,6 @@ class ConditionalAerTests(unittest.TestCase):
         self.assertLess(max(abs(a-b) for a, b in zip(actual, expected)), 1e-9)
 
     def test_amplitude_is_one_saved_trajectory_not_mean_amplitudes(self):
-        # save_amplitudes(pershot=False), unlike the other saves, returns one
-        # trajectory. Do not manufacture a pure state from a mixed ensemble.
         columns = [["H"], ["Measure>a"], ["H"]]
         response = self.run_columns(columns, 1, {"amplitudes": [{
             "gate_id": 1, "column": 2, "span": 1, "base_bit": 0,
@@ -369,13 +341,10 @@ class ConditionalAerTests(unittest.TestCase):
                     for _, _, state in exact(columns, 1))
         self.assertLess(error, 1e-9)
 
-
 def histogram_case(columns, qubits):
     def test(self):
         histogram = self.run_columns(columns, qubits)["histogram"]
         expected = probabilities(exact(columns, qubits), qubits)
-        # Whole-dict comparison includes stripping flag bits, aggregating shots,
-        # retaining quantum-register endianness, and rejecting auxiliary keys.
         total = sum(histogram.values())
         actual = {key: count/max(total, 1) for key, count in histogram.items()}
         wanted = {format(i, f"0{qubits}b"): p for i, p in enumerate(expected) if p > 1e-12}
@@ -384,7 +353,6 @@ def histogram_case(columns, qubits):
                     + [abs(total/8192-survival)])
         self.assertLessEqual(error, 0.05, (actual, wanted))
     return test
-
 
 def display_case(columns, qubits, wire, kind):
     def test(self):
@@ -404,7 +372,6 @@ def display_case(columns, qubits, wire, kind):
         self.assertLessEqual(max(abs(a-b) for a, b in zip(actual, expected)), 0.05)
     return test
 
-
 for _label, _columns, _qubits, _wire in (
     ("reuse", REUSE, 2, 1), ("overwrite", OVERWRITE, 2, 1),
     ("same_column", SAME_COLUMN, 2, 1), ("bb84", BB84, 2, 1),
@@ -420,15 +387,11 @@ for _label, _columns, _qubits, _wire in (
     for _kind in ("probability", "bloch", "densities"):
         setattr(ConditionalAerTests, f"test_{_kind}_{_label}", display_case(_columns, _qubits, _wire, _kind))
 
-
 for _index, _token in enumerate(IFABLE):
-    # Off-axis input distinguishes all nine outputs and the identity; an
-    # eigenstate such as |+i> would hide a missing Y or an H/X/Z mix-up.
     _columns = [["X", "H"], [1, "T"], [1, "H"], [1, "T"],
                 ["Measure>a"], [1, _token + "<a"]]
     setattr(ConditionalAerTests, f"test_gate_density_{_index}",
             display_case(_columns, 2, 1, "densities"))
-
 
 if __name__ == "__main__":
     unittest.main()

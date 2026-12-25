@@ -1,12 +1,7 @@
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct CircuitDocument {
-    /// Outer = columns, inner = per-wire entries, `None` for the `1`
-    /// empty marker.
     pub(super) cols: Vec<Vec<Option<String>>>,
-    /// Optional insertion-ordered `"params": {"γ": "3π_4", ...}` entries.
     pub(super) params: Vec<(String, String)>,
-    /// Trimmed like qni's `(circuit.title || '').trim()`; empty when the
-    /// payload has no title.
     pub(super) title: String,
 }
 
@@ -20,7 +15,6 @@ pub(super) fn parse_circuit_document(s: &str) -> Option<CircuitDocument> {
     p.expect(b'{')?;
     loop {
         p.skip_ws();
-        // `JSON.parse` keeps the last value of a duplicated key.
         match p.parse_string()?.as_str() {
             "cols" => {
                 p.skip_ws();
@@ -61,9 +55,6 @@ pub(super) fn parse_circuit_document(s: &str) -> Option<CircuitDocument> {
     })
 }
 
-/// JavaScript's `String.prototype.trim`. Rust's `char::is_whitespace`
-/// (Unicode `White_Space`) also matches NEL (U+0085), which JavaScript
-/// keeps, and misses the byte order mark, which JavaScript trims.
 fn trim_js(s: &str) -> &str {
     s.trim_matches(|c: char| (c.is_whitespace() && c != '\u{85}') || c == '\u{FEFF}')
 }
@@ -127,8 +118,6 @@ impl<'a> Parser<'a> {
             }
         }
     }
-    /// The code point of a `\uXXXX` escape whose `\u` was already consumed.
-    /// A high surrogate must be followed by a `\uXXXX` low surrogate.
     fn parse_unicode_escape(&mut self) -> Option<char> {
         let unit = self.parse_hex4()?;
         if !(0xD800..0xDC00).contains(&unit) {
@@ -304,8 +293,6 @@ mod tests {
         );
     }
 
-    // qni's `(circuit.title || '').trim()` would silently drop a falsy
-    // title, but a non-string title is malformed qni JSON, so reject it.
     #[test]
     fn null_title_is_rejected() {
         assert_eq!(title(r#"{"cols":[],"title":null}"#), None);

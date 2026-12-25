@@ -40,8 +40,6 @@ fn gate_matrix(kind: GateKind) -> GateMatrix {
         | GateKind::XDetector
         | GateKind::YDetector
         | GateKind::Spacer => GateMatrix {
-            // Write1 is mode-driven. Write0, detectors, and spacers leave this
-            // unused matrix as identity.
             m00: [1.0, 0.0],
             m01: [0.0, 0.0],
             m10: [0.0, 0.0],
@@ -177,8 +175,6 @@ pub(crate) struct GateParams {
     control_mask: u32,
     control_value: u32,
     mode: u32,
-    /// Measurement aux slot whose sampled outcome must be 1 for the gate to
-    /// apply (qni `X<name`), or `GATE_UNCONDITIONAL`.
     condition_slot: u32,
     _pad: [u32; 2],
 }

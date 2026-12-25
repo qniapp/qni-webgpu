@@ -30,13 +30,8 @@ impl GateSpan {
         self.value.get()
     }
 
-    /// 種類別の上限（[`GateKind::max_resizable_span`]）と利用可能ワイヤ数で切り詰めた
-    /// 新しいスパンを返す。`span.clamp(1, 16).min(qubits − wire)` 系をここに集約する。
-    /// `available_wires` は、ステップ展開では `qubits − wire`、エディタ側では
-    /// `capacity − wire`（いずれも飽和減算）を渡す。
     pub(crate) fn clamped_for(self, kind: GateKind, available_wires: usize) -> Self {
         let max_span = kind.max_resizable_span(available_wires);
-        // `max_resizable_span` も `self.get()` も 1 以上なので min は 1 以上。
         let clamped = self.get().min(max_span);
         Self::try_new(clamped).expect("clamped span is at least 1")
     }

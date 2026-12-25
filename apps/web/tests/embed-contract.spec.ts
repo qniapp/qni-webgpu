@@ -6,7 +6,6 @@ const H = '{"cols":[["H"]]}'
 const SIGNED = '{"cols":[["H"],["Z"]]}'
 const METHODS = ['circuitJSON', 'preferredHeight', 'selectStep', 'selectedStep', 'stepCount', 'readStateVector'] as const
 
-// Each worker owns a real second HTTP listener, never a fixed port or routed asset.
 test.beforeAll(() => Host.listen())
 test.afterAll(() => Host.close())
 test.beforeEach(async ({ page }) => Host.open(page))
@@ -160,7 +159,6 @@ test('eleven distinct four-qubit circuits remain isolated through immediate sele
       cols: [Array(4).fill('|0>'), Array.from({ length: 4 }, (_, bit) => (index + 1) & (1 << bit) ? 'X' : 1)],
     }))
     await Promise.all(circuits.map(circuit => w.start(circuit, { palette: [], showStatePanel: false })))
-    // Change every selection before issuing concurrent reads in a different order.
     const order = [10, 0, 8, 1, 6, 2, 4, 3, 5, 7, 9]
     w.runners.forEach((runner: any) => runner.selectStep(1))
     const finals = await Promise.all(order.map(async index => ({
@@ -285,7 +283,6 @@ for (const action of ['pointer', 'Enter', 'Space'] as const) {
     await Host.frames(page)
     const canvas = Host.canvas(page)
     if (action === 'pointer') {
-      // Same default 560px state-panel geometry as embed.spec.ts.
       await canvas.click({ position: { x: 480 + 280 - 32, y: 640 - 64 - 8 - 160 - 16 } })
     } else {
       await canvas.focus()

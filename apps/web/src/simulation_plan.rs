@@ -1,9 +1,3 @@
-//! GPU simulation-plan construction.
-//!
-//! No quantum math runs here. These helpers only linearise placed gates into
-//! the ordered WebGPU op stream, then validate that the fixed GPU buffers can
-//! hold the plan. Per AGENTS.md, production simulation remains GPU-only.
-
 #[cfg(test)]
 mod arith_tests;
 mod arithmetic_field;

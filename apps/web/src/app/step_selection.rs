@@ -1,5 +1,3 @@
-//! Semantic column selection shared by the UI and embed runner.
-
 use eframe::egui;
 
 use super::{CircuitColumnIndex, QniApp};
@@ -13,8 +11,6 @@ impl QniApp {
         })
     }
 
-    /// Embed edits show the complete result rather than the startup snapshot.
-    /// Standalone editing retains its explicitly locked step.
     pub(crate) fn follow_embed_edit(&mut self) {
         if matches!(self.mode, super::AppMode::Embed { .. }) {
             self.breakpoint_step = None;
@@ -22,13 +18,11 @@ impl QniApp {
         }
     }
 
-    /// Committed JSON columns, excluding block markers and editor padding.
     pub(crate) fn step_count(&self) -> usize {
         crate::url_circuit::summarize_circuit_json(&self.library.active().circuit_json)
             .map_or(0, |summary| summary.columns)
     }
 
-    /// The effective locked step (-1 before all columns); unselected empty circuits return None.
     pub(crate) fn selected_step(&self) -> Option<i64> {
         if self.breakpoint_step == Some(CircuitColumnIndex::INITIAL) {
             return Some(-1);

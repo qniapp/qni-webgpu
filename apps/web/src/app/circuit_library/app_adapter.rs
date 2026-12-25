@@ -1,5 +1,3 @@
-//! QniApp integration for circuit library operations.
-
 use eframe::egui;
 
 use super::storage::{

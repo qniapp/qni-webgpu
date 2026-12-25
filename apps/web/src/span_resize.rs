@@ -1,10 +1,3 @@
-//! Shared resizable-span handle component for Probability / QFT / QFT† / Amplitude / Density gates.
-//!
-//! This module owns the small cyan top/bottom handles as one component:
-//! body selection, hit testing, drag construction, animation easing, and paint.
-//! Gate-specific code only decides whether a gate is resizable and how far the
-//! span may grow.
-
 use eframe::egui;
 
 use crate::app::{GateId, PlacedGate, SpanResizeDrag, SpanResizeEdge, SpanResizeHandle, WireIndex};
@@ -26,9 +19,6 @@ pub(crate) fn span_resize_ease_out_back(t: f32) -> f32 {
     1.0 + C3 * u * u * u + C1 * u * u
 }
 
-/// The visual body that owns the resize handles. Amplitude uses the centred
-/// matrix draw area; Density uses its square canvas (the whole visible rect),
-/// and fixed-width gates clamp the 60% policy to the 24 px minimum.
 pub(crate) fn span_resize_body_rect(
     kind: GateKind,
     span: usize,
@@ -41,9 +31,6 @@ pub(crate) fn span_resize_body_rect(
     }
 }
 
-/// Resize-handle bounding box for any resizable-span gate edge. The 6 px-tall
-/// pill keeps the Probability-display 24 px minimum, then scales to 60% of the
-/// supplied body width for wide Amplitude / Density displays.
 fn span_resize_handle_rect(body_rect: egui::Rect, edge: SpanResizeEdge) -> egui::Rect {
     let cx = body_rect.center().x;
     let cy = match edge {
@@ -61,10 +48,6 @@ fn span_resize_handle_rect(body_rect: egui::Rect, edge: SpanResizeEdge) -> egui:
 
 fn span_resize_handle_hit_rect(body_rect: egui::Rect, edge: SpanResizeEdge) -> egui::Rect {
     let rect = span_resize_handle_rect(body_rect, edge);
-    // The visible pill scales up to 1.25× while hovered/active; keep the
-    // pointer target matched to the largest visual state. Horizontal padding
-    // is `(1.25 - 1.0) / 2` of the unscaled width, with the old 24 px handle's
-    // 3 px padding retained as a floor.
     let expanded = rect.expand2(egui::vec2(
         (rect.width() * SPAN_RESIZE_HANDLE_MAX_SCALE_PAD_RATIO).max(3.0),
         1.0,

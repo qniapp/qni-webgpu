@@ -1,6 +1,3 @@
-//! Gate input — egui pointer adapter for `DragController` plus the
-//! drag-time repaint throttle. Independent of the state panel.
-
 use eframe::egui;
 use std::time::Duration;
 
@@ -39,9 +36,6 @@ impl QniApp {
         }) else {
             return;
         };
-        // egui's Touch cancellation does not release its emulated pointer.
-        // Reset it without synthesizing a release (which could click a widget).
-        // A newer touch in the same frame already owns the pointer state.
         if !has_new_touch {
             ctx.input_mut(|input| input.pointer = Default::default());
         }
@@ -71,30 +65,18 @@ impl QniApp {
         let pos = pointer.latest_pos();
         let pointer_down = pointer.primary_down();
         let pointer_pressed = pointer.primary_pressed();
-        // An earlier release in this frame must not drop a newer held press.
         let pointer_released = pointer.primary_released() && !pointer_down;
 
         let pointer_start = pointer_pressed || (pointer_down && !self.pointer_was_down);
         self.pointer_was_down = pointer_down;
         let gesture_active = self.dragging.is_some() || self.circuit_block_drag.is_some();
         if gesture_active && ctx.input(|input| input.key_pressed(egui::Key::Escape)) {
-            // Undo while a gesture is in progress restores its checkpoint
-            // without moving back through completed edits. Keep the fixed
-            // column selection, which the circuit reload otherwise clears.
             let breakpoint_step = self.breakpoint_step;
             self.circuit_block_drag = None;
             self.undo_circuit(ctx);
             self.breakpoint_step = breakpoint_step;
             return;
         }
-        // `local_pos` is the cursor in *circuit space* — the same
-        // coordinate frame the gate draw position lives in. We undo the
-        // projection (time scroll, restricted-palette shift, and the
-        // vertical layout's rotation) here once so every downstream
-        // hit-test (gate body, slot snap, step preview, palette drop on
-        // circuit) gets a cursor it can compare directly against the gate
-        // draw position. Palette pickup itself uses `pos` (screen) so it
-        // isn't affected by the projection.
         let projection = self.circuit_projection(content_rect, self.circuit_scroll_time);
         let local_pos = pos.map(|p| projection.to_local(p));
         let geometry = CircuitInputGeometry::for_app(self, content_rect, screen_rect);
@@ -246,8 +228,6 @@ impl QniApp {
             }
         }
 
-        // Active resizable-span drag → update span from total Δy and skip
-        // the rest of the input pipeline (gate drag, hover) for this frame.
         if DragController::update_active_span_resize(self, drag_pointer, ctx) {
             return;
         }

@@ -22,8 +22,6 @@ const isBlochTipRed = ([r, g, b]: CanvasPixel): boolean => r > 200 && g > 90 && 
 const isBlochTipBlue = ([r, g, b]: CanvasPixel): boolean => b > 170 && r < 140 && g > 130 && g < 190
 const isBlochTipPurple = ([r, g, b]: CanvasPixel): boolean =>
   r > 110 && r < 170 && g > 100 && g < 155 && b > 165
-// Measurement outcome digits are painted in a darker blue with no green floor,
-// distinct from the brighter blue-300 Bloch south-pole tip above.
 const isOutcomeBlue = ([r, g, b]: CanvasPixel): boolean => b > 130 && r < 140 && g < 190
 const isGrabbedDigit = ([r, g, b]: CanvasPixel): boolean => r > 200 && g > 190 && b > 190
 
@@ -438,9 +436,6 @@ test('GPU circuit overlays stay optically anchored to measurement and Bloch bodi
   const QUBIT_LABEL_GAP = 0.5 * REM
   const LINE_LEFT_OFFSET = CIRCUIT_PADDING + QUBIT_LABEL_WIDTH + QUBIT_LABEL_GAP
   const LINE_Y = await getCircuitOriginY(page)
-  // Egui keeps an 8px panel margin inside the canvas; the interaction helpers
-  // can be fuzzy because snap distance absorbs it, but visual pixel probes need
-  // the actual painted position.
   const EGUI_PANEL_MARGIN = 8
   const slotCenter = (column: number) =>
     EGUI_PANEL_MARGIN + LINE_LEFT_OFFSET + GATE_SIZE + SLOT_SPACING * column
@@ -448,8 +443,6 @@ test('GPU circuit overlays stay optically anchored to measurement and Bloch bodi
 
   const measureX = slotCenter(1)
   const blochX = slotCenter(2)
-  // Inspect the finished circuit: the approved step-0 startup marker otherwise
-  // crosses the short wire segment immediately left of the measurement body.
   const box = await canvas.boundingBox()
   if (!box) {
     throw new Error('expected egui canvas to be measurable')
@@ -573,10 +566,6 @@ test('GPU bloch tip is purple at the equator for |+⟩', async ({ page }) => {
   const blochX = EGUI_PANEL_MARGIN + LINE_LEFT_OFFSET + GATE_SIZE + SLOT_SPACING * 1
   const wireCenterY = EGUI_PANEL_MARGIN + LINE_Y
 
-  // H|0⟩ = |+⟩ → bloch (1, 0, 0), z = 0. The perspective projection in
-  // bloch_project (src/gpu/shaders/bloch_overlay.wgsl) puts the equator tip at
-  // local (-6.33, +6.33) from the sphere center, i.e. down-left of center, where
-  // the gradient midpoint is painted purple-400.
   const samples = await sampleCanvasPixels(page, canvas, [
     { name: 'equator_tip', x: blochX - 6, y: wireCenterY + 6 },
     { name: 'off_tip', x: blochX + 80, y: wireCenterY - 20 },

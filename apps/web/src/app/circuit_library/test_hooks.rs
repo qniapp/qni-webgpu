@@ -1,5 +1,3 @@
-//! Browser debug hooks for Playwright/Cucumber circuit-library tests.
-
 use super::CircuitLibrary;
 
 #[cfg(all(target_arch = "wasm32", debug_assertions))]

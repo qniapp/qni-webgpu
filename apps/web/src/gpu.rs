@@ -1,17 +1,3 @@
-//! GPU module — WebGPU pipelines, buffers, and egui callbacks.
-//!
-//! Layered structure:
-//! * Layer 0 (leaves): `shaders`, `params`, `digit_atlas`, `popup_glyph_atlas`
-//! * Layer 1: `resources` — `StateVectorResources` aggregator + the
-//!   per-subsystem submodules (`common`, `state`, `bloch`, `measure`,
-//!   `digit`, `popup_value`) under `resources/`
-//! * Layer 2: `callbacks` — `egui_wgpu::CallbackTrait` impls;
-//!   `readback` — test-only `#[wasm_bindgen]` async APIs
-//!
-//! This file re-exports the public API external callers (`lib.rs`,
-//! `render.rs`) depend on so the existing `crate::gpu::Foo` paths keep
-//! working.
-
 mod callbacks;
 mod digit_atlas;
 mod params;

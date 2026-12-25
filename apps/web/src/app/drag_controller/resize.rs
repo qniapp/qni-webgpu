@@ -21,8 +21,6 @@ impl DragController {
         if pointer.down || pointer.released {
             if let Some(cursor) = pointer.local_pos {
                 let delta_y = cursor.y - drag.start_pointer_y;
-                // One LINE_GAP of drag = one extra wire. Round to the
-                // nearest integer so the snap feels positive.
                 let span_delta = (delta_y / LINE_GAP).round() as i32;
                 if let Some(index) = app
                     .placed_gates
@@ -89,7 +87,6 @@ impl DragController {
             app.commit_current_circuit(ctx);
             reset_drag_frame_state(app);
         }
-        // Keep the cursor in a "resize" mode while the drag is active.
         ctx.set_cursor_icon(egui::CursorIcon::ResizeVertical);
         true
     }

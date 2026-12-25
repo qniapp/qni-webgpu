@@ -11,15 +11,8 @@ pub(crate) enum GateKind {
     ZDetectControlReset,
     XDetector,
     YDetector,
-    /// Quirk-compatible probability display. It has no unitary effect;
-    /// a GPU compute pass marginalizes the live state vector into outcome
-    /// bars and a render shader paints them without CPU readback.
     ProbabilityDisplay,
-    /// Quirk-compatible amplitude display. It captures a span-local complex
-    /// amplitude matrix into GPU storage and renders it without CPU readback.
     AmplitudeDisplay,
-    /// Quirk-compatible density matrix display. It captures a span-local
-    /// reduced density matrix into GPU storage and renders it without CPU readback.
     DensityMatrixDisplay,
     Spacer,
     Write0,
@@ -40,21 +33,11 @@ pub(crate) enum GateKind {
     Rx,
     Ry,
     Rz,
-    /// Two- (or multi-) qubit Pauli-ZZ rotation `exp(-i θ/2 Z⊗Z)`.
-    /// Paired with matching-angle `Rzz` gates in the same column and lowered
-    /// into `CNOT ... Rz(θ) ... CNOT` by `simulation_plan::linearize_ops`.
     Rzz,
     Swap,
-    /// Quantum Fourier Transform — multi-qubit gate whose `span` (number
-    /// of qubits covered) is user-resizable via a hover-revealed handle.
-    /// Simulation is expanded into a textbook GPU op stream by
-    /// `simulation_plan::linearize_ops`; no CPU fallback is used.
     QftGate,
-    /// Inverse QFT.
     QftDaggerGate,
-    /// Adds one modulo 2^span; the top wire is the least-significant bit.
     Increment,
-    /// Subtracts one modulo 2^span; the top wire is the least-significant bit.
     Decrement,
 }
 
@@ -280,8 +263,6 @@ const GATE_SPECS: [GateSpec; 39] = [
     },
 ];
 
-/// Widest Sample display (`Sample1`..`Sample8`). The probability render shader
-/// and the Qiskit backend declare the same limit; tests below keep them in sync.
 pub(crate) const SAMPLE_MAX_SPAN: usize = 8;
 
 pub(crate) const PALETTE_GATES_ROW1: [GateKind; 16] = [
@@ -321,7 +302,6 @@ pub(crate) const PALETTE_GATES_ROW2: [GateKind; 17] = [
     GateKind::PostSelectAntiX,
     GateKind::PostSelectX,
 ];
-// 右側: 表示と、見た目のための指示（注釈や空きマス）
 pub(crate) const PALETTE_RIGHT_GATES: [GateKind; 6] = [
     GateKind::BlochDisplay,
     GateKind::ProbabilityDisplay,
@@ -394,16 +374,10 @@ impl GateKind {
             .map(|spec| spec.kind)
     }
 
-    /// Is this a multi-qubit gate whose vertical span is user-controlled
-    /// via hover-revealed resize handles?
     pub(crate) fn is_resizable_span(self) -> bool {
         self.spec().resizable_span
     }
 
-    /// Maximum user-resizable span for a gate in the current execution
-    /// capacity. Probability mirrors Quirk's `Probability`/`Probability2..16` family even
-    /// when the editor is in external-GPU mode; QFT follows the circuit
-    /// capacity.
     pub(crate) fn max_resizable_span(self, qubit_capacity: usize) -> usize {
         match self {
             GateKind::ProbabilityDisplay

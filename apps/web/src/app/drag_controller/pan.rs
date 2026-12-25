@@ -3,9 +3,6 @@ use eframe::egui;
 use super::{DragController, DragPointer};
 use crate::app::{CircuitColumnIndex, QniApp};
 
-/// A press on empty circuit space. Moving past the
-/// click distance pans the circuit along its time axis; releasing without
-/// moving selects the step under the press.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct CircuitPan {
     press: egui::Pos2,
@@ -26,7 +23,6 @@ impl CircuitPan {
 }
 
 impl DragController {
-    /// Advances an in-flight pan; `false` when there is none.
     pub(in crate::app) fn update_circuit_pan(
         app: &mut QniApp,
         pointer: DragPointer,
@@ -41,8 +37,6 @@ impl DragController {
             let was_panning = pan.panning;
             pan.panning |= pos.distance(pan.press) > max_click_dist;
             if pan.panning {
-                // Count the movement inside the click distance too, so the
-                // circuit stays under the finger.
                 let from = if was_panning { pan.last } else { pan.press };
                 let delta = pos - from;
                 let time_delta = if app.orientation.is_vertical() {

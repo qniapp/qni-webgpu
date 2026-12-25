@@ -12,7 +12,6 @@ export function arithmeticShaderPath(): string {
         cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'inherit'],
       })
     } catch (error) {
-      // Cargo JSON sends compiler diagnostics to stdout, not inherited stderr.
       for (const line of String((error as { stdout?: string }).stdout ?? '').split('\n')) {
         if (!line.startsWith('{')) continue
         const event = JSON.parse(line)
@@ -28,7 +27,6 @@ export function arithmeticShaderPath(): string {
   if (packages.length !== 1) throw Error('Expected exactly one local qni-web package')
   const host = execFileSync('rustc', ['-vV'], { encoding: 'utf8' }).match(/^host: (.+)$/m)?.[1]
   if (!host) throw Error('Cannot determine Rust host target')
-  // Explicit host target overrides any wasm default. Cargo performs freshness checks even on cache hits.
   const events = cargo(['build', '--locked', '--tests', '--package', packages[0].id,
     '--target', host, '--message-format=json']).trim().split('\n').filter(Boolean).map((line) => JSON.parse(line))
   const outputs = events.filter((e) => e.reason === 'build-script-executed' && e.package_id === packages[0].id)

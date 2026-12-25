@@ -143,7 +143,6 @@ mod parity_display_tests {
 
     #[test]
     fn all_display_payloads_add_only_topmost_parity_anchor() {
-        // Deliberately unsorted: xpar at wire 1 is the anchor, not zpar at 3.
         let gates = [
             gate(GateKind::ZParityControl, 3),
             gate(GateKind::AntiControl, 4),

@@ -12,7 +12,6 @@ PROJECTORS = (
     ((0.5, 0.5), (0.5, 0.5)), ((0.5, -0.5), (-0.5, 0.5)),
 )
 
-
 def project(state, target, token, controls=(), antis=()):
     matrix = PROJECTORS[TOKENS.index(token)]
     result = single_gate(state, target, matrix)
@@ -21,7 +20,6 @@ def project(state, target, token, controls=(), antis=()):
               for i, amp in enumerate(state)]
     norm = sum(abs(amp) ** 2 for amp in result)
     return ([amp / math.sqrt(norm) for amp in result], norm) if norm > 1e-12 else ([0j] * len(state), 0.0)
-
 
 def write(state, target, controls=(), antis=()):
     result = state[:]
@@ -32,7 +30,6 @@ def write(state, target, controls=(), antis=()):
         if abs(state[i]) ** 2 > abs(state[j]) ** 2 + 1e-6:
             result[i], result[j] = state[j], state[i]
     return result
-
 
 def measure(state, target, basis="Measure", controls=(), antis=()):
     if basis == "Measure":
@@ -59,7 +56,6 @@ def measure(state, target, basis="Measure", controls=(), antis=()):
         result = single_gate(result, target, MATRICES["s"])
     return result, outcome
 
-
 def display(state, kind):
     norm = sum(abs(a) ** 2 for a in state)
     denominator = max(norm, 1e-12)
@@ -75,7 +71,6 @@ def display(state, kind):
         return [2 * coherence.real / denominator, 2 * coherence.imag / denominator,
                 (abs(state[0]) ** 2 - abs(state[1]) ** 2) / denominator]
     raise ValueError(kind)
-
 
 def exact(columns, qubits=1):
     state = [1 + 0j] + [0j] * ((1 << qubits) - 1)
@@ -116,10 +111,8 @@ def exact(columns, qubits=1):
         snapshots.append(state[:])
     return state, rates, snapshots
 
-
 def rounded(values):
     return [round(float(complex(v).real), 5) for v in values]
-
 
 class PostselectionFakeTests(unittest.TestCase):
     def test_qft_follows_projection_even_on_earlier_wire(self):
@@ -145,7 +138,6 @@ class PostselectionFakeTests(unittest.TestCase):
         from qni_qiskit_backend.circuit import CircuitBuildError
         with self.assertRaises(CircuitBuildError):
             build([[1, TOKENS[0]]], 1)
-
 
 def fake_case(token, control):
     def test(self):
@@ -174,11 +166,9 @@ def fake_case(token, control):
         self.assertEqual(ops, expected)
     return test
 
-
 for _i, _token in enumerate(TOKENS):
     for _j, _control in enumerate((None, "•", "◦")):
         setattr(PostselectionFakeTests, f"test_order_kind_{_i}_control_{_j}", fake_case(_token, _control))
-
 
 class WebGPUParityTests(unittest.TestCase):
     def test_four_conditional_states(self):
@@ -245,7 +235,6 @@ class WebGPUParityTests(unittest.TestCase):
         self.assertEqual(write([0, 1j, 2, 0], 0), [0, 1j, 0, 2])
 
     def test_write1_compares_squared_magnitudes_with_epsilon(self):
-        # Amplitude differences exceed epsilon but squared differences do not.
         self.assertEqual([write([0.0009j, 0], 0), write([0.0011j, 0], 0)],
                          [[0.0009j, 0], [0, 0.0011j]])
 
@@ -357,7 +346,6 @@ class WebGPUParityTests(unittest.TestCase):
         self.assertAlmostEqual(exact([["Ry(π/16)"] * 4, [TOKENS[1]] * 4], 4)[1][-1],
                                8.519541481627294e-9, delta=1e-20)
 
-
 def measurement_case(basis, control, outcome):
     def test(self):
         if outcome == -1:
@@ -378,20 +366,17 @@ def measurement_case(basis, control, outcome):
                          (rounded(state), rounded([a.imag for a in state]), outcome))
     return test
 
-
 for _basis in ("Measure", "XDetector", "YDetector"):
     for _control_index, _control in enumerate((None, "•", "◦")):
         for _outcome in (-1, 0, 1):
             setattr(WebGPUParityTests, f"test_measurement_{_basis}_control_{_control_index}_outcome_{_outcome}",
                     measurement_case(_basis, _control, _outcome))
 
-
 def run_request(columns, qubits=1, outputs=None, shots=2048):
     return QiskitRunner(name="qiskit-cpu-dev", device="CPU").run(parse_run_request({
         "qubits": qubits, "columns": columns, "shots": shots, "seed": 8128,
         "outputs": {"histogram": True, **(outputs or {})},
     }))
-
 
 def outputs_at(column, span=1):
     return {
@@ -401,7 +386,6 @@ def outputs_at(column, span=1):
         "probability": [{"gate_id": 12, "column": column, "span": span, "base_bit": 0}],
         "densities": [{"gate_id": 13, "column": column, "span": span, "base_bit": 0}],
     }
-
 
 class AerPostselectionParityTests(unittest.TestCase):
     @classmethod
@@ -521,7 +505,6 @@ class AerPostselectionParityTests(unittest.TestCase):
         response = run_request([["Ry(0.00001)"], [TOKENS[1]], ["Probability"]], outputs=outputs, shots=1)
         self.assertEqual((response["histogram"], response["probability"][0]["probabilities"]), ({}, [-1, -1]))
 
-
 def aer_state_case(token, control):
     def test(self):
         column = [token] if control is None else [control, token]
@@ -532,7 +515,6 @@ def aer_state_case(token, control):
         actual = [complex(*pair) for pair in response["amplitudes"][0]["ket"]]
         self.assertLess(max(abs(a-b) for a, b in zip(actual, expected)), 1e-9)
     return test
-
 
 for _i, _token in enumerate(TOKENS):
     for _j, _control in enumerate((None, "•", "◦")):

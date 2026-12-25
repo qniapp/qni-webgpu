@@ -40,9 +40,6 @@ test('Write0 preserves a previously recorded measurement flag', async ({ page })
   expect(probabilities(state)).toEqual(outcome === 0 ? [1, 0] : outcome === 1 ? [0, 1] : [])
 })
 
-// WRITE instruction page: normalize (-0.38268, 0.7855 - 0.48636i).
-// Ry prepares the magnitudes and P prepares their relative phase;
-// the omitted global phase cannot affect the reset probability.
 const tutorialAlpha = -0.38268
 const tutorialBeta = { re: 0.7855, im: -0.48636 }
 const tutorialNorm = Math.hypot(tutorialAlpha, tutorialBeta.re, tutorialBeta.im)
@@ -84,7 +81,6 @@ for (const control of ['•', '◦']) {
     const noClick = control === '•'
       ? [amplitude, 0, amplitude, 0, 0, amplitude, 0, 0]
       : [amplitude, 0, amplitude, 0, 0, 0, 0, amplitude]
-    // The standalone seed and these gate IDs deterministically choose no-click.
     const rounded = state.map(value => Math.round(value * 1e5) / 1e5 || 0)
     expect(rounded).toEqual(noClick)
   })

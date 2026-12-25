@@ -48,7 +48,6 @@ test('native QFT and QFT dagger match every symmetric DFT column on WebGPU', asy
     const dim = 2 ** n
     const label = `QFT${dagger ? '†' : ''}${n}, c=${c}`
     if (values.length !== 2 * dim) failures.push(`${label}: length ${values.length}, expected ${2 * dim}`)
-    // Quirk FourierTransformGates uses + for QFT and - for its adjoint.
     const sign = dagger ? -1 : 1
     for (let r = 0; r < dim; r++) {
       const theta = sign * 2 * Math.PI * r * c / dim

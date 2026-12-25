@@ -628,13 +628,6 @@ test('Probability5 keeps the Quirk-style bar-only display', async ({ page }) => 
   expect(evidence.textPixels < 8).toBe(true)
 })
 
-// Regression guard for the triangle-seam "nub": `raw_row = floor(local.y / row_h)`
-// used the interpolated `local.y`, which is not bit-exact across the unit quad's
-// diagonal, so a `row_h` boundary landing on a pixel centre flipped the row on the
-// lower-left triangle and bled bar fill one pixel below the bar. For Probability5
-// (span 5) `row_h = 264 / 32 = 8.25px`, and the row-6 boundary `6 * 8.25 = 49.5px`
-// is a DPR-1 pixel centre — the exact trigger. Value 5 (full bar in row 5 only)
-// means every row below the spike must be empty, so any bar-blue pixel there is a nub.
 const waitForRowsBelowProbabilitySpike = async (
   page: Parameters<typeof sampleCanvasPixels>[0],
   canvas: Parameters<typeof sampleCanvasPixels>[1],
@@ -717,10 +710,6 @@ test('Probability5 draws logarithm hints for bar-only rows', async ({ page }) =>
   expect(pixelRgbDistance(pixels.halfProbabilityHint, FLEXOKI_TX_3)).toBeLessThan(64)
 })
 
-// Regression guard: an impossible outcome (prob 0) has no log-scale position
-// (log(0) is undefined), so it must carry no log hint. Previously prob 0 clamped
-// to the left edge, so the staircase connector ran full-width from a 100% bar
-// down to the empty rows below — a stray gray line right under the bar.
 const waitForLogHintBelowFullBar = async (
   page: Parameters<typeof sampleCanvasPixels>[0],
   canvas: Parameters<typeof sampleCanvasPixels>[1],
@@ -795,10 +784,6 @@ test('Probability5 draws no log hint for the zero-probability rows below a full 
   expect(evidence.logHintPixelsBelowBar).toBe(0)
 })
 
-// Complements the absence test above: when a zero-probability row sits BETWEEN two
-// non-zero rows, the log-hint curve must break there (no tick, no connector running
-// across it). The helper's positive control requires the two non-zero rows' ticks to
-// render first, so the assertion cannot vacuously pass on a blank display.
 const waitForSeveredZeroRowLogHint = async (
   page: Parameters<typeof sampleCanvasPixels>[0],
   canvas: Parameters<typeof sampleCanvasPixels>[1],

@@ -1,7 +1,6 @@
 import type { C } from './reference'
 export type Control = { mask: number; value: number }
 export type Op =
-  // `condition`: measurement aux slot that must hold outcome 1 (qni `X<name`).
   | { kind: 'gate'; bit: number; m: C[]; mode?: 0 | 2; controls?: Control; condition?: number }
   | { kind: 'measure'; bit: number; gateId: number; slot: number; controls?: Control }
   | { kind: 'collapse'; bit: number; auxSlot: number; controls?: Control }
@@ -101,9 +100,7 @@ export function randomState(qubits: number, seed: number): C[] {
   return state.map(([a, b]) => [Math.fround(a / norm), Math.fround(b / norm)])
 }
 export const gate = (bit: number, m: C[], controls?: Control): Op => ({ kind: 'gate', bit, m, controls })
-// Same three GPU operations emitted by Rust for Write0, including controlled projector.
 export const reset = (bit: number, gateId = 1, slot = 0, controls?: Control): Op[] => [
-  // Match pack.rs hidden-reset RNG stream, preserving ordinary measure seeds.
   { kind: 'measure', bit, gateId: (gateId ^ 0x80000000) >>> 0, slot, controls },
   { kind: 'collapse', bit, auxSlot: slot, controls },
   { kind: 'gate', bit, m: matrices.X, controls, condition: slot },
@@ -130,7 +127,6 @@ export const aggregateInstances: AggregateInstance[] = [
   { rect_min: [0, 0], rect_size: [20, 512], slot: 4, span: 12, hovered_outcome: -1, seed: 0, render_mode: 0 },
   { rect_min: [0, 0], rect_size: [20, 880], slot: 6, span: 16, hovered_outcome: -1, seed: 0, render_mode: 1 },
   { rect_min: [0, 0], rect_size: [20, 512], slot: 8, span: 16, hovered_outcome: -1, seed: 0, render_mode: 0 },
-  // 879.5 puts the end of pixel row 298 (y=299) within 1e-3 of a probability-row boundary; 879.512 avoids that ambiguity.
   { rect_min: [0, 0], rect_size: [20, 879.512], slot: 10, span: 13, hovered_outcome: -1, seed: 0, render_mode: 0 },
   { rect_min: [0, 0], rect_size: [20, 1024], slot: 12, span: 16, hovered_outcome: -1, seed: 0, render_mode: 0 },
   { rect_min: [0, 0], rect_size: [20, 0.5], slot: 14, span: 13, hovered_outcome: -1, seed: 0, render_mode: 0 },

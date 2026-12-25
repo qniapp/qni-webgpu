@@ -4,7 +4,6 @@ import {
   readProbabilityDistributions, readStateVector, waitForStartupReady,
 } from './support/web-spec-helpers'
 
-// 実際に組み込まれたサンプルを起動 URL で開く。JSON の複製を検証対象にしない。
 const loadSample = async (page: Page, id: string): Promise<string> => {
   await page.goto('/')
   await waitForStartupReady(page)
@@ -27,7 +26,6 @@ const rounded = (value: number): number => {
 const orderedProbabilities = async (page: Page) =>
   (await readProbabilityDistributions(page)).sort((a, b) => a.gateId - b.gateId)
 
-// マーカー列は ID を消費しない。表示の出現順から ID を得る。
 const amplitudeIds = (json: string): number[] => {
   let id = 0
   const result: number[] = []

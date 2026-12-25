@@ -34,10 +34,6 @@ pub(super) fn gate_slot_index_for_render(
     drag: Option<DragState>,
 ) -> Option<usize> {
     if drag.is_some_and(|drag| drag.id == gate.id) {
-        // A dragged gate can snap to an insert preview halfway between real
-        // slots. Do not coerce that preview back to the nearest slot for
-        // connector drawing; otherwise a vertical connector is pulled away
-        // from the gate center until drop shifts the grid.
         let center_x = gate_draw_pos(gate, drag).x + GATE_SIZE / 2.0;
         let (slot_index, distance) = nearest_slot_index(center_x, &metrics.slot_centers)?;
         return (distance <= SLOT_CENTER_EPSILON).then_some(slot_index);
@@ -77,13 +73,6 @@ impl QniApp {
         dragging_gate_id: Option<GateId>,
         scroll_time: f32,
     ) -> (bool, super::circuit_gates::CircuitGpuBatch) {
-        // The projection maps circuit space onto `rect`: shifted by the
-        // narrow-canvas gutter, the time scroll, the restricted-palette shift
-        // and the circuit blocks' outset, and rotated in the vertical layout.
-        // Anything pinned to the circuit's coordinate system (wires, slot
-        // grid, gate bodies, step indicators, connectors) is drawn through
-        // it; the GPU callback viewports stay on `rect` so they don't track
-        // the scroll.
         let projection = self.circuit_projection(rect, scroll_time);
         self.draw_circuit_blocks(painter, metrics, colors, projection);
         for &line_y in &metrics.line_ys {
@@ -124,8 +113,6 @@ impl QniApp {
 
         self.draw_circuit_connectors(painter, metrics, colors, projection, dragging_gate_id);
 
-        // Keep one visible viewport for GPU geometry even when insert layering
-        // splits its paint scissor into left and right passes.
         let gpu_viewport = rect.intersect(painter.clip_rect());
         let batch =
             self.build_circuit_gpu_batch(gpu_viewport, projection, dragging_gate_id, colors);
@@ -160,10 +147,6 @@ impl QniApp {
 
         let gutters = self.circuit_gutters(rect);
         for (index, &line_y) in metrics.line_ys.iter().enumerate() {
-            // Labels live in circuit space (anchored to the wire's
-            // start) so they scroll with the rest of the circuit —
-            // otherwise the leftmost gates would slide under fixed
-            // "q0:" / "q1:" labels and visually collide.
             let (label_pos, label) = if projection.is_vertical() {
                 (
                     projection.to_screen(egui::pos2(gutters.label_x, line_y)),

@@ -30,9 +30,6 @@ pub(crate) fn parse_circuit_from_url() -> DecodedCircuit {
             return circuit;
         }
     }
-    // 2. Full path (qni-compatible root deployment, including unencoded `/`
-    //    inside gate names such as `P(π/2)`), then last path segment (subpath
-    //    deployments like `/qni-webgpu/%7B%22cols%22:...%7D`).
     if let Ok(pathname) = location.pathname() {
         if let Some(circuit) = try_decode(pathname.trim_start_matches('/')) {
             return circuit;
@@ -118,9 +115,6 @@ pub(crate) fn summarize_circuit_json(json: &str) -> Option<CircuitJsonSummary> {
     })
 }
 
-/// Largest wire index seen across the gates' spans, plus one — i.e.
-/// the qubit count needed to host them all. `MIN_QUBITS` floor is
-/// applied by the caller (the app's clamp).
 pub(crate) fn qubit_count_from_gates(gates: &[PlacedGate]) -> usize {
     gates
         .iter()
@@ -129,10 +123,6 @@ pub(crate) fn qubit_count_from_gates(gates: &[PlacedGate]) -> usize {
         .unwrap_or(0)
 }
 
-/// Try to decode `payload` (a possibly-percent-encoded `{"cols":...}`
-/// snippet) into a list of `PlacedGate`. Strips a `circuit=` prefix
-/// if present so Quirk URLs paste cleanly. A valid empty `cols` payload
-/// is a real circuit checkpoint and must override any stale path payload.
 fn try_decode(payload: &str) -> Option<DecodedCircuit> {
     if payload.is_empty() {
         return None;
@@ -208,18 +198,6 @@ enum ColumnRole {
     CloseBlock,
 }
 
-/// Separate qni circuit-block markers from the gate columns. Returns `None`
-/// for malformed blocks, which rejects the whole circuit just like any
-/// other malformed JSON:
-///
-/// * a marker sharing its column with another entry (`[1,"{a"]`),
-/// * an opening marker without a label (`"{"`), as qni requires one,
-/// * a block opened inside another block (qni blocks never nest),
-/// * a closing marker without an open block.
-///
-/// A block still open at the end of `cols` is closed there, matching qni's
-/// loader. Blocks without any column (`["{a"],["}"]`) are dropped, matching
-/// qni's serializer, which only writes blocks around non-empty steps.
 fn split_block_markers(raw: Vec<Vec<Option<String>>>) -> Option<SplitColumns> {
     let mut cols = Vec::with_capacity(raw.len());
     let mut blocks = CircuitBlocks::default();
@@ -287,8 +265,6 @@ fn column_role(col: &[Option<String>]) -> Option<ColumnRole> {
     (!label.is_empty()).then(|| ColumnRole::OpenBlock(label.to_owned()))
 }
 
-/// `decodeURIComponent` via js_sys on wasm; pure-Rust passthrough
-/// otherwise (native builds never call this in practice).
 #[cfg(target_arch = "wasm32")]
 fn decode_percent(s: &str) -> Option<String> {
     js_sys::decode_uri_component(s).ok()?.as_string()
@@ -434,7 +410,6 @@ struct DecodedToken {
     kind: GateKind,
     span: usize,
     angle: DecodedAngle,
-    /// qni measurement variable link (`Measure>a` / `X<a`).
     flag: Option<GateFlag>,
 }
 
@@ -477,7 +452,6 @@ fn token_to_gate(token: &str) -> Option<DecodedToken> {
     })
 }
 
-/// Quirk defines only `Chance` and the canonical decimal suffixes 2 through 16.
 fn chance_span(suffix: &str) -> Option<usize> {
     if suffix.is_empty() {
         return Some(1);
@@ -1665,7 +1639,6 @@ mod tests {
 
     #[test]
     fn bb84_circuit_round_trips_through_json() {
-        // qni drops the trailing empty step when it serialises the circuit.
         let expected = BB84_JSON.replace(r#",[1]]}"#, "]}");
 
         assert_eq!(round_trip(BB84_JSON), expected);

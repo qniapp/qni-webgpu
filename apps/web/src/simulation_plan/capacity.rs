@@ -219,7 +219,6 @@ mod tests {
         );
     }
 
-    // Each detector consumes a visible outcome and a fresh hidden reset slot.
     #[test]
     fn hidden_detector_reset_measurements_fit_32_detectors() {
         assert_eq!(hidden_reset_capacity("ZDetectControlReset", 32), Ok(()));

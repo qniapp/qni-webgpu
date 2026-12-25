@@ -23,9 +23,6 @@ impl QniApp {
             return rect;
         }
         let target_rect = rect.translate(egui::vec2(0.0, self.picker.visual_row_shift(index)));
-        // Scope FLIP memory to the current drag. Otherwise egui's value animation
-        // can reuse an unfinished row-y interpolation from the previous drag and
-        // make unrelated rows twitch on the next mousedown.
         let id = ui.make_persistent_id((
             "circuit-picker-row-y",
             self.picker_drag_animation_epoch,

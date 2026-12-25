@@ -1,8 +1,5 @@
-/// Logical CSS cell dimensions used by WGSL layout math.
 pub(crate) const POPUP_GLYPH_CELL_W: u32 = 9;
 pub(crate) const POPUP_GLYPH_CELL_H: u32 = 16;
-/// Rasterization supersampling factor for the per-cell SDF atlas so GPU-drawn
-/// numeric values stay razor-sharp on 1x, 2x Retina, and zoomed displays.
 const POPUP_GLYPH_ATLAS_SCALE: u32 = 4;
 pub(super) const POPUP_GLYPH_COUNT: u32 = 20;
 pub(super) const POPUP_GLYPH_ATLAS_WIDTH: u32 =

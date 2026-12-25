@@ -1,10 +1,6 @@
 use crate::qubit_bit::QubitBit;
 use crate::qubit_count::QubitCount;
 
-/// 回路エディタのワイヤ番号。画面上端のワイヤを 0 として下へ増える。
-///
-/// GPU 側のビット位置 [`QubitBit`] と並びが一致し（上ワイヤ q0 = 最下位ビット LSB、
-/// Quirk/標準のリトルエンディアン）、`to_qubit_bit` は wire をそのままビット位置にする恒等写像。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(transparent)]
 pub(crate) struct WireIndex {
@@ -22,19 +18,15 @@ impl WireIndex {
         self.value
     }
 
-    /// 量子ビット数の範囲内か（`wire < qubits` ガードの置き換え）。
     pub(crate) fn is_within(self, qubits: QubitCount) -> bool {
         self.value < qubits.get()
     }
 
-    /// ビット位置へ変換する。範囲外なら `None`。
-    /// 上ワイヤ q0 = bit0(LSB) の恒等写像（wire をそのままビット位置にする。Quirk/標準のリトルエンディアン）。
     pub(crate) fn to_qubit_bit(self, qubits: QubitCount) -> Option<QubitBit> {
         let qubits = qubits.get();
         (self.value < qubits).then(|| QubitBit::new(self.value as u32))
     }
 
-    /// 下方向へ `delta` 本ずらしたワイヤ（スパン内・QFT 展開のワイヤ走査用）。
     pub(crate) fn offset(self, delta: usize) -> Self {
         Self::new(self.value + delta)
     }

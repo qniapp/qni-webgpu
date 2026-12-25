@@ -7,8 +7,6 @@ pub(super) const CIRCLE: f32 = crate::tailwind::SPACING_8;
 pub(super) const CIRCLE_GAP: f32 = 8.0;
 
 fn needle_tip(center: egui::Pos2, phase: f32, radius: f32) -> egui::Pos2 {
-    // Match amplitude_render.wgsl / state_render.wgsl / density_render.wgsl:
-    // 0° points straight up and positive phase rotates counter-clockwise (+90° left, -90° right).
     egui::pos2(
         center.x - phase.sin() * radius,
         center.y - phase.cos() * radius,
@@ -68,11 +66,9 @@ mod tests {
         let up = needle_tip(center, 0.0, r);
         assert!((up.x - 100.0).abs() < 1e-5 && (up.y - 84.0).abs() < 1e-5);
 
-        // +90° (+i, e.g. S|1>) points left
         let left = needle_tip(center, FRAC_PI_2, r);
         assert!((left.x - 84.0).abs() < 1e-5 && (left.y - 100.0).abs() < 1e-5);
 
-        // -90° (-i, e.g. S†|1>) points right
         let right = needle_tip(center, -FRAC_PI_2, r);
         assert!((right.x - 116.0).abs() < 1e-5 && (right.y - 100.0).abs() < 1e-5);
     }

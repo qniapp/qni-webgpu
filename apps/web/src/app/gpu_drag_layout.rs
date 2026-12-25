@@ -1,6 +1,3 @@
-//! Tentative insertion operands for GPU planning only.
-//! Drawing, pointer snapping, and history use the uncommitted editor model.
-
 use std::borrow::Cow;
 
 use super::circuit_model::{compact_gate_columns, insert_gate_in};

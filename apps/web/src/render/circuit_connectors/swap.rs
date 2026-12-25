@@ -53,9 +53,6 @@ pub(super) fn draw_swap_connectors(
         ys.sort_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Equal));
         let top_y = *ys.first().unwrap();
         let bottom_y = *ys.last().unwrap();
-        // Swap connectors visually join the swap symbols themselves. Use the
-        // actual rendered gate centres instead of the slot centre so the line
-        // stays centred in the transparent Swap body during hover / drag.
         let time = centers
             .iter()
             .map(|&center| along_time(projection, center))

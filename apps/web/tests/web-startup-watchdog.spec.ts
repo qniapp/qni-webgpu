@@ -4,12 +4,9 @@ const WATCHDOG_MS = 1_000
 
 test('startup that stalls once recovers on the automatic reload', async ({ page }) => {
   await page.addInitScript((watchdogMs: number) => {
-    // 最初の読み込みだけ監視を短縮する。再読み込み後の本物の GPU 初期化には
-    // 通常の期限を与えないと、負荷の高い CI では回復前に再びエラーになる。
     const retry = sessionStorage.getItem('qniStartupRetry') !== null
     Reflect.set(window, '__qniStartupWatchdogMs', retry ? 15_000 : watchdogMs)
     if (!navigator.gpu || retry) return
-    // 1 回目の読み込みだけ固める。自動再読み込み後は本来のアダプタ取得に戻す。
     Object.defineProperty(navigator.gpu, 'requestAdapter', {
       configurable: true,
       value: () => new Promise(() => {}),
@@ -41,12 +38,9 @@ test('startup that keeps stalling surfaces the error after the reload', async ({
   })
 })
 
-// 監視が先に発火しても、そのあとで起動が完了すれば起動側が正しい。
-// エラーフラグを取り消さないと、動いているのに異常として見えてしまう。
 test('slow but successful startup clears the watchdog error', async ({ page }) => {
   await page.addInitScript((watchdogMs: number) => {
     Reflect.set(window, '__qniStartupWatchdogMs', watchdogMs)
-    // 自動再読み込みを挟まずに監視の発火だけを再現するため、印を先に置く。
     sessionStorage.setItem('qniStartupRetry', 'test')
     if (!navigator.gpu) return
     const requestAdapter = navigator.gpu.requestAdapter.bind(navigator.gpu)
@@ -70,8 +64,6 @@ test('slow but successful startup clears the watchdog error', async ({ page }) =
   expect(recovered).toEqual({ error: null, screenHidden: true })
 })
 
-// sessionStorage が使えないと再読み込みの回数を記録できない。その場合に
-// 自動再読み込みを続けると、固まった起動のたびに読み込み直して終わらない。
 test('startup that stalls without sessionStorage surfaces the error without reloading', async ({ page }) => {
   await page.addInitScript((watchdogMs: number) => {
     Reflect.set(window, '__qniStartupWatchdogMs', watchdogMs)

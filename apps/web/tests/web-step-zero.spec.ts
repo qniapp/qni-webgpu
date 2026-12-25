@@ -28,11 +28,10 @@ test('clicking above the first gate selects step zero', async ({ page }) => {
   await page.goto('/' + circuit)
   await waitForStartupReady(page, { waitForStateVector: true })
   const circuitY = await getCircuitOriginY(page)
-  // Change the preview/selection to the Z column, then leave it before clicking.
   await page.mouse.click(226, circuitY + 48)
   await page.mouse.move(1000, 450)
   await waitForValue(() => readStateVector(page), state => matches(state, [Math.SQRT1_2, 0, -Math.SQRT1_2, 0]), 'Z column was not selected')
-  await page.mouse.click(170, circuitY - 32) // 32px above q0: inside qni's step padding, outside the gate.
+  await page.mouse.click(170, circuitY - 32)
   await page.mouse.move(1000, 450)
   await expect.poll(async () => matches(await readStateVector(page), firstStep)).toBe(true)
 })
@@ -99,7 +98,7 @@ test('clicking just inside the first gate left edge selects column zero', async 
   await waitForStartupReady(page, { waitForStateVector: true })
   const circuitY = await getCircuitOriginY(page)
   await page.mouse.click(132, circuitY - 32)
-  await page.mouse.click(151, circuitY - 32) // Above the gate body, in column zero's step padding.
+  await page.mouse.click(151, circuitY - 32)
   await page.mouse.move(1000, 450)
   await expect.poll(async () => matches(await readStateVector(page), firstStep)).toBe(true)
 })
@@ -153,7 +152,6 @@ test('hovering the left gap draws a translucent initial bar', async ({ page }) =
 const NARROW = { width: 600, height: 590 }
 
 const moveNarrowStatePanelBelowCircuit = async (page: Page) => {
-  // The bottom-anchored panel covers the initial-step hit region at this height.
   const headerY = NARROW.height - 8 - UI_CONSTANTS.STATE_CIRCLE_BOTTOM_MARGIN
     - UI_CONSTANTS.STATE_VIEWPORT_DEFAULT_HEIGHT - UI_CONSTANTS.STATE_HANDLE_HEIGHT / 2
   await page.mouse.move(NARROW.width / 2, headerY)
@@ -169,7 +167,7 @@ test('narrow circuit keeps the initial hit target without shifting columns', asy
   const circuitY = await getCircuitOriginY(page)
   await moveNarrowStatePanelBelowCircuit(page)
   await page.mouse.click(52, circuitY - 32)
-  await page.mouse.move(389, NARROW.height - 10) // Leave the circuit for the relocated panel.
+  await page.mouse.move(389, NARROW.height - 10)
   await expect.poll(async () => matches(await readStateVector(page), initialState)).toBe(true)
 })
 
@@ -180,7 +178,7 @@ test('narrow circuit hits the extended left end', async ({ page }) => {
   const circuitY = await getCircuitOriginY(page)
   await moveNarrowStatePanelBelowCircuit(page)
   await page.mouse.click(25, circuitY - 32)
-  await page.mouse.move(389, NARROW.height - 10) // Leave the circuit for the relocated panel.
+  await page.mouse.move(389, NARROW.height - 10)
   await expect.poll(async () => matches(await readStateVector(page), initialState)).toBe(true)
 })
 

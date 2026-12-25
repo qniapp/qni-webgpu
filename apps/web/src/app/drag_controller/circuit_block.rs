@@ -1,8 +1,3 @@
-//! Comment-block gestures: carrying the palette's block onto gate columns,
-//! resizing a block from its left / right handle, and dragging a label to
-//! move the block or, outside the circuit band, to remove it. A block never
-//! moves gates; it only changes which columns it wraps.
-
 use eframe::egui;
 
 use super::{reset_drag_frame_state, DragController, DragPointer};
@@ -58,8 +53,6 @@ impl DragController {
         });
     }
 
-    /// Advance the in-flight block gesture. Returns `false` when there is
-    /// none, so the rest of the input pipeline runs.
     pub(in crate::app) fn update_circuit_block_drag(
         app: &mut QniApp,
         pointer: DragPointer,
@@ -165,9 +158,6 @@ impl DragController {
     }
 }
 
-/// Columns a block dropped at `cursor` wraps: the gate column nearest the
-/// pointer, widened to whole multi-column gates, when the pointer is over
-/// the circuit band and no block holds those columns yet.
 fn palette_target(
     app: &QniApp,
     cursor: egui::Pos2,
@@ -190,9 +180,6 @@ fn palette_target(
         .then_some((start, end))
 }
 
-/// New range for block `index` with its `edge` moved to the allowed
-/// boundary nearest `x`, staying between the neighbouring blocks, within the
-/// gate columns, and wrapping at least one gate.
 fn resize_target(
     app: &QniApp,
     index: usize,
@@ -230,9 +217,6 @@ fn resize_target(
     })
 }
 
-/// Start column for block `index` moved so its left edge lands nearest
-/// `left_x`, keeping its width, on allowed boundaries over gate columns that
-/// no other block holds.
 fn move_target(
     app: &QniApp,
     index: usize,
@@ -263,8 +247,6 @@ fn nearest_boundary(candidates: Vec<usize>, x: f32, metrics: &LayoutMetrics) -> 
     })
 }
 
-/// Whether `cursor` left the band of block `index`: its body plus the label
-/// margins above and below (including the upright portrait label).
 fn outside_block_band(
     app: &QniApp,
     index: usize,
@@ -274,8 +256,6 @@ fn outside_block_band(
 ) -> bool {
     app.circuit_blocks.get(index).is_some_and(|block| {
         circuit_block_rect(block, metrics).is_some_and(|body| {
-            // The upright label left of the portrait body projects below it
-            // in local coordinates. Its width, not its line height, matters.
             let bottom_margin = if app.orientation.is_vertical() {
                 CIRCUIT_BLOCK_MARGIN_Y
                     .max(CIRCUIT_BLOCK_LABEL_GAP_X + circuit_block_label_width(ctx, block.label()))

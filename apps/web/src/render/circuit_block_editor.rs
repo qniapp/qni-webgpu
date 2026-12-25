@@ -1,9 +1,3 @@
-//! Inline comment editor for circuit-block labels. A single-line text field
-//! sits over the clicked label; Enter or focus loss commits, Escape cancels.
-//! As with the angle editor, only `Key::Enter` events commit, and the web
-//! runner drops the Enter that confirms an IME conversion before egui sees
-//! it.
-
 use eframe::egui;
 
 use super::circuit_blocks::{
@@ -16,8 +10,6 @@ use crate::colors::Colors;
 use crate::constants::CIRCUIT_BLOCK_LABEL_LINE_HEIGHT;
 use crate::layout::{CircuitProjection, LayoutMetrics};
 
-/// Longest comment the editor accepts, in characters. URLs may carry longer
-/// labels; only typing is limited.
 pub(crate) const CIRCUIT_BLOCK_LABEL_MAX_CHARS: usize = 32;
 
 impl QniApp {
@@ -46,10 +38,6 @@ impl QniApp {
         ctx.request_repaint();
     }
 
-    /// Store the edited comment. An unchanged draft keeps the label as it
-    /// is, even with surrounding spaces from a hand-written URL; otherwise
-    /// the draft is trimmed, and an empty result changes nothing because
-    /// labels can never be empty.
     pub(crate) fn commit_circuit_block_editor(&mut self, ctx: &egui::Context) {
         let Some(editor) = self.circuit_block_editor.take() else {
             return;

@@ -1,5 +1,3 @@
-//! UI locale detection and localized copy for hover popups.
-
 use crate::gates::GateInfo;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -10,9 +8,6 @@ pub(crate) enum Locale {
 }
 
 impl Locale {
-    /// Parses a BCP 47 language tag (e.g. `"ja"`, `"ja-JP"`, `"zh-CN"`, `"en-US"`).
-    /// Traditional Chinese tags (`zh-Hant`, `zh-TW`, `zh-HK`, `zh-MO`) return
-    /// `None` because only Simplified Chinese copy/glyphs are bundled.
     pub(crate) fn from_tag(tag: &str) -> Option<Self> {
         let mut parts = tag.trim().split(['-', '_']).map(str::to_ascii_lowercase);
         let primary = parts.next()?;
@@ -30,13 +25,6 @@ impl Locale {
         }
     }
 
-    /// Resolves the active locale from optional `<html lang>` and
-    /// `navigator.language` tags.
-    ///
-    /// Embedded editors prefer the host page's `<html lang>` so a Japanese
-    /// tutorial shows Japanese popups even on an English OS. The standalone
-    /// app (`index.html` declares `<html lang="en">`) prefers the user's
-    /// browser language (`navigator.language`) first.
     pub(crate) fn resolve(
         prefer_document_lang: bool,
         html_lang: Option<&str>,
@@ -53,8 +41,6 @@ impl Locale {
             .unwrap_or(Self::En)
     }
 
-    /// Detects the active UI locale. Native builds always use English for
-    /// deterministic snapshots.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn detect(_prefer_document_lang: bool) -> Self {
         Self::En

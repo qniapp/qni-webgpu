@@ -1,7 +1,5 @@
 import { UI_CONSTANTS } from './generated-ui-constants'
 
-// Mirrors the full palette layout in `src/layout/palette.rs`.
-
 type Point = { x: number; y: number }
 
 export type PaletteCategory = 'basic' | 'rotation' | 'measure' | 'advanced'
@@ -38,7 +36,6 @@ const CATEGORY_INDICES: Record<PaletteCategory, readonly number[]> = {
   measure: [17, 18, 19, 26, 34, 35],
   advanced: [36, 37, 22, 23, 27, 28, 29, 30],
 }
-// 表示と、見た目のための指示（注釈や空きマス）。
 const DISPLAY_INDICES = [16, 20, 33, 24, 25]
 const INSTRUCTION_INDICES = [21, 39]
 const PANEL_MARGIN = 8
@@ -108,8 +105,6 @@ const fullPaletteGridFor = (panelWidth: number, category: PaletteCategory = 'bas
   return best ?? tabbedPaletteGrid(category)
 }
 
-// Spacer and the comment block follow the displays, moving to the next row
-// together when they would otherwise be split across rows.
 const instructionStartSlot = (columns: number): number => {
   const displays = DISPLAY_INDICES.length
   return displays % columns + INSTRUCTION_INDICES.length > columns
@@ -161,7 +156,6 @@ const localPos = (grid: FullPaletteGrid, gateIndex: number): Point => {
   throw new Error(`unknown palette gate index: ${gateIndex}`)
 }
 
-/** Canvas position of a full-palette gate's centre on a `cssWidth` px canvas. */
 export const getPaletteGateCenter = (
   cssWidth: number,
   gateIndex: number,
@@ -187,7 +181,6 @@ const TAB_WIDTHS: Record<PaletteCategory, number> = {
 const TAB_ORDER: readonly PaletteCategory[] = ['basic', 'rotation', 'measure', 'advanced']
 const TAB_GAP = 10
 
-/** Canvas position of a category tab's centre when the tabbed palette is active. */
 export const getPaletteCategoryTabCenter = (
   cssWidth: number,
   category: PaletteCategory,
@@ -211,9 +204,5 @@ export const getPaletteCategoryTabCenter = (
   return null
 }
 
-/**
- * How far the full palette moves the circuit down from `LINE_Y` on a
- * `cssWidth` px canvas: `0` while it fits in two rows.
- */
 export const fullPaletteCircuitOffsetY = (cssWidth: number): number =>
   fullPaletteGridFor(cssWidth - 2 * PANEL_MARGIN).totalHeight - columnHeight(UI_CONSTANTS.PALETTE_DISPLAY_ROWS)

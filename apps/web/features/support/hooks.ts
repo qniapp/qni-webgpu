@@ -113,9 +113,6 @@ export const registerHooks = ({
     await ensureServer()
   })
 
-  // 共有サーバは run 単位で 1 つだが、途中で落ちることがある (直前の実行の
-  // 後始末と重なった場合など)。健全なら probe 1 回で戻るだけなので、
-  // シナリオごとに生存を確認して必要なら再起動する。
   Before({ timeout: getServerConfig().timeout }, async function () {
     const sharedServer = await ensureServer()
     this.baseUrl = sharedServer?.url || getServerConfig().url

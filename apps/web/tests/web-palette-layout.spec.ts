@@ -52,7 +52,6 @@ const TAB_CATEGORIES: readonly { category: PaletteCategory; indices: readonly nu
   { category: 'advanced', indices: [36, 37, 22, 23, 27, 28, 29, 30] },
 ]
 
-// Right-section items whose right-hand neighbour slot stays empty, per grid.
 const EMPTY_AFTER = { '4x2': [39], '3x3': [25, 39] } as const
 
 for (const { rightGrid, ...viewport } of [

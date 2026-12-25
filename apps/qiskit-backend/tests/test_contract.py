@@ -38,7 +38,6 @@ from qni_qiskit_backend.runners import (
 )
 from qni_qiskit_backend.server import make_server, parse_allowed_runners
 
-
 @contextmanager
 def running_test_server(default_runner, allowed_runners, proxy_token=""):
     server = make_server("127.0.0.1", 0, default_runner, allowed_runners, proxy_token)
@@ -51,7 +50,6 @@ def running_test_server(default_runner, allowed_runners, proxy_token=""):
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
-
 
 @contextmanager
 def server_subprocess(runner):
@@ -89,7 +87,6 @@ def server_subprocess(runner):
         process.terminate()
         process.wait(timeout=10)
 
-
 class QubitCountTests(unittest.TestCase):
     def test_zero_qubit_count_is_rejected(self):
         with self.assertRaises(QubitCountError):
@@ -114,7 +111,6 @@ class QubitCountTests(unittest.TestCase):
     def test_external_gpu_capacity_rejects_thirty_three_qubits(self):
         with self.assertRaises(QubitCountError):
             QubitCount.create_for_capacity(33, QubitCapacity.external_gpu())
-
 
 class ContractTests(unittest.TestCase):
     def test_parse_angle_accepts_qni_implicit_multiplication(self):
@@ -1830,10 +1826,6 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(ket, [[0.0, 0.0], [1.0, 0.0], [0.0, 0.0], [0.0, 0.0]])
 
     def test_qiskit_runner_qft_is_symmetric_dft(self):
-        # H on wire1 prepares (|0>+|2>)/√2; the symmetric DFT QFT2 maps it to
-        # (|0>+|2>)/√2 in position space → probability 0.5 on outcomes 0 and 2.
-        # A bit-reversed / wrong-side-swap QFT scrambles this, so the test pins
-        # the QFT to Quirk's symmetric DFT through real Aer execution.
         request = parse_run_request(
             {
                 "qubits": 2,
@@ -1949,10 +1941,6 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(status, 400)
 
     def test_server_survives_repeated_qiskit_runs_in_worker_threads(self):
-        # qiskit の初回読み込みをワーカースレッドで行うと、次のシミュレーションが
-        # SIGSEGV でプロセスごと落ちる (qiskit 2.5.2 + qiskit-aer 0.17.2 +
-        # numpy 2.4.6 で再現)。読み込み状態は プロセス単位なので、別プロセスの
-        # サーバへ 2 回続けて実行を投げて確かめる。
         if importlib.util.find_spec("qiskit_aer") is None:
             self.skipTest("qiskit-aer is not installed")
         payload = json.dumps(
@@ -1974,7 +1962,6 @@ class ContractTests(unittest.TestCase):
                     statuses.append(f"failed: {exc}")
 
         self.assertEqual(statuses, [200, 200])
-
 
 if __name__ == "__main__":
     unittest.main()

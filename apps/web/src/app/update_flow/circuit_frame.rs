@@ -25,8 +25,6 @@ impl QniApp {
         };
 
         if self.orientation.is_vertical() {
-            // The vertical layout pans its circuit along the time axis
-            // itself; a page scroll would fight that pan for the drag.
             let rect = self.vertical_circuit_rect(screen_rect);
             ui.interact(
                 rect,
@@ -271,8 +269,6 @@ impl QniApp {
         self.publish_layout_json(rect, screen_rect, &metrics);
     }
 
-    /// Circuit area of the vertical layout: between the state panel (or
-    /// the toolbar) and the palette carousel.
     fn vertical_circuit_rect(&mut self, screen_rect: egui::Rect) -> egui::Rect {
         let top = if self.state_panel_visible() {
             self.prepare_state_panel_frame(screen_rect)
@@ -299,10 +295,6 @@ impl QniApp {
 }
 
 impl QniApp {
-    /// Publishes screen geometry of the layout for browser tests: the
-    /// orientation, the circuit area, each (column, wire) cell centre, and
-    /// the vertical layout's palette carousel. Geometry only; no state
-    /// values.
     #[cfg(all(target_arch = "wasm32", debug_assertions))]
     fn publish_layout_json(
         &self,
@@ -437,8 +429,6 @@ mod tests {
         if !blocked {
             app.toolbar_more_overlay_rect = None;
         }
-        // Isolate the raw circuit-frame input gate from egui's separate popup
-        // layer hit testing. The app retains the measured More overlay rect.
         let input_ctx = egui::Context::default();
         for _ in 0..2 {
             let _ = input_ctx.run_ui(

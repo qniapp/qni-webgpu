@@ -2,7 +2,6 @@ import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-// Raw error details must not vary with the installed Chrome version.
 test.use({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' })
 
 const assetOrigin = 'http://localhost:4175/tutorial/assets/'
@@ -34,7 +33,6 @@ type ErrorHost = {
   retry?: boolean, articleHeight?: number, headingLevel?: 2 | 3 | 4,
 }
 
-// All module requests use the actual build output, including the renderer.
 async function routeBundle(page: Page, wasm404 = false) {
   await page.route(`${assetOrigin}*`, async route => {
     const file = new URL(route.request().url()).pathname.split('/').pop()!
@@ -282,7 +280,6 @@ test('rendering never moves the host page scroll', async ({ page }) => {
   expect(await page.evaluate(() => scrollY)).toBe(0)
 })
 
-// Separate real host: startEmbed and its generated wasm bindings are never replaced.
 async function hostRealEmbed(page: Page, { circuit = '{"cols":[["H"]]}', wasm404 = false } = {}) {
   await routeBundle(page, wasm404)
   await page.route('**/host/real-startup-error', route => route.fulfill({

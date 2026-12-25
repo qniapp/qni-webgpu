@@ -1,5 +1,3 @@
-//! Per-instance embedding options and browser-state isolation.
-
 use std::num::NonZeroUsize;
 
 use crate::constants::MIN_QUBITS;
@@ -11,9 +9,6 @@ pub(crate) enum AppMode {
     Standalone,
     Embed {
         show_state_panel: bool,
-        /// qni's `data-max-wire-count`: caps the empty wires the editor adds
-        /// (the `MIN_QUBITS` padding and the extra wire while dragging), never
-        /// the wires a circuit already uses.
         max_wire_count: Option<NonZeroUsize>,
     },
 }
@@ -23,8 +18,6 @@ impl AppMode {
         matches!(self, Self::Standalone)
     }
 
-    /// Only the standalone editor shows the toolbar's clear-all button;
-    /// embeds keep Undo / Redo.
     pub(crate) fn shows_clear_button(self) -> bool {
         matches!(self, Self::Standalone)
     }
@@ -46,7 +39,6 @@ impl AppMode {
         }
     }
 
-    /// Wires drawn even when the circuit uses fewer.
     pub(crate) fn min_visible_wire_count(self) -> usize {
         self.max_wire_count()
             .map_or(MIN_QUBITS, |max| MIN_QUBITS.min(max))
@@ -61,9 +53,6 @@ pub(crate) struct EmbedStartup {
 }
 
 impl EmbedStartup {
-    /// `palette` lists gate tokens as qni's `mini_qni` filter arguments do
-    /// (`["|0>", "|1>", "H"]`); `None` keeps the full palette.
-    /// `max_wire_count` is the JavaScript number of qni's `data-max-wire-count`.
     pub(crate) fn parse<S: AsRef<str>>(
         circuit_json: &str,
         show_state_panel: bool,
@@ -101,8 +90,6 @@ fn validate_circuit_json(circuit_json: &str) -> Result<(), &'static str> {
     Ok(())
 }
 
-// The last rendered geometry lets the synchronous canvas touchstart listener
-// capture controls before a new app frame (and before native scrolling starts).
 #[cfg(any(target_arch = "wasm32", test))]
 #[derive(Clone)]
 struct EmbedTouchTargets {
@@ -234,14 +221,11 @@ impl super::QniApp {
         ctx.data_mut(|data| data.insert_temp(egui::Id::new("embed-touch-targets"), targets));
     }
 
-    /// Canvas CSS pixels, independent of the previous frame and scroll position.
-    /// Reserve the next editable wire so dragging does not move the host page.
     pub(crate) fn preferred_height(&self, width: f32) -> f32 {
         use crate::constants::{
             EMBED_STATE_PANEL_CIRCUIT_GAP, GATE_SIZE, LINE_GAP, LINE_Y, STATE_CIRCLE_BOTTOM_MARGIN,
             STATE_HANDLE_HEIGHT, STEP_OUTSET_Y,
         };
-        // egui CentralPanel's default margin is 8px on each side.
         let rect = eframe::egui::Rect::from_min_size(
             eframe::egui::pos2(crate::tailwind::SPACING_2, crate::tailwind::SPACING_2),
             eframe::egui::vec2((width - 2.0 * crate::tailwind::SPACING_2).max(1.0), 1.0),
@@ -254,7 +238,6 @@ impl super::QniApp {
             + LINE_Y
             + LINE_GAP * wires.saturating_sub(1) as f32;
         let bottom = last_line + STEP_OUTSET_Y.max(LINE_GAP * 0.5 + self.circuit_block_outset_y());
-        // Mirror the scroll content padding as well as the visible geometry.
         let content = last_line + GATE_SIZE + 16.0 + self.circuit_block_outset_y();
         let panel = if self.state_panel_visible() {
             bottom
@@ -297,8 +280,6 @@ impl super::QniApp {
     }
 }
 
-/// qni names the page after the circuit title and falls back to the
-/// app name (`share_controller.ts` `updateDocumentTitle`).
 fn document_title(circuit_title: &str) -> &str {
     if circuit_title.is_empty() {
         "Qni"
@@ -307,7 +288,6 @@ fn document_title(circuit_title: &str) -> &str {
     }
 }
 
-/// Standalone only: an embed must not rename its host page.
 #[cfg(target_arch = "wasm32")]
 pub(super) fn write_document_title(circuit_title: &str) {
     if let Some(document) = web_sys::window().and_then(|window| window.document()) {

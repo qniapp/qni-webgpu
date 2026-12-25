@@ -115,9 +115,6 @@ pub(crate) fn paint_tail(painter: &egui::Painter, colors: &Colors, tail: Popover
 }
 
 fn cover_tail_base_seam(painter: &egui::Painter, colors: &Colors, tail: PopoverTail) {
-    // The card border is painted before the tail. Cover the hidden border segment
-    // with a tiny surface patch that overlaps both the card and the tail; a 1 px
-    // line at the exact base can miss the anti-aliased inside stroke and leave a seam.
     let horizontal_base = (tail.base_l.y - tail.base_r.y).abs() <= f32::EPSILON;
     if horizontal_base {
         let base_y = tail.base_l.y;

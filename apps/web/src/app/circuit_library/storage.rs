@@ -1,5 +1,3 @@
-//! Persistence adapter for the circuit library.
-
 use super::CircuitLibrary;
 
 pub(super) enum PersistedLibraryState {

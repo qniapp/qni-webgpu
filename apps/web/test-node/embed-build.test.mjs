@@ -15,7 +15,6 @@ class EmbedBuild {
     t.after(() => rm(dir, { recursive: true, force: true }))
     const bin = join(dir, 'bin')
     await mkdir(bin)
-    // Only replace compilation; execute the real packaging and SHA injection.
     await writeFile(join(bin, 'trunk'), `#!/usr/bin/env bash
 while [[ "$1" != "--dist" ]]; do shift; done
 mkdir -p "$2"

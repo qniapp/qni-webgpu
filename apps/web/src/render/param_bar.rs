@@ -7,8 +7,6 @@ use crate::colors::{flexoki, with_alpha, Colors};
 use crate::constants::{GATE_SIZE, LINE_LEFT_OFFSET, LINE_Y, TOOLBAR_HEIGHT};
 use crate::gates::{AngleExpr, ParametricAngle};
 
-/// Vertical room reserved above the circuit when at least one shared parameter
-/// is active.
 pub(crate) const PARAM_BAR_HEIGHT: f32 = 42.0;
 const CHIP_HEIGHT: f32 = 24.0;
 const CHIP_MIN_WIDTH: f32 = 96.0;
@@ -41,8 +39,6 @@ pub(crate) struct ParamScrubState {
     pub(crate) moved: bool,
 }
 
-/// Distinct Flexoki accent colors for shared parameters (cycled by insertion
-/// index so `γ` and `β` stay visually distinct).
 pub(crate) fn param_accent_color(index: usize) -> egui::Color32 {
     crate::colors::param_accent_color(index)
 }
@@ -79,13 +75,6 @@ fn parse_positive_u32(s: &str) -> Option<u32> {
     (v >= 1).then_some(v)
 }
 
-/// Normalize `(num, new_den)` when the user commits a denominator change.
-/// - Clamps `new_den` into `1..=MAX_POPOVER_DENOM`.
-/// - Preserves `num` when it stays within `[0, new_den]` (or `[-new_den, new_den]`),
-///   so `3π/4` → `3π/7` or `3π/8` works directly.
-/// - If `num` exceeds `new_den` after shrinking the denominator (e.g. `13π/32` → den `7`,
-///   or `13π/32` → den `4`), rescales `num` to the nearest angle `round(num * new_den / old_den)`
-///   so the angle never jumps wildly past π or 2π.
 fn normalize_on_denom_commit(num: i32, old_den: u32, raw_new_den: u32) -> (i32, u32) {
     let new_den = raw_new_den.clamp(1, MAX_POPOVER_DENOM);
     let max_period = (new_den * 2) as i32;
@@ -107,7 +96,6 @@ fn normalize_on_denom_commit(num: i32, old_den: u32, raw_new_den: u32) -> (i32, 
     (adjusted_num, new_den)
 }
 
-/// Normalize a committed numerator into `[-2*den, 2*den]` (wrapping large values modulo `2*den`).
 fn normalize_on_num_commit(raw_num: i32, denom: u32) -> i32 {
     let period = (denom.clamp(1, MAX_POPOVER_DENOM) * 2) as i32;
     if raw_num.unsigned_abs() > period as u32 {
@@ -130,8 +118,6 @@ fn draw_mini_phase_dial(
     let r = 10.5_f32;
     painter.circle_filled(center, r, flexoki::BG_2);
 
-    // Match amplitude_render.wgsl / tooltip needle orientation:
-    // 0° points straight up, positive phase rotates counter-clockwise.
     let tau = std::f32::consts::TAU;
     let phase = angle.radians_f32().rem_euclid(tau);
     if phase > 1e-4 {
@@ -153,7 +139,6 @@ fn draw_mini_phase_dial(
         painter.add(egui::Shape::mesh(mesh));
     }
 
-    // Subtle circle outline + 0° reference tick at top (12 o'clock)
     painter.circle_stroke(center, r, egui::Stroke::new(1.1, flexoki::UI_2));
     painter.line_segment(
         [
@@ -351,11 +336,9 @@ impl QniApp {
                 egui::StrokeKind::Inside,
             );
 
-            // Colored dot
             let dot_center = egui::pos2(chip_rect.min.x + 11.0, chip_rect.center().y);
             painter.circle_filled(dot_center, 3.5, accent);
 
-            // Name + " = value"
             let name_pos = egui::pos2(
                 chip_rect.min.x + 19.0,
                 chip_rect.center().y - name_galley.size().y * 0.5,
@@ -371,7 +354,6 @@ impl QniApp {
                 continue;
             }
 
-            // Desktop horizontal scrub vs. click-to-open popover
             if response.drag_started() {
                 if let Some(pos) = response.interact_pointer_pos() {
                     self.param_scrub = Some(ParamScrubState {
@@ -459,7 +441,6 @@ impl QniApp {
             }
         }
 
-        // Update hovered_param (preserving gate-label hover if no chip is hovered)
         if hovered_chip.is_some() {
             self.hovered_param = hovered_chip;
         } else if self.angle_editor.is_none() {
@@ -531,7 +512,6 @@ impl QniApp {
                     .show(ui, |ui| {
                         ui.set_width(inner_w);
 
-                        // Row 1: name + 24px phase dial + "=" + [ num ] π / [ den ]
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 5.0;
                             ui.visuals_mut().widgets.inactive.bg_stroke =
@@ -570,7 +550,6 @@ impl QniApp {
                                     .horizontal_align(egui::Align::Center),
                             );
 
-                            // Up/Down arrow stepping inside numerator or denominator box
                             let arrow_delta = if ui.input(|i| i.key_pressed(egui::Key::ArrowUp)) {
                                 1
                             } else if ui.input(|i| i.key_pressed(egui::Key::ArrowDown)) {
@@ -605,8 +584,6 @@ impl QniApp {
                                 }
                             }
 
-                            // Live preview while typing: avoid flashing wild angles mid-keystroke
-                            // (e.g. typing "1" on the way to "16" when num = 13).
                             if num_te.changed() {
                                 if let Some(n) = parse_signed_int(&pop.num_draft) {
                                     if n.unsigned_abs() <= pop.denom * 2 {
@@ -631,7 +608,6 @@ impl QniApp {
                                 }
                             }
 
-                            // Commit & normalize on Enter or focus loss
                             if num_te.lost_focus() {
                                 let committed_n = parse_signed_int(&pop.num_draft)
                                     .map(|n| normalize_on_num_commit(n, pop.denom))
@@ -658,7 +634,6 @@ impl QniApp {
                                         commit_now = true;
                                     }
                                 } else {
-                                    // Invalid/empty denominator -> restore previous valid value
                                     pop.den_draft = pop.denom.to_string();
                                 }
                             }
@@ -666,7 +641,6 @@ impl QniApp {
 
                         ui.add_space(8.0);
 
-                        // Row 2: Full-width Flexoki slider (0..2π in π/denom steps)
                         let denom = pop.denom.clamp(1, MAX_POPOVER_DENOM);
                         let max_step = (denom * 2) as i32;
                         let mut step = if pop.num == max_step {
@@ -722,7 +696,6 @@ impl QniApp {
                             commit_now = true;
                         }
 
-                        // Custom tick strip aligned with slider travel range
                         let slider_rect = slider_resp.rect;
                         let handle_r = 7.0_f32;
                         let track_left = slider_rect.min.x + handle_r;
@@ -732,7 +705,6 @@ impl QniApp {
                         let (tick_rect, _) =
                             ui.allocate_exact_size(egui::vec2(inner_w, 7.0), egui::Sense::hover());
                         let painter = ui.painter();
-                        // Minor ticks for every 1/denom step (when denom <= 24 so ticks stay crisp)
                         if denom <= 24 {
                             for s in 0..=max_step {
                                 let t = s as f32 / max_step as f32;
@@ -746,7 +718,6 @@ impl QniApp {
                                 );
                             }
                         }
-                        // Major ticks at 0, π/2, π, 3π/2, 2π
                         for q in 0..=4 {
                             let t = q as f32 * 0.25;
                             let x = track_left + t * track_w;
@@ -759,7 +730,6 @@ impl QniApp {
                             );
                         }
 
-                        // Clickable major tick labels: 0, π/2, π, 3π/2, 2π
                         let (label_rect, _) =
                             ui.allocate_exact_size(egui::vec2(inner_w, 15.0), egui::Sense::hover());
                         let tick_font = egui::FontId::monospace(10.5);
@@ -847,7 +817,6 @@ impl QniApp {
             self.commit_current_circuit(ctx);
         }
 
-        // Close on click outside (after the opening frame)
         if !pop.just_opened && !pop.slider_dragging {
             let clicked_outside = ctx.input(|i| {
                 i.pointer.any_pressed()
@@ -885,11 +854,8 @@ mod tests {
 
     #[test]
     fn shrinking_denom_rescales_oversized_numerator_to_nearest_angle() {
-        // 13π/32 -> den 7: 13 * 7 / 32 = 2.84375 -> 3π/7
         assert_eq!(normalize_on_denom_commit(13, 32, 7), (3, 7));
-        // 13π/32 -> den 4: 13 * 4 / 32 = 1.625 -> 2π/4
         assert_eq!(normalize_on_denom_commit(13, 32, 4), (2, 4));
-        // 1π/32 -> den 4: stays at least 1π/4 (not collapsed to 0)
         assert_eq!(normalize_on_denom_commit(1, 32, 4), (1, 4));
     }
 
@@ -906,7 +872,7 @@ mod tests {
             normalize_on_denom_commit(3, 8, 9999),
             (3, MAX_POPOVER_DENOM)
         );
-        assert_eq!(normalize_on_num_commit(999, 4), 7); // 999 mod 8 = 7
-        assert_eq!(normalize_on_num_commit(-9, 4), 7); // -9 rem_euclid 8 = 7
+        assert_eq!(normalize_on_num_commit(999, 4), 7);
+        assert_eq!(normalize_on_num_commit(-9, 4), 7);
     }
 }

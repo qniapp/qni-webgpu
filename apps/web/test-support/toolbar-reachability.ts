@@ -23,7 +23,6 @@ const overflow = async (page: Page): Promise<{ stage: string; overflow: string[]
   })
 
 export const settleToolbar = async (page: Page) => {
-  // Layout hooks are published by egui, not by the browser resize event.
   await page.waitForTimeout(120)
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
 }
@@ -81,7 +80,6 @@ const prepare = async (page: Page, width: number, resized: boolean, options: { h
   await page.goto(circuitUrl(options.gpu, options.title))
   await waitForStartupReady(page)
   if (options.title && options.title !== 'Circuit 1') {
-    // A circuit title does not rename its library entry (the picker uses the latter).
     await page.evaluate(name => {
       const library = JSON.parse(localStorage.getItem('qni.circuit_library.v2')!)
       library.entries.find((entry: any) => entry.id === library.active_id).name = name
@@ -122,7 +120,6 @@ const tutorialPopup = async (page: Page, keyboard?: string) => {
   return popup
 }
 
-// Geometry readers return measurements only. Each test checks one invariant.
 const toolbarGeometry = async (page: Page, gpu: boolean, pages: boolean) => {
   const names = ['Picker', 'Undo', 'Redo', 'Clear', 'Duplicate', 'Lock', ...(gpu ? ['Run'] : [])]
   const required = await Promise.all(names.map(name => rectangle(page, `Toolbar${name}`)))

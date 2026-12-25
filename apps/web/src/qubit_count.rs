@@ -40,9 +40,6 @@ impl QubitCount {
         self.0.get()
     }
 
-    /// ローカル実行の状態ベクトル長 `2^n`。ローカル容量を超える `n` は
-    /// `QubitCountError::AboveCapacity`。外部 GPU では有効な量子ビット数でも
-    /// ローカル状態ベクトルは確保できないため、名前に `local` を残す。
     pub(crate) fn local_state_count(self) -> Result<usize, QubitCountError> {
         let capacity = QubitCapacity::local();
         if capacity.contains(self) {
@@ -55,7 +52,6 @@ impl QubitCount {
         }
     }
 
-    /// GPU バッファ / `GateParams` 用の `u32` 版。同じくローカル容量で検証する。
     pub(crate) fn local_state_count_u32(self) -> Result<u32, QubitCountError> {
         self.local_state_count().map(|count| count as u32)
     }
@@ -78,7 +74,6 @@ impl QubitCapacity {
         count.get() <= self.get()
     }
 
-    /// At most `wires`, but never below one wire.
     pub(crate) fn limited_to(self, wires: usize) -> Self {
         NonZeroUsize::new(wires.min(self.get())).map_or(Self(NonZeroUsize::MIN), Self)
     }

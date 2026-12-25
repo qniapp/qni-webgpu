@@ -24,11 +24,6 @@ pub(super) struct DiagramMetrics {
 impl DiagramMetrics {
     pub(super) fn for_transition_count(transition_count: usize) -> Self {
         let amps_width = CIRCLE * 2.0 + CIRCLE_GAP;
-        // The arrowhead chevron is drawn over the last 6 px of the right wire
-        // (matches qni's arrow_end SVG where the chevron tip ends at x=11.6
-        // within a 12 px wire). So the connector width is simply 12 + 24 + 12
-        // — ARROWHEAD is the chevron length used during drawing, not a
-        // separate horizontal slot.
         let conn_w = WIRE + GATE_BODY + WIRE;
         let width = amps_width + SECTION_GAP + conn_w + SECTION_GAP + amps_width;
         let row_height = CIRCLE + ROW_LABEL_ROOM;

@@ -1,6 +1,3 @@
-//! 外部 GPU 実行の現在の状態遷移を固定する。解析器そのものは対象外。
-//! ネイティブの解析スタブには検証済みバッチを注入し、調整・後始末は実コードを通す。
-
 use super::super::session::{Acceptance, AcceptedRun, DisplayExpectation, SlotLayout};
 use super::super::{ExternalGpuStatus, GpuFailure};
 use super::{egui, QniApp};
@@ -136,7 +133,6 @@ fn app() -> (QniApp, egui::Context) {
     let mut app = QniApp::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
     app.external_gpu.install_scripted_transport();
     app.load_circuit_json_into_editor(r#"{"cols":[]}"#, &ctx);
-    // 起動時の保存済み回路ではなく、空の編集可能な回路を履歴の起点にする。
     let (library, _) = crate::app::circuit_library::for_startup(r#"{"cols":[]}"#.into(), true);
     app.library = library;
     app.circuit_revision = CircuitRevision::starting_at(r#"{"cols":[]}"#.into());
@@ -288,7 +284,6 @@ fn stale_failure_is_discarded_without_changing_current_run() {
 fn matching_success_publishes_all_four_batches_and_clears_pending_slots() {
     let (mut app, ctx) = app();
     pending(&mut app);
-    // 期待値は固定の応答データから作り、解析結果の世代はアプリが渡す値で上書きする。
     let mut expected = cleared();
     set_uploads(&mut app, 8);
     expected.uploads = state(&app).uploads;
@@ -320,7 +315,6 @@ fn matching_success_publishes_all_four_batches_and_clears_pending_slots() {
     );
 }
 
-// 各種類で失敗させ、後段で失敗しても先に解析できた種類を公開しないことを固定する。
 fn failed_parse(kind: usize, previous_uploads: bool) -> (RunState, RunState) {
     let (mut app, ctx) = app();
     pending(&mut app);
@@ -336,9 +330,7 @@ fn failed_parse(kind: usize, previous_uploads: bool) -> (RunState, RunState) {
     expected.started_at = None;
     expected.slots = [vec![], vec![], vec![], vec![]];
     expected.run_id = None;
-    // 成功回数ではない。解析に失敗した場合も世代番号は増える。
     expected.generation = 8;
-    // 未要求の ID を含む応答に対する解析失敗を境界で注入する。
     let response = RESPONSE.replace(
         &format!("\"gate_id\":{}", [11, 22, 33, 44][kind]),
         "\"gate_id\":999",
@@ -421,7 +413,6 @@ fn changed_circuit_commit_invalidates_external_gpu_state() {
 #[test]
 fn identical_circuit_commit_early_returns_without_invalidating_external_gpu_state() {
     let (mut app, ctx) = app();
-    // 一度実際の直列化結果を履歴に保存し、同一 JSON の確定を検証する。
     add_h(&mut app);
     app.commit_current_circuit_unchecked(&ctx);
     seeded(&mut app);
@@ -526,7 +517,6 @@ fn completion_without_display_outputs_requests_one_shot_gpu_state_refresh() {
         });
     });
     app.gpu_plan.mark_clean_for(app.state_count());
-    // 表示要求がなければ本文は解析しない。これも現在の動作として固定する。
     poll(&mut app, &ctx, Ok("not even JSON".into()));
     let mut expected = cleared();
     expected.status = StatusState::Completed;

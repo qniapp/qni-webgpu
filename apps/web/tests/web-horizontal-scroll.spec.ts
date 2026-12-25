@@ -55,7 +55,6 @@ test('wide circuit shows bottom scrollbar and chevron buttons that scroll cleanl
   expect(initial!.leftButton).toBeNull()
   expect(initial!.rightButton).not.toBeNull()
 
-  // Click the right chevron button to smooth-scroll right
   const [rx, ry] = centerOf(initial!.rightButton!)
   await page.mouse.click(rx, ry)
   await expect.poll(async () => (await readHorizontalScroll(page))?.scroll ?? 0).toBeGreaterThan(
@@ -65,7 +64,6 @@ test('wide circuit shows bottom scrollbar and chevron buttons that scroll cleanl
   const afterChevron = await readHorizontalScroll(page)
   expect(afterChevron!.leftButton).not.toBeNull()
 
-  // Click near the right end of the scrollbar track to jump to the end
   const track = afterChevron!.track
   await page.mouse.click(track.right - 6, (track.top + track.bottom) / 2)
   await expect
@@ -79,7 +77,6 @@ test('wide circuit shows bottom scrollbar and chevron buttons that scroll cleanl
   expect(atEnd!.rightButton).toBeNull()
   expect(atEnd!.leftButton).not.toBeNull()
 
-  // Drag the thumb back to the left edge
   const [tx, ty] = centerOf(atEnd!.thumb)
   await page.mouse.move(tx, ty)
   await page.mouse.down()

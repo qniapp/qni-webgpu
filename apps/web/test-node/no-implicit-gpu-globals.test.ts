@@ -58,7 +58,6 @@ test('Node targets use explicit WebGPU constants, with scope-aware sample covera
   if (config.error) throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'))
   const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, path.dirname(configPath))
   if (parsed.errors.length) throw new Error(ts.formatDiagnosticsWithColorAndContext(parsed.errors, host))
-  // Scan configured Node entry modules, not the browser bootstrap or declarations.
   const browserBootstrap = path.join(path.dirname(configPath), 'bootstrap.ts')
   const targets = parsed.fileNames.filter(file => path.resolve(file) !== browserBootstrap && !file.endsWith('.d.ts'))
   const repo = ts.createProgram(targets, parsed.options)

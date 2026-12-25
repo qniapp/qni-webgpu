@@ -1,10 +1,6 @@
 use std::num::NonZeroUsize;
 use std::time::Duration;
 
-/// 外部 GPU 実行（Qiskit Aer バックエンド経路）の測定ショット数。
-///
-/// バックエンドの契約と同じ「1 以上・上限以下」を生成時に強制する値オブジェクト。
-/// 量子ビット数や結果側の回数の `usize` と取り違えないよう型で区別する。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Shots(NonZeroUsize);
 
@@ -15,12 +11,8 @@ pub enum ShotsError {
 }
 
 impl Shots {
-    /// 上限。バックエンドの `MAX_SHOTS`
-    /// (`apps/qiskit-backend/src/qni_qiskit_backend/contract.py`) と同じ値に保つ。
-    /// 片方だけ変えないこと。
     pub const MAX: usize = 100_000;
 
-    /// 既定のショット数。
     pub const DEFAULT: Shots = Shots(match NonZeroUsize::new(1024) {
         Some(value) => value,
         None => unreachable!(),

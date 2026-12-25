@@ -42,7 +42,6 @@ const waitForHashCols = async (page: { url(): string; waitForTimeout(ms: number)
 }
 
 const execModeProbePoints = (cssWidth: number): PixelSamplePoint[] => [
-  // Sample the segment fill above its text, independent of font shaping.
   { name: 'local', x: cssWidth - 100, y: 12 },
   { name: 'gpu', x: cssWidth - 30, y: 12 },
 ]
@@ -340,7 +339,6 @@ test('toolbar undo and redo restore committed circuit history', async ({ page })
   const clickToolbar = async (x: number): Promise<void> => {
     await page.mouse.click((box?.x ?? 0) + x, (box?.y ?? 0) + 18)
   }
-  // 列の追加後は最終列を固定して、GPU 上で H の効果を確認する。
   const selectFinalStep = async (): Promise<void> => {
     await page.mouse.click(box.x + targetX2, box.y + LINE_Y - 32)
     await page.mouse.move(box.x + targetX2 + 120, box.y + LINE_Y + 120)

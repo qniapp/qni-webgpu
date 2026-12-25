@@ -1,8 +1,3 @@
-//! Circuit and palette geometry facade.
-//!
-//! Submodules keep the coordinate responsibilities separate: circuit-line /
-//! gate-body geometry, qni-style snap target selection, and palette hit testing.
-
 mod geometry;
 mod orientation;
 mod palette;

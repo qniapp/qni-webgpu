@@ -89,7 +89,6 @@ const dropdownGeometry = async (page: Page): Promise<DropdownGeometry | null> =>
     return typeof raw === 'string' ? JSON.parse(raw) as DropdownGeometry : null
   })
 
-// 時間切れでも例外にせず null を返す。ドラッグ開始の再試行判定に使う。
 const tryResizeGeometry = async (
   page: Page,
   predicate: (geometry: ResizeGeometry) => boolean,

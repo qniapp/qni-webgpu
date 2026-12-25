@@ -16,7 +16,6 @@ for (const [id, x, token] of [[38, 687, 'rzz'], [36, 735, 'inc'], [37, 783, 'dec
   })
 }
 
-// At 1280 px all 16 Row-1 entries fit one row.
 for (const [cssWidth, id, token, x, y, row] of [
   [1280, 38, 'rzz', 779, 100, 1],
   [1280, 36, 'inc', 827, 100, 1],

@@ -1,5 +1,3 @@
-//! Used sizes from the default Tailwind scale (pixels).
-
 pub(crate) const TEXT_XS: f32 = 12.0;
 pub(crate) const TEXT_SM: f32 = 14.0;
 pub(crate) const TEXT_BASE: f32 = 16.0;

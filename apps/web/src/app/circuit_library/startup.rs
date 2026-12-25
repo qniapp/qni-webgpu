@@ -1,5 +1,3 @@
-//! Startup reconciliation between URL payloads and persisted library state.
-
 use super::storage::{load_persisted_library_state, persist_library, PersistedLibraryState};
 use super::CircuitLibrary;
 use crate::qubit_count::QubitCount;

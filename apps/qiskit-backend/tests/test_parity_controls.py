@@ -11,16 +11,13 @@ from qni_qiskit_backend.runners import QiskitRunner, RunnerUnavailable, load_qis
 from test_axis_detectors import MATRICES, single_gate
 from test_conditional_gates import FakeCircuit
 
-
 def build(columns, qubits):
     qc = FakeCircuit()
     apply_columns_to_qiskit(qc, columns, qubits)
     return qc.ops
 
-
 def column_ops(column, qubits=None):
     return build([column], qubits or len(column))
-
 
 def shell(parity, body):
     xs = [wire for wire, axis in parity if axis == "xpar"]
@@ -28,7 +25,6 @@ def shell(parity, body):
     reduction = [("cx", wire, anchor) for wire, _ in parity[1:]]
     return ([("h", wire) for wire in xs] + reduction + body
             + list(reversed(reduction)) + [("h", wire) for wire in reversed(xs)])
-
 
 class ParityFakeTests(unittest.TestCase):
     def test_z_three_chain_order(self):
@@ -135,18 +131,15 @@ class ParityFakeTests(unittest.TestCase):
             ("cp", math.pi / 4, 2, 0), ("h", 1), ("cp", math.pi / 2, 2, 1), ("h", 2),
         ])
 
-
 def parametric_case(token, gate, angle):
     def test(self):
         self.assertEqual(column_ops(["zpar", "xpar", token]), shell(
             [(0, "zpar"), (1, "xpar")], [("controlled", (gate, angle), [0], [2])]))
     return test
 
-
 for _token, _gate, _angle in (("Rx(π_3)", "RX", "π/3"), ("Ry", "RY", None),
                               ("Rz(-π_2)", "RZ", "-π/2"), ("P(π_4)", "P", "π/4")):
     setattr(ParityFakeTests, f"test_parametric_{_gate}", parametric_case(_token, _gate, _angle))
-
 
 def span_case(token):
     def test(self):
@@ -154,10 +147,8 @@ def span_case(token):
             [(2, "zpar"), (3, "xpar")], [("mcx", [2], 4)]))
     return test
 
-
 for _token in ("Probability2", "Amps2", "Density2"):
     setattr(ParityFakeTests, f"test_span_drop_{_token}", span_case(_token))
-
 
 def sample_acceptance_case(token, parity):
     def test(self):
@@ -166,19 +157,16 @@ def sample_acceptance_case(token, parity):
                          shell(parity, [("mcx", [anchor], 4)]))
     return test
 
-
 def sample_span_case(token, expected):
     def test(self):
         self.assertEqual(column_parity_targets([token, "xpar", "zpar", "xpar"], 4), expected)
     return test
-
 
 for _token, _expected in (("Sample1", [(1, "xpar"), (2, "zpar"), (3, "xpar")]),
                           ("Sample2", [(2, "zpar"), (3, "xpar")])):
     setattr(ParityFakeTests, f"test_accept_parity_compilation_{_token}",
             sample_acceptance_case(_token, _expected))
     setattr(ParityFakeTests, f"test_helper_span_drop_{_token}", sample_span_case(_token, _expected))
-
 
 def display_case(token):
     def test(self):
@@ -188,15 +176,12 @@ def display_case(token):
         self.assertEqual(qc.ops, shell([(0, "xpar"), (1, "zpar")], [("display",)]))
     return test
 
-
 for _token in ("Bloch", "Probability", "Amps1", "Density"):
     setattr(ParityFakeTests, f"test_display_inside_shell_no_cz_{_token}", display_case(_token))
-
 
 GATES = {key.upper(): value for key, value in MATRICES.items()}
 GATES.update({"S†": MATRICES["sdg"], "T†": ((1, 0), (0, cmath.exp(-1j * math.pi / 4))),
               "Y": ((0, -1j), (1j, 0))})
-
 
 def active(index, column):
     parity = [wire for wire, token in enumerate(column) if token in {"zpar", "xpar"}]
@@ -204,11 +189,9 @@ def active(index, column):
         ((index >> wire) & 1) == (token == "•")
         for wire, token in enumerate(column) if token in {"•", "◦"})
 
-
 def apply_predicate(state, wire, matrix, predicate):
     changed = single_gate(state, wire, matrix)
     return [changed[index] if predicate(index) else value for index, value in enumerate(state)]
-
 
 def project(branch, predicate, flag=None, keep=None):
     weight, flags, state = branch
@@ -220,7 +203,6 @@ def project(branch, predicate, flag=None, keep=None):
             result.append((weight * mass, {**flags, **({flag: outcome} if flag else {})},
                            [value / math.sqrt(mass) for value in vector]))
     return result
-
 
 def frame(state, column):
     """Direct bijection into the display frame; intentionally no CX program."""
@@ -234,7 +216,6 @@ def frame(state, column):
         mapped = index ^ ((1 << wires[0]) if wires and odd != ((index >> wires[0]) & 1) else 0)
         result[mapped] = value
     return result
-
 
 def reference(columns, qubits, *, display_frame=False):
     branches = [(1.0, {}, [1 + 0j] + [0j] * ((1 << qubits) - 1))]
@@ -282,7 +263,6 @@ def reference(columns, qubits, *, display_frame=False):
         branches = updated
     return branches
 
-
 def primitive_state(ops, state):
     """Small emitted-unitary interpreter, separate from the column oracle."""
     for op in ops:
@@ -297,7 +277,6 @@ def primitive_state(ops, state):
             raise ValueError(f"unsupported primitive {op!r}")
     return state
 
-
 class ParityReferenceTests(unittest.TestCase):
     def test_two_satisfied_z_controls_do_not_apply(self):
         self.assertEqual(primitive_state(column_ops(["zpar", "zpar", "X"]),
@@ -308,7 +287,6 @@ class ParityReferenceTests(unittest.TestCase):
         state = [cmath.exp(0.37j * i) / math.sqrt(16) for i in range(16)]
         actual = primitive_state(column_ops(["•", "xpar", "•", "zpar"]), state)
         self.assertLess(max(abs(a - b) for a, b in zip(actual, state)), 1e-12)
-
 
 def exhaustive_case(axes, ordinary, bits):
     def test(self):
@@ -322,14 +300,12 @@ def exhaustive_case(axes, ordinary, bits):
         self.assertLess(max(abs(a - b) for a, b in zip(actual, expected)), 1e-12)
     return test
 
-
 for _axes in (("zpar",) * 2, ("xpar",) * 2, ("zpar",) * 3, ("xpar",) * 3,
               ("xpar", "zpar"), ("zpar", "xpar"), ("xpar", "zpar", "xpar")):
     for _ordinary in ((), ("•",), ("◦",), ("•", "◦")):
         for _bits in itertools.product((0, 1), repeat=len(_axes) + len(_ordinary) + 1):
             _name = "_".join(_axes) + "_" + str(len(_ordinary)) + "_" + "".join(_ordinary) + "_" + "".join(map(str, _bits))
             setattr(ParityReferenceTests, "test_basis_" + _name, exhaustive_case(_axes, _ordinary, _bits))
-
 
 class ParityAerTests(unittest.TestCase):
     @classmethod
@@ -344,7 +320,6 @@ class ParityAerTests(unittest.TestCase):
             "qubits": qubits, "columns": columns, "shots": 4096, "seed": 8128,
             "outputs": {"histogram": True, **(outputs or {})},
         }))
-
 
 AER_CASES = {
     "z_superposition": [["H", "H"], ["T"], ["zpar", "zpar", "X"]],
@@ -362,7 +337,6 @@ AER_CASES = {
     "controls_only": [["H", "H", "H", "H"], ["•", "xpar", "•", "zpar"]],
 }
 
-
 def fixture_effect_case(columns):
     def test(self):
         qubits = max(map(len, columns))
@@ -376,11 +350,9 @@ def fixture_effect_case(columns):
         self.assertGreater(max(differences), 0.05)
     return test
 
-
 for _label in ("z_superposition", "x_superposition", "mixed_superposition", "conditional"):
     setattr(ParityReferenceTests, f"test_aer_fixture_detects_omitted_target_{_label}",
             fixture_effect_case(AER_CASES[_label]))
-
 
 def histogram_case(columns):
     def test(self):
@@ -396,10 +368,8 @@ def histogram_case(columns):
         self.assertLessEqual(max(errors), 0.05)
     return test
 
-
 for _label, _columns in AER_CASES.items():
     setattr(ParityAerTests, "test_histogram_" + _label, histogram_case(_columns))
-
 
 def conditional_density(branches, target, mask, value):
     rho = [[0j, 0j], [0j, 0j]]
@@ -413,14 +383,6 @@ def conditional_density(branches, target, mask, value):
                 for col in range(2):
                     rho[row][col] += p / total * pair[row] * pair[col].conjugate()
     return rho
-
-
-# These saves MUST see the transformed parity frame, not the final state.
-# Prepare q0 in S|+>, q1 in H T|+>, and copy q0 into q2 before the
-# display column. Both q1 values have nonzero, unequal weight: gathering
-# changes which target outcomes the anchor selects, with a unique dominant
-# amplitude rest slice. The display occupies its own cell (no overlapping X).
-
 
 def frame_display_case(kind, axes=("zpar", "zpar")):
     def test(self):
@@ -446,7 +408,6 @@ def frame_display_case(kind, axes=("zpar", "zpar")):
             wanted = [2 * rho[1][0].real / unity, 2 * rho[1][0].imag / unity,
                       (rho[0][0] - rho[1][1]).real / unity]
         else:
-            # Unequal slice weights avoid backend-dependent tie breaking.
             state = branches[0][2]
             slices = [[state[rest | 1 | (outcome << 2)] for outcome in range(2)] for rest in (0, 2)]
             best = max(slices, key=lambda vector: sum(abs(a) ** 2 for a in vector))
@@ -456,12 +417,10 @@ def frame_display_case(kind, axes=("zpar", "zpar")):
         self.assertLessEqual(max(abs(a - b) for a, b in zip(got, wanted)), 0.05)
     return test
 
-
 for _axes in (("zpar", "zpar"), ("xpar", "zpar")):
     for _kind in ("probability", "densities", "amplitudes", "bloch"):
         setattr(ParityAerTests, f"test_transformed_frame_{'_'.join(_axes)}_{_kind}",
                 frame_display_case(_kind, _axes))
-
 
 def span_state_case(token, bits):
     def test(self):
@@ -474,12 +433,10 @@ def span_state_case(token, bits):
         self.assertLess(max(abs(a - b) for a, b in zip(actual, expected)), 1e-12)
     return test
 
-
 for _token in ("Probability2", "Amps2", "Density2"):
     for _bits in itertools.product((0, 1), repeat=5):
         setattr(ParityReferenceTests, f"test_span_predicate_{_token}_{''.join(map(str, _bits))}",
                 span_state_case(_token, _bits))
-
 
 def final_display_case(preparation, kind):
     def test(self):
@@ -499,12 +456,10 @@ def final_display_case(preparation, kind):
         self.assertLessEqual(max(abs(a - b) for a, b in zip(got, wanted)), 0.05)
     return test
 
-
 for _label in ("mixed_superposition", "x_detector", "y_detector", "postselect", "conditional"):
     for _kind in ("probability", "densities"):
         setattr(ParityAerTests, f"test_final_{_label}_{_kind}",
                 final_display_case(AER_CASES[_label], _kind))
-
 
 def full_amplitude_case(axes):
     def test(self):
@@ -517,10 +472,8 @@ def full_amplitude_case(axes):
         self.assertLess(max(abs(a - b) for a, b in zip(got, expected)), 1e-9)
     return test
 
-
 for _axes in (("zpar", "zpar"), ("xpar", "xpar"), ("xpar", "zpar")):
     setattr(ParityAerTests, f"test_full_register_amplitude_{'_'.join(_axes)}", full_amplitude_case(_axes))
-
 
 if __name__ == "__main__":
     unittest.main()

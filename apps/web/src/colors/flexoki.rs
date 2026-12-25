@@ -1,5 +1,3 @@
-//! Flexoki tones (Steph Ango / kepano, <https://github.com/kepano/flexoki>).
-
 use eframe::egui::Color32;
 
 pub(crate) const BG: Color32 = Color32::from_rgb(0xFF, 0xFC, 0xF0);

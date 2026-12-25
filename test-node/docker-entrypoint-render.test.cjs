@@ -9,9 +9,6 @@ const { once } = require('node:events')
 
 const rootDir = path.join(__dirname, '..')
 
-// docker-entrypoint.sh を外部コマンドのスタブ付きで実際に走らせ、
-// 生成された設定を返す。nginx / curl / htpasswd とバックエンド起動は
-// スタブに差し替えるため、ホストに GPU 実行環境は不要。
 function renderServerConf(settings = {}) {
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'qni-entrypoint-'))
   const binDir = path.join(workDir, 'bin')
@@ -123,7 +120,6 @@ for (const [enabled, username, basic] of [
     fs.mkdirSync(path.join(workDir, 'dist'))
     fs.writeFileSync(path.join(workDir, 'dist/index.html'), 'app')
     const config = path.join(runtimeDir, 'nginx.conf')
-    // Node's piped stdio uses sockets, which nginx cannot reopen as /dev/std*.
     for (const name of ['nginx.conf', 'server.conf']) {
       const file = path.join(runtimeDir, name)
       fs.writeFileSync(file, fs.readFileSync(file, 'utf8')
@@ -137,7 +133,6 @@ for (const [enabled, username, basic] of [
       nginx.kill('SIGTERM')
       await once(nginx, 'exit')
     })
-    // Wait for the listener, not for a successful authenticated response.
     for (let attempt = 0; ; attempt++) {
       try { await fetch(`http://127.0.0.1:${port}/`); break } catch (error) {
         if (attempt === 100 || nginx.exitCode !== null) throw error

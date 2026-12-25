@@ -1,9 +1,3 @@
-//! Gate icon drawing facade.
-//!
-//! The implementation is split by responsibility so visual changes stay
-//! small: Bloch rendering, gate body fills, SVG glyphs, resizable-span
-//! affordances, and shared viewBox helpers.
-
 mod bloch_display;
 mod circuit_block;
 mod gate_body;

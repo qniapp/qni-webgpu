@@ -1,17 +1,9 @@
-//! Column boundaries a circuit block may start or end at.
-//!
-//! A block edge never cuts through a multi-column gate (Amplitude / Density
-//! displays), and a block always wraps at least one column that holds a gate:
-//! blocks over empty columns vanish at the next `compact_empty_steps`.
-
 use super::{CircuitColumnIndex, PlacedGate};
 use crate::layout::gate_width_cols;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct BlockEdges {
-    /// `allowed[b]` for every boundary `0..=gate_end`.
     allowed: Vec<bool>,
-    /// `occupied[c]` for every column `0..gate_end`.
     occupied: Vec<bool>,
 }
 
@@ -37,7 +29,6 @@ impl BlockEdges {
         Self { allowed, occupied }
     }
 
-    /// First boundary after the last gate column.
     pub(crate) fn gate_end(&self) -> usize {
         self.occupied.len()
     }
@@ -52,8 +43,6 @@ impl BlockEdges {
             .is_some_and(|columns| columns.contains(&true))
     }
 
-    /// The narrowest edge-aligned range around `column`, when that column
-    /// holds a gate.
     pub(crate) fn range_around(
         &self,
         column: CircuitColumnIndex,

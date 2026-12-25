@@ -14,8 +14,6 @@ pub(crate) enum ExecMode {
 }
 
 impl ExecMode {
-    /// Pages has no external service. Keep oversized circuits without local
-    /// simulation rather than silently selecting an unreachable backend.
     pub(crate) fn for_circuit(requested: Self, required_qubits: usize) -> Self {
         if cfg!(feature = "pages") {
             Self::Local
@@ -26,7 +24,6 @@ impl ExecMode {
         }
     }
 
-    /// Display every loaded wire even when Pages cannot simulate the circuit.
     pub(crate) fn visible_wire_count(self, required: usize) -> usize {
         if cfg!(feature = "pages") {
             required

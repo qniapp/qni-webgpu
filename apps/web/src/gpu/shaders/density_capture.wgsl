@@ -1,4 +1,3 @@
-
 const MAX_DENSITY_CELLS: u32 = 65536u;
 
 struct DensityCaptureParams {
@@ -63,9 +62,6 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
 
     density_data[params.output_slot * MAX_DENSITY_CELLS + cell] = sum;
 
-    // The trace is needed for conditional displays. Store it once per slot;
-    // render shaders normalize every cell by this value after the dispatch
-    // completes, so there is no intra-dispatch read-after-write dependency.
     if (cell == 0u) {
         var unity = 0.0;
         for (var idx = 0u; idx < params.state_count; idx = idx + 1u) {

@@ -22,21 +22,13 @@ from .contract import (
     RunRequest,
 )
 
-
 def qubit_value(qubits: int | QubitCount) -> int:
     return qubits.value if isinstance(qubits, QubitCount) else qubits
-
 
 class RunnerUnavailable(RuntimeError):
     pass
 
-
-# qiskit / qiskit-aer は任意依存なので遅延読み込みにしている。ただしワーカー
-# スレッドで初回の読み込みを行うと、次のシミュレーションが SIGSEGV で落ちる
-# (qiskit 2.5.2 + qiskit-aer 0.17.2 + numpy 2.4.6 で再現)。読み込みは必ず
-# main スレッドで一度だけ済ませ、以降はキャッシュを使う。
 _QISKIT_MODULES: tuple[Any, Any, Any, Any] | None = None
-
 
 def load_qiskit() -> tuple[Any, Any, Any, Any]:
     global _QISKIT_MODULES
@@ -53,12 +45,10 @@ def load_qiskit() -> tuple[Any, Any, Any, Any]:
     _QISKIT_MODULES = (QuantumCircuit, transpile, Pauli, AerSimulator)
     return _QISKIT_MODULES
 
-
 class Runner(Protocol):
     name: str
 
     def run(self, request: RunRequest) -> dict[str, Any]: ...
-
 
 @dataclass(frozen=True)
 class MockRunner:
@@ -78,7 +68,6 @@ class MockRunner:
         add_mock_probability(response, request)
         add_mock_density(response, request)
         return response
-
 
 @dataclass(frozen=True)
 class QiskitRunner:
@@ -133,7 +122,6 @@ class QiskitRunner:
                         display["unity"] = 1e-12
         return response
 
-
 def select_runner(name: str) -> Runner:
     if name == "mock":
         return MockRunner()
@@ -142,7 +130,6 @@ def select_runner(name: str) -> Runner:
     if name == "qiskit-gpu":
         return QiskitRunner(name="qiskit-gpu", device="GPU", cu_state_vec=True)
     raise ValueError(f"unknown runner: {name}")
-
 
 def add_display_saves(
     qc: Any, request: RunRequest, pauli_type: Any
@@ -199,10 +186,6 @@ def add_display_saves(
                 amplitudes_by_column, bloch_by_column, probability_by_column, density_by_column
             )):
                 return
-            # Aer performs the projection and normalization on its device.
-            # Save inside prefix-success conditions: later postselection must
-            # never condition an earlier display. Aer averages only executions
-            # reaching each save, without CPU statevector readback/normalization.
             with ExitStack() as stack:
                 for register in postselection_registers(qc):
                     stack.enter_context(qc.if_test((register[0], 0)))
@@ -211,7 +194,6 @@ def add_display_saves(
         apply_column_to_qiskit(qc, column, qubits, basis_tracker,
                                save_displays=save_kept_displays, flag_sources=flags)
     return amplitude_labels, bloch_labels, probability_labels, density_labels
-
 
 def empty_postselection_displays(data: dict[str, Any], request: RunRequest) -> dict[str, set[int]]:
     """A save not reached by any kept shot represents an undefined state.
@@ -249,7 +231,6 @@ def empty_postselection_displays(data: dict[str, Any], request: RunRequest) -> d
             data[label] = [[0j] * dim for _ in range(dim)]
     return undefined
 
-
 def add_qiskit_amplitudes(
     response: dict[str, Any],
     request: RunRequest,
@@ -266,7 +247,6 @@ def add_qiskit_amplitudes(
         )
         for amplitude in request.amplitude_outputs
     ]
-
 
 def add_qiskit_bloch(
     response: dict[str, Any],
@@ -293,7 +273,6 @@ def add_qiskit_bloch(
             )
         response["bloch"].append(bloch_display_response(bloch, vector))
 
-
 def add_qiskit_probability(
     response: dict[str, Any],
     request: RunRequest,
@@ -314,7 +293,6 @@ def add_qiskit_probability(
         for probability in request.probability_outputs
     ]
 
-
 def add_qiskit_density(
     response: dict[str, Any],
     request: RunRequest,
@@ -332,7 +310,6 @@ def add_qiskit_density(
         for density in request.density_outputs
     ]
 
-
 def add_mock_amplitudes(response: dict[str, Any], request: RunRequest) -> None:
     if not request.amplitude_outputs:
         return
@@ -345,7 +322,6 @@ def add_mock_amplitudes(response: dict[str, Any], request: RunRequest) -> None:
         for amplitude in request.amplitude_outputs
     ]
 
-
 def add_mock_bloch(response: dict[str, Any], request: RunRequest) -> None:
     if not request.bloch_outputs:
         return
@@ -353,7 +329,6 @@ def add_mock_bloch(response: dict[str, Any], request: RunRequest) -> None:
         bloch_display_response(bloch, [0.0, 0.0, 1.0])
         for bloch in request.bloch_outputs
     ]
-
 
 def add_mock_probability(response: dict[str, Any], request: RunRequest) -> None:
     if not request.probability_outputs:
@@ -369,7 +344,6 @@ def add_mock_probability(response: dict[str, Any], request: RunRequest) -> None:
         for probability in request.probability_outputs
     ]
 
-
 def add_mock_density(response: dict[str, Any], request: RunRequest) -> None:
     if not request.density_outputs:
         return
@@ -384,10 +358,8 @@ def add_mock_density(response: dict[str, Any], request: RunRequest) -> None:
         for density in request.density_outputs
     ]
 
-
 def bloch_display_response(request: BlochOutputRequest, vector: Sequence[float]) -> dict[str, Any]:
     return {"gate_id": request.gate_id, "vector": [float(value) for value in vector[:3]]}
-
 
 def controlled_bloch_vector(
     request: BlochOutputRequest, matrix: Sequence[Sequence[complex]], qubits: int | QubitCount
@@ -405,7 +377,6 @@ def controlled_bloch_vector(
         -2.0 * rho_01.imag / unity,
         (rho_00 - rho_11) / unity,
     ]
-
 
 def probability_display_response(
     request: ProbabilityOutputRequest, probabilities: Sequence[float], qubits: int | QubitCount
@@ -431,7 +402,6 @@ def probability_display_response(
         "probabilities": values,
     }
 
-
 def density_display_response(
     request: DensityOutputRequest,
     matrix: Sequence[Sequence[complex]],
@@ -455,19 +425,15 @@ def density_display_response(
             cells.append([float(value.real), float(value.imag)])
     return {"gate_id": request.gate_id, "span": request.span, "cells": cells, "unity": unity}
 
-
 def ground_density_matrix(span: int) -> list[list[complex]]:
     dim = 1 << span
     matrix = [[0j for _ in range(dim)] for _ in range(dim)]
     matrix[0][0] = 1 + 0j
     return matrix
 
-
 def bloch_save_qargs(request: BlochOutputRequest, qubits: int | QubitCount) -> list[int]:
-    # q0=LSB: web ビット位置 = wire = Qiskit 量子ビット番号（恒等写像）。
     qubits = qubit_value(qubits)
     return [request.wire] + bloch_control_bits(request, qubits)
-
 
 def bloch_control_bits(request: BlochOutputRequest, qubits: int | QubitCount) -> list[int]:
     qubits = qubit_value(qubits)
@@ -478,7 +444,6 @@ def bloch_control_bits(request: BlochOutputRequest, qubits: int | QubitCount) ->
         if request.control_mask & (1 << bit) and bit != target_bit
     ]
 
-
 def packed_control_index(control_value: int, control_bits: Sequence[int]) -> int:
     index = 0
     for offset, bit in enumerate(control_bits):
@@ -486,15 +451,12 @@ def packed_control_index(control_value: int, control_bits: Sequence[int]) -> int
             index |= 1 << offset
     return index
 
-
 def probability_save_qargs(request: ProbabilityOutputRequest, qubits: int | QubitCount) -> list[int]:
     qubits = qubit_value(qubits)
     return display_bits(request) + display_control_bits(request, qubits)
 
-
 def display_bits(request: ProbabilityOutputRequest | DensityOutputRequest) -> list[int]:
     return list(range(request.base_bit, request.base_bit + request.span))
-
 
 def display_control_bits(
     request: ProbabilityOutputRequest | DensityOutputRequest, qubits: int | QubitCount
@@ -506,7 +468,6 @@ def display_control_bits(
         for bit in range(qubits)
         if request.control_mask & (1 << bit) and bit not in displayed_bits
     ]
-
 
 def display_controls_match(
     request: ProbabilityOutputRequest | DensityOutputRequest, outcome: int
@@ -520,36 +481,27 @@ def display_controls_match(
                 return False
     return True
 
-
 def density_save_qargs(request: DensityOutputRequest, qubits: int | QubitCount) -> list[int]:
     qubits = qubit_value(qubits)
     return display_bits(request) + display_control_bits(request, qubits)
 
-
 def saved_float(value: Any) -> float:
     return float(complex(value).real)
-
 
 def qiskit_saved_amplitudes(saved: Any) -> list[complex]:
     return [complex(value) for value in list(saved)]
 
-
 def qiskit_saved_probabilities(saved: Any) -> list[float]:
     return [float(value) for value in list(saved)]
-
 
 def qiskit_saved_density_matrix(saved: Any) -> list[list[complex]]:
     raw = saved.data if hasattr(saved, "data") else saved
     rows = raw.tolist() if hasattr(raw, "tolist") else list(raw)
     return [[complex(value) for value in row] for row in rows]
 
-
 def qiskit_basis_order(qubits: int | QubitCount) -> list[int]:
-    # q0=LSB: web state index == Qiskit state index（恒等）。save_amplitudes には
-    # 自然順の基底をそのまま渡せばよい。
     qubits = qubit_value(qubits)
     return list(range(1 << qubits))
-
 
 def amplitude_display_response(
     request: AmplitudeOutputRequest, state: Sequence[complex], qubits: int | QubitCount
@@ -588,7 +540,6 @@ def amplitude_display_response(
         "phase_lock_index": phase_index,
     }
 
-
 def state_amp(
     state: Sequence[complex], request: AmplitudeOutputRequest, rest: int, outcome: int
 ) -> complex:
@@ -599,14 +550,12 @@ def state_amp(
         return 0j
     return state[index]
 
-
 def insert_outcome(rest: int, outcome: int, base_bit: int, span: int) -> int:
     span_mask = (1 << span) - 1
     low_mask = (1 << base_bit) - 1
     low = rest & low_mask
     high = rest & ~low_mask
     return (high << span) | ((outcome & span_mask) << base_bit) | low
-
 
 def amplitude_quality(
     state: Sequence[complex],
@@ -626,7 +575,6 @@ def amplitude_quality(
         denormalized += abs(dot_value) ** 2
     return max(0.0, min(1.0, denormalized / (unity * incoherent_unity)))
 
-
 def amplitude_phase_lock(
     raw_ket: Sequence[complex], unity: float, enabled: bool
 ) -> tuple[int, float]:
@@ -643,7 +591,6 @@ def amplitude_phase_lock(
         return -1, 0.0
     return strongest_index, cmath.phase(raw_ket[strongest_index])
 
-
 def normalize_amplitudes(raw_ket: Sequence[complex], unity: float, theta: float) -> list[complex]:
     if unity <= 1e-12:
         return [0j for _ in raw_ket]
@@ -651,16 +598,11 @@ def normalize_amplitudes(raw_ket: Sequence[complex], unity: float, theta: float)
     rotation = cmath.exp(-1j * theta)
     return [value * scale * rotation for value in raw_ket]
 
-
 def normalize_incoherent(probabilities: Sequence[float], unity: float) -> list[float]:
     scale = 1 / math.sqrt(max(unity, 1e-12))
     return [math.sqrt(max(value, 0.0)) * scale for value in probabilities]
 
-
 def public_histogram(qc: Any, counts: dict[str, int], qubits: int) -> dict[str, int]:
-    # Flags and rejection bits can be interleaved. Only postselection bits
-    # reject a shot; strip ALL auxiliary bits and sum collisions afterward.
-    # These are classical records, not CPU-side quantum state calculations.
     rejection_mask = sum(1 << qc.find_bit(register[0]).index
                          for register in postselection_registers(qc))
     histogram: dict[str, int] = defaultdict(int)
@@ -669,15 +611,11 @@ def public_histogram(qc: Any, counts: dict[str, int], qubits: int) -> dict[str, 
             histogram[key[-qubits:]] += count
     return dict(sorted(histogram.items()))
 
-
 def normalize_qiskit_counts(counts: dict[str, int]) -> dict[str, int]:
-    # q0=LSB: Qiskit のビット列は qubit0(=wire0) を右端に置く little-endian で、
-    # qni の ket |b_{n-1}..b_0⟩ とビット順が一致する。並べ替えは不要で、空白除去のみ。
     normalized: dict[str, int] = {}
     for key, value in counts.items():
         normalized[key.replace(" ", "")] = int(value)
     return dict(sorted(normalized.items()))
-
 
 def histogram_response(
     *, runner: str, qubits: int, shots: int, histogram: dict[str, int]

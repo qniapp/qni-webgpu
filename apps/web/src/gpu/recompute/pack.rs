@@ -10,7 +10,6 @@ use super::super::params::{
 };
 use super::super::resources::StateVectorResources;
 
-/// ランナーがこの実行のあいだ保持する測定シード。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(transparent)]
 pub(crate) struct RunnerMeasurementSeed(u32);
@@ -25,7 +24,6 @@ impl RunnerMeasurementSeed {
     }
 }
 
-/// 1 回の標本測定に渡すシード。ランナーシード、ゲート id、非表示フラグだけを取る。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct MeasurementSampleSeed(u32);
 

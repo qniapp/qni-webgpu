@@ -1,8 +1,3 @@
-//! State-panel interaction facade.
-//!
-//! Submodules own drag-to-move, viewport pan/zoom, aspect selector, and corner
-//! resize handles. The small shared helpers stay here.
-
 mod aspect;
 mod drag;
 mod resize;
@@ -31,10 +26,6 @@ impl QniApp {
             .clamp(STATE_VIEWPORT_MIN_HEIGHT, STATE_VIEWPORT_MAX_HEIGHT);
     }
 
-    /// Should pointer input over the panel area be captured (= not seen
-    /// by the circuit underneath)? True while the pointer is over the
-    /// panel rect or any open aspect popover, so hover/click/wheel events
-    /// route to state-panel handlers instead of circuit step preview / scroll.
     pub(crate) fn compute_state_panel_input_gate(
         &self,
         ctx: &egui::Context,

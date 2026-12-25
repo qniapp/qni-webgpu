@@ -145,7 +145,6 @@ for (const seed of [1, 2]) {
   })
 
   test(`Write0 oracle keeps surviving complex phases and ratios for seed ${seed}`, () => {
-    // Both global branches have probability 1/2; their relative phases differ.
     const init: ref.C[] = [[0.3, 0.4], [0, -0.5], [-0.4, 0.3], [0.5, 0]]
     const state = expected({ name: 'complex', qubits: 2, init, ops: reset(0, seed) }).state
     const branch = seed === 1 ? 0 : 1

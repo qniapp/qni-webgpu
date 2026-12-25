@@ -1,6 +1,3 @@
-//! App root — `QniApp` state, initialization, and small accessors.
-//! Per-frame update order lives in `update_flow`.
-
 mod circuit_history;
 pub(crate) mod circuit_library;
 mod circuit_model;
@@ -65,68 +62,31 @@ pub(crate) struct QniApp {
     pub(crate) picker_overlay_rect: Option<egui::Rect>,
     gate_ids: GateIdAllocator,
     pub(crate) placed_gates: Vec<PlacedGate>,
-    /// Labelled column ranges drawn around groups of gates (qni
-    /// `circuit-block`). Presentation only; never part of the simulation.
     pub(crate) circuit_blocks: CircuitBlocks,
-    /// Shared symbolic parameters (e.g. `γ = 3π/4`, `β = π/4`) referenced by
-    /// parametric gates in this circuit. Empty when no parameters are used.
     pub(crate) circuit_params: CircuitParameters,
-    /// Parameter name currently hovered in the parameter bar or on a gate label.
     pub(crate) hovered_param: Option<String>,
-    /// Active parameter popover editor (slider + angle text input).
     pub(crate) param_popover: Option<crate::render::param_bar::ParamPopoverState>,
-    /// In-flight horizontal scrub drag on a parameter chip.
     pub(crate) param_scrub: Option<crate::render::param_bar::ParamScrubState>,
-    /// Selected denominator (`4`, `8`, or `16` for `π/4`, `π/8`, `π/16`) for
-    /// parameter slider and scrub stepping.
     pub(crate) param_step_denom: u32,
-    /// Gate whose flag label is currently hovered.
     pub(crate) hovered_flag_gate: Option<GateId>,
-    /// Active inline flag / classical-condition editor popover.
     pub(crate) flag_editor: Option<crate::render::flag_input::FlagEditorState>,
-    /// qni's optional circuit title (trimmed; empty when absent). Kept so
-    /// the serialised circuit round-trips it.
     pub(crate) circuit_title: String,
-    /// Scroll offset along the circuit's time axis, in egui pixels. When
-    /// the circuit is longer than its area, this pushes the rendered
-    /// circuit back by that many pixels (left in the horizontal layout, up
-    /// in the vertical one) so the user can see the trailing gates. Always
-    /// clamped to `CircuitGutters::max_scroll` post-update.
     pub(crate) circuit_scroll_time: f32,
-    /// Active smooth horizontal scroll target (from clicking `‹` / `›`).
     pub(crate) circuit_scroll_time_target: Option<f32>,
-    /// In-flight drag on the custom horizontal scrollbar thumb.
     pub(crate) horizontal_scrollbar_drag:
         Option<crate::render::horizontal_scroll::HorizontalScrollbarDrag>,
-    /// Hit rects of currently rendered horizontal scroll controls (track + chevrons)
-    /// so clicking them does not start a circuit pan or gate drag.
     pub(crate) horizontal_scroll_ui_rects: Vec<egui::Rect>,
-    /// Latest rendered horizontal scroll geometry (used by layout debug export).
     pub(crate) horizontal_scroll_debug_geometry:
         Option<crate::render::horizontal_scroll::HorizontalScrollGeometry>,
-    /// Last observed vertical scroll offset of the horizontal circuit
-    /// `ScrollArea`, in egui pixels.
     pub(crate) circuit_scroll_y: f32,
-    /// Active smooth vertical scroll jump target (from clicking a long-range
-    /// off-screen partner badge).
     pub(crate) circuit_scroll_y_target: Option<f32>,
-    /// Visible viewport rect of the horizontal circuit `ScrollArea`.
     pub(crate) circuit_viewport_rect: Option<egui::Rect>,
-    /// Arrival pulse highlight after jumping to an off-screen gate.
     pub(crate) jump_highlight: Option<crate::render::long_range_badges::JumpHighlight>,
-    /// Hit rects of currently rendered off-screen partner badges so clicking
-    /// them does not start a circuit pan or gate drag.
     pub(crate) long_range_badge_rects: Vec<egui::Rect>,
-    /// Screen layout of the circuit, decided once per frame from the canvas
-    /// size and kept while a gesture is in progress.
     pub(crate) orientation: CircuitOrientation,
-    /// Page shown by the vertical layout's palette carousel. UI-only.
     pub(crate) palette_page: usize,
-    /// Active category tab in the compact horizontal tabbed palette.
     pub(crate) palette_category: crate::layout::PaletteCategory,
-    /// Category tab currently hovered in the compact horizontal tabbed palette.
     pub(crate) hovered_palette_category: Option<crate::layout::PaletteCategory>,
-    /// In-flight press on empty circuit space in the vertical layout.
     pub(crate) circuit_pan: Option<drag_controller::pan::CircuitPan>,
     pub(crate) dragging: Option<DragState>,
     pub(crate) dragging_live_snap: Option<LiveDragSnap>,
@@ -134,37 +94,18 @@ pub(crate) struct QniApp {
     pub(crate) dragging_live_gpu_plan_touched: bool,
     drag_state_count: Option<usize>,
     pub(crate) state_panel: StatePanelState,
-    /// Resizable-span handle currently hovered (drives idle → hover color).
-    /// `None` when no hand is on a resizable-span handle.
     pub(crate) hovered_span_resize_handle: Option<SpanResizeHandle>,
-    /// In-flight resizable-span drag (only one at a time).
     pub(crate) span_resize_drag: Option<SpanResizeDrag>,
-    /// Column index the pointer is currently hovering over for the
-    /// step-preview interaction. Drives the live "state-vector at step
-    /// k" preview without committing — drops back to `breakpoint_step`
-    /// when the pointer leaves the slot row.
     pub(crate) hovered_step: Option<CircuitColumnIndex>,
-    /// Delayed angle-label underline affordance for parametric gates. UI-only.
     pub(crate) angle_affordance: Option<AngleAffordance>,
-    /// Inline angle editor for Phase / Rx / Ry / Rz gates. UI-only.
     pub(crate) angle_editor: Option<AngleEditor>,
     pub(crate) hovered_circuit_block: Option<CircuitBlockHover>,
     pub(crate) circuit_block_drag: Option<CircuitBlockDrag>,
     pub(crate) circuit_block_editor: Option<CircuitBlockEditor>,
-    /// Column index the user clicked to "lock in" as the step shown.
-    /// `None` means: show the final state (all columns applied). Loading a
-    /// circuit selects the final committed column in standalone mode and step 0
-    /// in embed modes. Empty circuits select step 0.
     pub(crate) breakpoint_step: Option<CircuitColumnIndex>,
     pub(crate) hovered_gate_id: Option<GateId>,
-    /// `(gate_id, outcome)` for the Probability row under the pointer. The
-    /// outcome index is geometry-only; probability values remain GPU-only.
     pub(crate) hovered_probability_outcome: Option<(GateId, u32)>,
-    /// `(gate_id, outcome)` for the Amplitude cell under the pointer. The
-    /// cell index is geometry-only; complex values remain GPU-only.
     pub(crate) hovered_amplitude_outcome: Option<(GateId, u32)>,
-    /// `(gate_id, cell)` for the Density Matrix cell under the pointer. The
-    /// cell index is row-major; density values remain GPU-only.
     pub(crate) hovered_density_cell: Option<(GateId, u32)>,
     pub(crate) hovered_palette_index: Option<usize>,
     qubit_count: usize,
@@ -172,7 +113,6 @@ pub(crate) struct QniApp {
     pub(crate) exec_mode_keyboard_focus: bool,
     pub(crate) external_gpu: external_gpu::ExternalGpuSession,
     pub(crate) gpu_plan: GpuPlanState,
-    /// Fixed for this runner's lifetime; only GPU measurement sampling uses it.
     measurement_seed: RunnerMeasurementSeed,
     last_content_rect: Option<egui::Rect>,
     drag_cursor_pos: Option<egui::Pos2>,
@@ -180,20 +120,9 @@ pub(crate) struct QniApp {
     drag_repaint_pending: bool,
     startup_repaint_until: f64,
     pointer_was_down: bool,
-    /// Debug HUD: backtick (`) toggles a small bottom-right overlay showing
-    /// smoothed FPS + frame ms. Off by default — when on, forces continuous
-    /// repaint so the reading stays responsive (which itself costs perf,
-    /// hence the toggle). F12 is avoided because Chrome reserves it for
-    /// DevTools.
     fps_hud_visible: bool,
     fps_hud_history: VecDeque<f32>,
-    /// Per-frame CPU time spent inside `update()` (seconds). Lets the HUD
-    /// split total frame ms (= stable_dt) into CPU vs GPU/sync.
     fps_hud_cpu_history: VecDeque<f32>,
-    /// CPU time spent specifically inside `draw_state_vector` (seconds).
-    /// Isolates the state-panel cost so the HUD can show it next to the
-    /// total CPU time — useful for "is the state panel scaling badly?"
-    /// diagnostics.
     fps_hud_svp_history: VecDeque<f32>,
     pub(crate) locale: crate::locale::Locale,
     japanese_font_installed: bool,
@@ -235,11 +164,6 @@ impl QniApp {
             library.set_active_current_circuit(startup.circuit_json);
             (library, circuit, Some(ExecMode::Local))
         } else {
-            // Restore a shared circuit from the URL (`#{"cols":[...]}` or
-            // qni-style path) first. If no URL payload is present, use the
-            // persisted active localStorage circuit; if no persisted library
-            // exists, keep the seeded samples and a separate "Circuit 1" current
-            // entry so examples are not overwritten by the empty editor.
             let url_circuit = crate::url_circuit::parse_circuit_from_url();
             let requested_exec_mode = crate::url_circuit::parse_exec_mode_from_url();
             let url_required_qubits =
@@ -397,9 +321,6 @@ impl QniApp {
 
     pub(crate) fn needs_japanese_font(&self) -> bool {
         use crate::japanese_font::text_needs_japanese_fallback;
-        // Built-in Japanese/Chinese UI copy (hover popups, comment-block
-        // placeholder, restart tooltip) is covered by the embedded UI subsets;
-        // only arbitrary user-authored text triggers the full 3.6 MB fallback.
         self.circuit_blocks
             .iter()
             .any(|block| text_needs_japanese_fallback(block.label()))
@@ -432,12 +353,6 @@ impl QniApp {
         }
     }
 
-    /// Projection from circuit space to the screen for a circuit content
-    /// rect. Horizontal: shifted left by the narrow-canvas gutter and the
-    /// time scroll, up by the space a restricted palette saves, and down by
-    /// the room circuit blocks take above the wires. Vertical: wire 0 sits
-    /// one inset (plus the blocks' room) from the right edge and time
-    /// scrolls upward.
     pub(crate) fn circuit_projection(
         &self,
         content_rect: egui::Rect,
@@ -474,8 +389,6 @@ impl QniApp {
             )
     }
 
-    /// Extra vertical room reserved above the circuit (below the palette) for
-    /// the shared-parameter chip bar. `0` when the circuit has no parameters.
     pub(crate) fn param_bar_outset_y(&self) -> f32 {
         if self.circuit_params.is_empty() {
             0.0
@@ -484,7 +397,6 @@ impl QniApp {
         }
     }
 
-    /// Length of the circuit content rect along the time axis.
     pub(crate) fn circuit_time_length(&self, content_rect: egui::Rect) -> f32 {
         match self.orientation {
             CircuitOrientation::Horizontal => content_rect.width(),
@@ -505,8 +417,6 @@ impl QniApp {
         )
     }
 
-    /// Room circuit blocks take beyond the step-preview bars, above the
-    /// first wire and below the last; `0` without blocks.
     pub(crate) fn circuit_block_outset_y(&self) -> f32 {
         if self.circuit_blocks.is_empty() {
             0.0
@@ -515,14 +425,11 @@ impl QniApp {
         }
     }
 
-    /// Screen y of the lowest pixel the circuit draws: the last wire's step
-    /// bar, or a block's lower label when the circuit has blocks.
     pub(crate) fn circuit_bottom_y(&self, screen_rect: egui::Rect) -> f32 {
         let content_rect = self.last_content_rect.unwrap_or(screen_rect);
         self.horizontal_circuit_origin(content_rect, 0.0).y + self.circuit_bottom_local_y()
     }
 
-    /// `circuit_bottom_y` in circuit space.
     pub(crate) fn circuit_bottom_local_y(&self) -> f32 {
         use crate::constants::LINE_GAP;
         LINE_Y
@@ -530,9 +437,6 @@ impl QniApp {
             + STEP_OUTSET_Y.max(LINE_GAP * 0.5 + self.circuit_block_outset_y())
     }
 
-    /// Circuit blocks can be added, edited, resized, moved and removed only
-    /// in an unlocked circuit whose palette offers the comment block, so
-    /// tutorial embeds with a restricted palette keep their blocks read-only.
     pub(crate) fn circuit_block_editing_allowed(&self) -> bool {
         !self.library.active_locked() && self.palette.offers_circuit_block()
     }
@@ -549,8 +453,6 @@ impl QniApp {
         count
     }
 
-    /// Wires that drops and span resizes may occupy. An embed's
-    /// `maxWireCount` stops new wires but keeps those the circuit uses.
     pub(crate) fn wire_capacity(&self) -> QubitCapacity {
         let capacity = self.exec_mode.qubit_capacity();
         match self.mode.max_wire_count() {
@@ -568,8 +470,6 @@ impl QniApp {
         self.mode.shows_state_panel() && self.local_state_vector_active()
     }
 
-    /// The vertical layout's palette carousel is shown, like the palette
-    /// panel, unless the circuit is locked or the palette is empty.
     pub(crate) fn palette_carousel_visible(&self) -> bool {
         !self.library.active_locked() && !self.palette.is_hidden()
     }

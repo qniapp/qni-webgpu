@@ -9,9 +9,6 @@ use crate::simulation_plan::ColumnAnalysis;
 use super::super::circuit::gate_slot_index_for_render;
 use super::{along_wires, draw_wire_connector, screen_time};
 
-// The anti-control icon is a hollow 40px-gate glyph; split the vertical
-// connector through its hollow center while leaving the line visible between
-// the anti-control and its target.
 const ANTI_CONTROL_CONNECTOR_CLEAR_RADIUS: f32 = 6.0;
 
 pub(super) fn draw_control_connectors(
@@ -68,10 +65,6 @@ pub(super) fn draw_control_connectors(
             min_y = min_y.min(along_wires(projection, point));
             max_y = max_y.max(along_wires(projection, point));
         }
-        // Anchor the line at the shared slot center. Dragged gates only join
-        // this render column after their preview center is on the real slot;
-        // insert previews stay out so the connector never drifts away from a
-        // transparent Control / AntiControl body.
         let time = screen_time(projection, metrics.slot_centers[column.slot]);
         for (start_y, end_y) in connector_segments(min_y, max_y, &anti_control_gaps) {
             draw_wire_connector(painter, projection, time, start_y, end_y, colors.box_fill);

@@ -1,4 +1,3 @@
-
 struct RenderParams {
   viewport_min: vec2<f32>,
   viewport_size: vec2<f32>,
@@ -52,9 +51,6 @@ fn vs_main(input: VsIn) -> VsOut {
 
 const AMPLITUDE_CUTOFF: f32 = 0.000001;
 
-// `edge` is the pixel-sized fwidth value pre-computed by the caller in
-// uniform control flow — must not be re-derived inside this function
-// because the bounds checks in fs_main break uniform flow before reaching here.
 fn cell_contribution(col: u32, row: u32, panel_local: vec2<f32>, edge: f32) -> vec4<f32> {
   let cell_origin = vec2<f32>(f32(col), f32(row)) * params.cell_pitch;
   let cell_center = cell_origin + vec2<f32>(params.radius);
@@ -117,9 +113,6 @@ fn cell_contribution(col: u32, row: u32, panel_local: vec2<f32>, edge: f32) -> v
 
 @fragment
 fn fs_main(input: VsOut) -> @location(0) vec4<f32> {
-  // `edge` is computed once here in uniform control flow and passed down
-  // to `cell_contribution`; the per-cell function must not call fwidth
-  // itself because the bounds-check below would break uniform flow.
   let edge = max(0.5, length(fwidth(input.panel_local)) * 0.65);
   if (!(selected_state_norm[0].x > 0.000000000001)) {
     if (any(input.panel_local < vec2<f32>(0.0)) || any(input.panel_local >= params.panel_size)) {

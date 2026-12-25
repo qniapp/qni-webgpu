@@ -27,8 +27,6 @@ impl DragController {
                 .or(pointer.local_pos)
                 .is_some_and(|pos| pos.distance(click.press_pos) > click.max_distance)
             {
-                // Once moved beyond click tolerance, this gesture stays a drag
-                // even if the pointer later returns to its pickup position.
                 drag.click_copy = None;
                 app.dragging = Some(drag);
             }
@@ -120,9 +118,6 @@ impl DragController {
                 || previous_span != gate_span
                 || state_count_changed)
         {
-            // Entering, changing, or leaving a tentative placement changes the
-            // circuit being shown. Rebuild the GPU plan, including when a gate
-            // leaves the circuit and stops participating in the simulation.
             app.dragging_live_gpu_plan_touched = true;
             app.gpu_plan.mark_live_drag_dirty();
         }

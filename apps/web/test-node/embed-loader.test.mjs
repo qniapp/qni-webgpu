@@ -1,4 +1,3 @@
-// Keep the established preflight entry point while including the independent error API tests.
 import './embed-startup-error.test.mjs'
 import './embed-build.test.mjs'
 import { test } from 'node:test'
@@ -387,7 +386,6 @@ test('post-start device loss message does not describe startup', async t => {
   handle.destroy()
   assert.doesNotMatch(received.message, /during startup/)
 })
-
 
 test('embed API version is the integer contract version', async t => {
   const f = await fixture(t)

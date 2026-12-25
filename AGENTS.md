@@ -47,6 +47,7 @@
 ## ドキュメントと言語
 
 - コードを正とし、不要なドキュメントや重複する設計メモは増やさない。
+- コード内に人間向けの説明コメント（`//`・`///`・`//!`・`/* */`・`#`）を書かない（`apps/web/test-node/no-comments.test.ts` が preflight で機械チェックする。shebang・`SAFETY:`・`GENERATED_ARITHMETIC_INDEX`・`@ts-*`・`eslint-*`・`SPDX-License-Identifier:`・`noqa`・`type: ignore`・`pragma: no cover` のみ許可）。
 - Linear/GitHub への書き込み、PR レビュー、作業ログなどの日本語ドキュメントは日本語で書く。
 - 例外として、リポジトリ直下の `README.md` は英語で書き、その日本語版を `README.ja.md` とする。
 - 日本語文の中では、不自然な英日混在の「ルー語」を避ける。
