@@ -246,3 +246,20 @@ jobs:
           GH_TOKEN="$GITHUB_TOKEN" node apps/web/scripts/embed-release-guard.mjs assert-own-draft --release-id "$RELEASE_ID"
           gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -F draft=false -F prerelease=true
           GH_TOKEN="$GITHUB_TOKEN" node apps/web/scripts/embed-release-guard.mjs assert-published
+
+      - name: Trigger qni-tutorial-webgpu pin sync
+        env:
+          QNI_SYNC_TOKEN: ${{ secrets.QNI_SYNC_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$QNI_SYNC_TOKEN" ]]; then
+            echo "QNI_SYNC_TOKEN is not set; skipping immediate tutorial dispatch (cron will pick it up)."
+            exit 0
+          fi
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $QNI_SYNC_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/repos/qniapp/qni-tutorial-webgpu/dispatches \
+            -d "{\"event_type\":\"sync-qni-webgpu\",\"client_payload\":{\"sha\":\"${GITHUB_SHA}\"}}"
