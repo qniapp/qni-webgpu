@@ -61,10 +61,10 @@ test('BB84 circuit keeps its measurement variables and conditions in the URL', a
 test('shift copy keeps the condition of a conditional gate', async ({ page }) => {
   await openCircuit(page, APPLIED_JSON)
   await page.keyboard.down('Shift')
-  await page.mouse.move(282, 320)
+  await page.mouse.move(282, 368)
   await page.mouse.down()
-  await page.mouse.move(310, 320, { steps: 4 })
-  await page.mouse.move(338, 320, { steps: 4 })
+  await page.mouse.move(310, 368, { steps: 4 })
+  await page.mouse.move(338, 368, { steps: 4 })
   await page.mouse.up()
   await page.keyboard.up('Shift')
 
@@ -75,7 +75,7 @@ test('shift copy keeps the condition of a conditional gate', async ({ page }) =>
 
 test('undo restores a deleted conditional gate with its condition', async ({ page }) => {
   await openCircuit(page, APPLIED_JSON)
-  await page.mouse.move(282, 320)
+  await page.mouse.move(282, 368)
   await page.mouse.down()
   await page.mouse.move(282, 500, { steps: 8 })
   await page.mouse.move(282, 700, { steps: 8 })
@@ -88,7 +88,7 @@ test('undo restores a deleted conditional gate with its condition', async ({ pag
 
 test('conditional gate visual snapshot', async ({ page }) => {
   await openCircuit(page, VISUAL_JSON)
-  await page.mouse.click(170, 224)
+  await page.mouse.click(170, 272)
   await page.mouse.move(1000, 450)
 
   await expect(page).toHaveScreenshot('conditional-gates.png', {
