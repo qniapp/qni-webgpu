@@ -72,7 +72,7 @@ def split_parametric(token: str) -> tuple[str, str | None]:
     return base, angle.replace("_", "/") if angle is not None else None
 
 BasisTracker = list[int | None]
-IFABLE_TOKENS = {"H", "X", "Y", "Z", "√X", "X^½", "S", "S†", "T", "T†"}
+IFABLE_TOKENS = {"H", "X", "Y", "Z", "√X", "X^½", "√X†", "X^-½", "√Y", "Y^½", "√Y†", "Y^-½", "S", "S†", "T", "T†"}
 
 @dataclass
 class MeasurementFlags:
@@ -536,6 +536,19 @@ def apply_gate(
     elif is_sqrt_x_token(base):
         qc.sx(wire)
         basis[wire] = None
+    elif is_sqrt_x_dagger_token(base):
+        qc.sxdg(wire)
+        basis[wire] = None
+    elif is_sqrt_y_token(base):
+        qc.sdg(wire)
+        qc.sx(wire)
+        qc.s(wire)
+        basis[wire] = None
+    elif is_sqrt_y_dagger_token(base):
+        qc.sdg(wire)
+        qc.sxdg(wire)
+        qc.s(wire)
+        basis[wire] = None
     elif upper == "S":
         qc.s(wire)
     elif upper in {"S†", "SDG"}:
@@ -809,6 +822,18 @@ def apply_controlled_gate(
     if upper == "X":
         apply_controlled_x(qc, wire, controls, anti_controls)
         return
+    if is_sqrt_y_token(base) or is_sqrt_y_dagger_token(base):
+        qc.sdg(wire)
+        apply_controlled_gate(
+            qc,
+            wire,
+            "X^½" if is_sqrt_y_token(base) else "X^-½",
+            None,
+            controls,
+            anti_controls,
+        )
+        qc.s(wire)
+        return
     gate = controlled_gate_for_base(qc, base, angle)
     for anti_control in anti_controls:
         qc.x(anti_control)
@@ -853,6 +878,7 @@ def controlled_gate_for_base(qc: Any, base: str, angle: str | None) -> Any:
         SGate,
         SdgGate,
         SXGate,
+        SXdgGate,
         TGate,
         TdgGate,
         YGate,
@@ -867,6 +893,8 @@ def controlled_gate_for_base(qc: Any, base: str, angle: str | None) -> Any:
         return ZGate()
     if token == "SX":
         return SXGate()
+    if token == "SXDG":
+        return SXdgGate()
     if upper == "S":
         return SGate()
     if upper in {"S†", "SDG"}:
@@ -889,6 +917,12 @@ def controlled_gate_token(base: str) -> str:
     upper = base.upper()
     if is_sqrt_x_token(base):
         return "SX"
+    if is_sqrt_x_dagger_token(base):
+        return "SXDG"
+    if is_sqrt_y_token(base):
+        return "SY"
+    if is_sqrt_y_dagger_token(base):
+        return "SYDG"
     if upper in {"H", "Y", "Z", "S", "T", "P", "RX", "RY", "RZ"}:
         return upper
     if upper in {"S†", "SDG"}:
@@ -899,6 +933,15 @@ def controlled_gate_token(base: str) -> str:
 
 def is_sqrt_x_token(base: str) -> bool:
     return base in {"√X", "X^½"}
+
+def is_sqrt_x_dagger_token(base: str) -> bool:
+    return base in {"√X†", "X^-½"}
+
+def is_sqrt_y_token(base: str) -> bool:
+    return base in {"√Y", "Y^½"}
+
+def is_sqrt_y_dagger_token(base: str) -> bool:
+    return base in {"√Y†", "Y^-½"}
 
 def is_diagonal_gate_token(base: str) -> bool:
     if base.upper() == "X":

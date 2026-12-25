@@ -200,6 +200,9 @@ impl GateKind {
                 | GateKind::Y
                 | GateKind::Z
                 | GateKind::SqrtX
+                | GateKind::SqrtXDagger
+                | GateKind::SqrtY
+                | GateKind::SqrtYDagger
                 | GateKind::S
                 | GateKind::SDagger
                 | GateKind::T

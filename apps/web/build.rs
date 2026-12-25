@@ -7,12 +7,15 @@ use std::fs;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 
-const ICONS: [(&str, &str); 18] = [
+const ICONS: [(&str, &str); 21] = [
     ("H", "h.png"),
     ("Y", "y.png"),
     ("Z", "z.png"),
     ("PLUS", "plus.png"),
     ("SQRTX", "sqrtx.png"),
+    ("SQRTXDAGGER", "sqrtxdagger.png"),
+    ("SQRTY", "sqrty.png"),
+    ("SQRTYDAGGER", "sqrtydagger.png"),
     ("S", "s.png"),
     ("SDAGGER", "sdagger.png"),
     ("T", "t.png"),

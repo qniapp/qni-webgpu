@@ -56,6 +56,8 @@ impl GateKind {
         };
         const HALF_PLUS_HALF_I: Amp = Amp { re: 0.5, im: 0.5 };
         const HALF_MINUS_HALF_I: Amp = Amp { re: 0.5, im: -0.5 };
+        const NEG_HALF_MINUS_HALF_I: Amp = Amp { re: -0.5, im: -0.5 };
+        const NEG_HALF_PLUS_HALF_I: Amp = Amp { re: -0.5, im: 0.5 };
         const ISQ_PLUS_I_ISQ: Amp = Amp {
             re: INV_SQRT2,
             im: INV_SQRT2,
@@ -135,6 +137,48 @@ impl GateKind {
                     GateTransition {
                         from: KET1,
                         to: [HALF_MINUS_HALF_I, HALF_PLUS_HALF_I],
+                    },
+                ],
+            },
+            GateKind::SqrtXDagger => GateInfo {
+                name: "Adjoint Square Root of NOT Gate",
+                paragraphs: &["Rotates around the X-axis by -π/2."],
+                transitions: &[
+                    GateTransition {
+                        from: KET0,
+                        to: [HALF_MINUS_HALF_I, HALF_PLUS_HALF_I],
+                    },
+                    GateTransition {
+                        from: KET1,
+                        to: [HALF_PLUS_HALF_I, HALF_MINUS_HALF_I],
+                    },
+                ],
+            },
+            GateKind::SqrtY => GateInfo {
+                name: "Square Root of Y Gate",
+                paragraphs: &["Rotates around the Y-axis by π/2."],
+                transitions: &[
+                    GateTransition {
+                        from: KET0,
+                        to: [HALF_PLUS_HALF_I, HALF_PLUS_HALF_I],
+                    },
+                    GateTransition {
+                        from: KET1,
+                        to: [NEG_HALF_MINUS_HALF_I, HALF_PLUS_HALF_I],
+                    },
+                ],
+            },
+            GateKind::SqrtYDagger => GateInfo {
+                name: "Adjoint Square Root of Y Gate",
+                paragraphs: &["Rotates around the Y-axis by -π/2."],
+                transitions: &[
+                    GateTransition {
+                        from: KET0,
+                        to: [HALF_MINUS_HALF_I, NEG_HALF_PLUS_HALF_I],
+                    },
+                    GateTransition {
+                        from: KET1,
+                        to: [HALF_MINUS_HALF_I, HALF_MINUS_HALF_I],
                     },
                 ],
             },
@@ -556,6 +600,18 @@ impl GateKind {
                     "√X ゲート (NOT の平方根)",
                     &["X 軸まわりに π/2 回転します。"],
                 ),
+                GateKind::SqrtXDagger => (
+                    "√X† ゲート (√X の逆)",
+                    &["X 軸まわりに -π/2 回転します。"],
+                ),
+                GateKind::SqrtY => (
+                    "√Y ゲート (Y の平方根)",
+                    &["Y 軸まわりに π/2 回転します。"],
+                ),
+                GateKind::SqrtYDagger => (
+                    "√Y† ゲート (√Y の逆)",
+                    &["Y 軸まわりに -π/2 回転します。"],
+                ),
                 GateKind::S => (
                     "S ゲート",
                     &[
@@ -798,6 +854,9 @@ impl GateKind {
                 GateKind::Y => ("泡利 Y 门", &["X 门与 Z 门的组合。"]),
                 GateKind::Z => ("泡利 Z 门", &["当量子比特为 |1⟩ 时翻转相位。"]),
                 GateKind::SqrtX => ("√X 门 (非门平方根)", &["绕 X 轴旋转 π/2。"]),
+                GateKind::SqrtXDagger => ("√X† 门 (√X 逆门)", &["绕 X 轴旋转 -π/2。"]),
+                GateKind::SqrtY => ("√Y 门 (Y 门平方根)", &["绕 Y 轴旋转 π/2。"]),
+                GateKind::SqrtYDagger => ("√Y† 门 (√Y 逆门)", &["绕 Y 轴旋转 -π/2。"]),
                 GateKind::S => (
                     "S 门",
                     &["π/2 相位门的简写。", "对 |1⟩ 态施加 e^(iπ/2) 的相位。"],
