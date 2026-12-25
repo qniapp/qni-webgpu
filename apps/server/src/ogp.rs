@@ -455,13 +455,13 @@ fn parse_token(token: &str, wire: usize) -> ParsedCell {
             None,
             None,
         ),
-        "|0><0|" | "|1><1|" | "|+><+|" | "|-><-|" | "|i><i|" | "|-i><-i|" => {
+        "|0><0|" | "|1><1|" | "|+><+|" | "|-><-|" | "|i><i|" | "|-i><-i|" | "|X><X|" | "|/><|" => {
             let sym = match head {
                 "|0><0|" => "0",
                 "|1><1|" => "1",
                 "|+><+|" => "+",
                 "|-><-|" => "−",
-                "|i><i|" => "i",
+                "|i><i|" | "|X><X|" => "i",
                 _ => "−i",
             };
             make(CellKind::PostSelect, 1, sym, None, None, None, None)

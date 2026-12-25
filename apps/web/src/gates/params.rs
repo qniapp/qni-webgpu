@@ -83,6 +83,18 @@ fn gate_matrix(kind: GateKind) -> GateMatrix {
             m10: [-0.5, 0.0],
             m11: [0.5, 0.0],
         },
+        GateKind::PostSelectAntiY => GateMatrix {
+            m00: [0.5, 0.0],
+            m01: [0.0, -0.5],
+            m10: [0.0, 0.5],
+            m11: [0.5, 0.0],
+        },
+        GateKind::PostSelectY => GateMatrix {
+            m00: [0.5, 0.0],
+            m01: [0.0, 0.5],
+            m10: [0.0, -0.5],
+            m11: [0.5, 0.0],
+        },
         GateKind::X => GateMatrix {
             m00: [0.0, 0.0],
             m01: [1.0, 0.0],

@@ -25,6 +25,8 @@ pub(crate) enum GateKind {
     PostSelectOn,
     PostSelectAntiX,
     PostSelectX,
+    PostSelectAntiY,
+    PostSelectY,
     X,
     Y,
     Z,
@@ -69,7 +71,7 @@ pub(crate) struct GateSpec {
     pub(crate) resizable_span: bool,
 }
 
-const GATE_SPECS: [GateSpec; 43] = [
+const GATE_SPECS: [GateSpec; 45] = [
     GateSpec {
         kind: GateKind::ZParityControl,
         url_token: "zpar",
@@ -276,6 +278,16 @@ const GATE_SPECS: [GateSpec; 43] = [
         resizable_span: false,
     },
     GateSpec {
+        kind: GateKind::PostSelectAntiY,
+        url_token: "|i⟩⟨i|",
+        resizable_span: false,
+    },
+    GateSpec {
+        kind: GateKind::PostSelectY,
+        url_token: "|-i⟩⟨-i|",
+        resizable_span: false,
+    },
+    GateSpec {
         kind: GateKind::XDetector,
         url_token: "XDetector",
         resizable_span: false,
@@ -309,7 +321,7 @@ pub(crate) const PALETTE_GATES_ROW1: [GateKind; 18] = [
     GateKind::QftGate,
     GateKind::QftDaggerGate,
 ];
-pub(crate) const PALETTE_GATES_ROW2: [GateKind; 19] = [
+pub(crate) const PALETTE_GATES_ROW2: [GateKind; 21] = [
     GateKind::Swap,
     GateKind::Control,
     GateKind::AntiControl,
@@ -329,6 +341,8 @@ pub(crate) const PALETTE_GATES_ROW2: [GateKind; 19] = [
     GateKind::PostSelectOn,
     GateKind::PostSelectAntiX,
     GateKind::PostSelectX,
+    GateKind::PostSelectAntiY,
+    GateKind::PostSelectY,
 ];
 pub(crate) const PALETTE_RIGHT_GATES: [GateKind; 6] = [
     GateKind::BlochDisplay,
@@ -342,8 +356,8 @@ pub(crate) const PALETTE_GATE_COUNT: usize =
     PALETTE_GATES_ROW1.len() + PALETTE_GATES_ROW2.len() + PALETTE_RIGHT_GATES.len();
 pub(crate) const PALETTE_GATES_ROW1_INDICES: [usize; 18] =
     [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 38, 36, 37, 22, 23];
-pub(crate) const PALETTE_GATES_ROW2_INDICES: [usize; 19] = [
-    13, 14, 15, 31, 32, 17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 27, 28, 29, 30,
+pub(crate) const PALETTE_GATES_ROW2_INDICES: [usize; 21] = [
+    13, 14, 15, 31, 32, 17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 27, 28, 29, 30, 43, 44,
 ];
 pub(crate) const PALETTE_RIGHT_INDICES: [usize; 6] = [16, 20, 33, 24, 25, 21];
 
@@ -379,7 +393,12 @@ impl GateKind {
     pub(crate) fn is_postselection(self) -> bool {
         matches!(
             self,
-            Self::PostSelectOff | Self::PostSelectOn | Self::PostSelectAntiX | Self::PostSelectX
+            Self::PostSelectOff
+                | Self::PostSelectOn
+                | Self::PostSelectAntiX
+                | Self::PostSelectX
+                | Self::PostSelectAntiY
+                | Self::PostSelectY
         )
     }
 
@@ -395,6 +414,11 @@ impl GateKind {
     }
 
     pub(crate) fn from_url_token(token: &str) -> Option<Self> {
+        match token {
+            "|X⟩⟨X|" => return Some(Self::PostSelectAntiY),
+            "|/⟩⟨/|" => return Some(Self::PostSelectY),
+            _ => {}
+        }
         GATE_SPECS
             .iter()
             .find(|spec| spec.url_token == token)

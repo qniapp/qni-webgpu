@@ -99,12 +99,13 @@ pub(super) fn draw_gate_icon(
         GateKind::PostSelectOff
         | GateKind::PostSelectOn
         | GateKind::PostSelectAntiX
-        | GateKind::PostSelectX => {
-            let (symbol, symbol_color) = match kind {
-                GateKind::PostSelectOff => ("0", colors.semantic_off),
-                GateKind::PostSelectOn => ("1", colors.semantic_on),
-                GateKind::PostSelectAntiX => ("+", colors.semantic_intermediate),
-                _ => ("−", colors.semantic_intermediate),
+        | GateKind::PostSelectX
+        | GateKind::PostSelectAntiY
+        | GateKind::PostSelectY => {
+            let symbol_color = match kind {
+                GateKind::PostSelectOff => colors.semantic_off,
+                GateKind::PostSelectOn => colors.semantic_on,
+                _ => colors.semantic_intermediate,
             };
             let symbol_color = if grabbed { colors.label } else { symbol_color };
             let projector_stroke = egui::Stroke::new(STROKE_2 * scale, color);
@@ -118,14 +119,53 @@ pub(super) fn draw_gate_icon(
                     projector_stroke,
                 );
             }
-            for x in [SPACING_3, SPACING_9] {
-                painter.text(
-                    p(x, SPACING_6),
-                    egui::Align2::CENTER_CENTER,
-                    symbol,
-                    egui::FontId::monospace(TEXT_BASE * scale),
-                    symbol_color,
-                );
+            match kind {
+                GateKind::PostSelectAntiY => {
+                    for x in [13.5, 37.5] {
+                        painter.text(
+                            p(x, SPACING_6),
+                            egui::Align2::CENTER_CENTER,
+                            "i",
+                            egui::FontId::monospace(TEXT_BASE * scale),
+                            symbol_color,
+                        );
+                    }
+                }
+                GateKind::PostSelectY => {
+                    for (mx, ix) in [(8.0, 13.5), (32.0, 37.5)] {
+                        painter.text(
+                            p(mx, SPACING_6),
+                            egui::Align2::CENTER_CENTER,
+                            "−",
+                            egui::FontId::monospace(10.0 * scale),
+                            symbol_color,
+                        );
+                        painter.text(
+                            p(ix, SPACING_6),
+                            egui::Align2::CENTER_CENTER,
+                            "i",
+                            egui::FontId::monospace(TEXT_BASE * scale),
+                            symbol_color,
+                        );
+                    }
+                }
+                _ => {
+                    let symbol = match kind {
+                        GateKind::PostSelectOff => "0",
+                        GateKind::PostSelectOn => "1",
+                        GateKind::PostSelectAntiX => "+",
+                        _ => "−",
+                    };
+                    for x in [SPACING_3, SPACING_9] {
+                        painter.text(
+                            p(x, SPACING_6),
+                            egui::Align2::CENTER_CENTER,
+                            symbol,
+                            egui::FontId::monospace(TEXT_BASE * scale),
+                            symbol_color,
+                        );
+                    }
+                }
             }
         }
         GateKind::BlochDisplay => {

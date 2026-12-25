@@ -401,6 +401,8 @@ mod tests {
                 GateKind::PostSelectOn,
                 GateKind::PostSelectAntiX,
                 GateKind::PostSelectX,
+                GateKind::PostSelectAntiY,
+                GateKind::PostSelectY,
             ]
             .into_iter()
             .enumerate()
@@ -441,7 +443,7 @@ mod tests {
                     |shape| matches!(&shape.shape, egui::Shape::Rect(rect) if rect.fill == fill)
                 )
                 .count(),
-            4
+            6
         );
     }
 
