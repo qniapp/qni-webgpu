@@ -3,22 +3,22 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const path = require('node:path')
 
-test('CI runs all six Playwright shards', async () => {
+test('CI runs all eighteen balanced Playwright shards', async () => {
   const source = await fs.readFile(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8')
 
   assert.deepEqual({
-    shardsPlaywright: /pnpm exec playwright test --shard=\$\{\{ matrix\.shard \}\}\/6/.test(source),
-    matrix: /shard: \[1, 2, 3, 4, 5, 6\]/.test(source),
+    plansShards: /node scripts\/plan-shards\.mjs --shard \$\{\{ matrix\.shard \}\} --total 18/.test(source),
+    matrix: /shard: \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18\]/.test(source),
   }, {
-    shardsPlaywright: true,
+    plansShards: true,
     matrix: true,
   })
 })
 
-test('CI web aggregator needs all required Web jobs including Kani and Playwright shards', async () => {
+test('CI web aggregator needs all required Web jobs including Kani, Pages, and Playwright shards', async () => {
   const source = await fs.readFile(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8')
 
-  assert.match(source, /\n  web:\n\s+needs: \[web-preflight, web-build, web-check, web-kani, web-playwright\]/)
+  assert.match(source, /\n  web:\n\s+needs: \[web-preflight, web-build, web-check, web-kani, web-pages-build, web-pages-playwright, web-playwright\]/)
 })
 
 test('CI web aggregator rejects unsuccessful Playwright shards', async () => {
