@@ -3,12 +3,12 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const path = require('node:path')
 
-test('CI runs all sixteen balanced Playwright shards', async () => {
+test('CI runs all eighteen balanced Playwright shards', async () => {
   const source = await fs.readFile(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8')
 
   assert.deepEqual({
-    plansShards: /node scripts\/plan-shards\.mjs --shard \$\{\{ matrix\.shard \}\} --total 16/.test(source),
-    matrix: /shard: \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16\]/.test(source),
+    plansShards: /node scripts\/plan-shards\.mjs --shard \$\{\{ matrix\.shard \}\} --total 18/.test(source),
+    matrix: /shard: \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18\]/.test(source),
   }, {
     plansShards: true,
     matrix: true,

@@ -283,13 +283,13 @@ jobs:
 
   web-playwright:
     needs: web-build
-    name: web-playwright (${{ matrix.shard }}/16)
+    name: web-playwright (${{ matrix.shard }}/18)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -337,7 +337,7 @@ jobs:
           else:
               raise SystemExit('Timed out waiting for Playwright static server')
           PY
-          read -ra shard_args <<< "$(node scripts/plan-shards.mjs --shard ${{ matrix.shard }} --total 16)"
+          read -ra shard_args <<< "$(node scripts/plan-shards.mjs --shard ${{ matrix.shard }} --total 18)"
           QNI_WEB_EXTERNAL_SERVER=1 QNI_WEB_BASE_URL=http://127.0.0.1:4174 pnpm exec playwright test "${shard_args[@]}" --reporter=dot,blob
         working-directory: apps/web
 
@@ -359,7 +359,7 @@ jobs:
 
   web-playwright-report:
     needs: web-playwright
-    if: always() && needs.web-playwright.result != 'skipped'
+    if: failure()
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

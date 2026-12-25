@@ -7,9 +7,9 @@ import { discoverSpecs, loadDurations, planShards, shardPlaywrightArgs } from '.
 const testsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../tests')
 const durationsPath = path.join(testsDir, 'playwright-durations.json')
 
-test('16-shard plan covers every spec file completely and disjointly', () => {
+test('18-shard plan covers every spec file completely and disjointly', () => {
   const specs = discoverSpecs(testsDir)
-  const plans = planShards(specs, loadDurations(durationsPath), 16)
+  const plans = planShards(specs, loadDurations(durationsPath), 18)
   const wholeFiles = []
   const subSharded = new Map()
   let invalidSubShard = false
@@ -38,13 +38,13 @@ test('16-shard plan covers every spec file completely and disjointly', () => {
 
   assert.deepEqual(
     { shardCount: plans.length, invalidSubShard, covered: covered.sort() },
-    { shardCount: 16, invalidSubShard: false, covered: [...specs].sort() },
+    { shardCount: 18, invalidSubShard: false, covered: [...specs].sort() },
   )
 })
 
-test('16-shard plan keeps estimated single-worker duration balanced', () => {
+test('18-shard plan keeps estimated single-worker duration balanced', () => {
   const specs = discoverSpecs(testsDir)
-  const plans = planShards(specs, loadDurations(durationsPath), 16)
+  const plans = planShards(specs, loadDurations(durationsPath), 18)
   const maxMs = Math.max(...plans.map(plan => plan.estimatedMs))
   assert.ok(maxMs <= 300_000, `expected max single-worker shard <= 300s, got ${maxMs}ms`)
 })

@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const DEFAULT_DURATION_MS = 30_000
-const SPLIT_RATIO = 1.15
+const SPLIT_RATIO = 1.10
 
 export function discoverSpecs(testsDir) {
   return readdirSync(testsDir)
