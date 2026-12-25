@@ -31,6 +31,9 @@ pub(crate) enum GateKind {
     Y,
     Z,
     SqrtX,
+    SqrtXDagger,
+    SqrtY,
+    SqrtYDagger,
     S,
     SDagger,
     T,
@@ -71,7 +74,7 @@ pub(crate) struct GateSpec {
     pub(crate) resizable_span: bool,
 }
 
-const GATE_SPECS: [GateSpec; 45] = [
+const GATE_SPECS: [GateSpec; 48] = [
     GateSpec {
         kind: GateKind::ZParityControl,
         url_token: "zpar",
@@ -188,6 +191,21 @@ const GATE_SPECS: [GateSpec; 45] = [
         resizable_span: false,
     },
     GateSpec {
+        kind: GateKind::SqrtXDagger,
+        url_token: "X^-½",
+        resizable_span: false,
+    },
+    GateSpec {
+        kind: GateKind::SqrtY,
+        url_token: "Y^½",
+        resizable_span: false,
+    },
+    GateSpec {
+        kind: GateKind::SqrtYDagger,
+        url_token: "Y^-½",
+        resizable_span: false,
+    },
+    GateSpec {
         kind: GateKind::S,
         url_token: "S",
         resizable_span: false,
@@ -301,7 +319,7 @@ const GATE_SPECS: [GateSpec; 45] = [
 
 pub(crate) const SAMPLE_MAX_SPAN: usize = 8;
 
-pub(crate) const PALETTE_GATES_ROW1: [GateKind; 18] = [
+pub(crate) const PALETTE_GATES_ROW1: [GateKind; 21] = [
     GateKind::H,
     GateKind::X,
     GateKind::Y,
@@ -320,6 +338,9 @@ pub(crate) const PALETTE_GATES_ROW1: [GateKind; 18] = [
     GateKind::Decrement,
     GateKind::QftGate,
     GateKind::QftDaggerGate,
+    GateKind::SqrtXDagger,
+    GateKind::SqrtY,
+    GateKind::SqrtYDagger,
 ];
 pub(crate) const PALETTE_GATES_ROW2: [GateKind; 21] = [
     GateKind::Swap,
@@ -354,8 +375,9 @@ pub(crate) const PALETTE_RIGHT_GATES: [GateKind; 6] = [
 ];
 pub(crate) const PALETTE_GATE_COUNT: usize =
     PALETTE_GATES_ROW1.len() + PALETTE_GATES_ROW2.len() + PALETTE_RIGHT_GATES.len();
-pub(crate) const PALETTE_GATES_ROW1_INDICES: [usize; 18] =
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 38, 36, 37, 22, 23];
+pub(crate) const PALETTE_GATES_ROW1_INDICES: [usize; 21] = [
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 38, 36, 37, 22, 23, 45, 46, 47,
+];
 pub(crate) const PALETTE_GATES_ROW2_INDICES: [usize; 21] = [
     13, 14, 15, 31, 32, 17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 27, 28, 29, 30, 43, 44,
 ];

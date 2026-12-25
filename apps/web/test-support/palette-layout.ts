@@ -29,10 +29,10 @@ const FULL_LEFT_COLUMNS = 18
 const FULL_ROWS = 3
 
 const FULL_LEFT_CELLS: readonly CellSlot[] = [
-  [1, 0, 0], [0, 1, 0], [4, 2, 0], [10, 6, 0], [32, 8, 0],
+  [1, 0, 0], [0, 1, 0], [4, 2, 0], [45, 3, 0], [10, 6, 0], [32, 8, 0],
   [39, 10, 0], [40, 11, 0], [34, 12, 0], [29, 14, 0], [30, 15, 0],
   [36, 16, 0], [37, 17, 0],
-  [2, 0, 1], [13, 1, 1], [11, 6, 1], [14, 8, 1], [15, 9, 1],
+  [2, 0, 1], [13, 1, 1], [46, 2, 1], [47, 3, 1], [11, 6, 1], [14, 8, 1], [15, 9, 1],
   [41, 10, 1], [42, 11, 1], [35, 12, 1], [43, 14, 1], [44, 15, 1], [22, 16, 1], [23, 17, 1],
   [3, 0, 2], [9, 1, 2], [5, 2, 2], [6, 3, 2], [7, 4, 2], [8, 5, 2],
   [12, 6, 2], [38, 7, 2], [31, 8, 2], [17, 10, 2], [18, 11, 2],
@@ -41,8 +41,8 @@ const FULL_LEFT_CELLS: readonly CellSlot[] = [
 
 const CATEGORY_CELLS: Record<PaletteCategory, readonly CellSlot[]> = {
   basic: [
-    [1, 0, 0], [0, 1, 0], [4, 2, 0],
-    [2, 0, 1], [13, 1, 1], [14, 4, 1], [15, 5, 1],
+    [1, 0, 0], [0, 1, 0], [4, 2, 0], [45, 3, 0],
+    [2, 0, 1], [13, 1, 1], [46, 2, 1], [47, 3, 1], [14, 4, 1], [15, 5, 1],
     [3, 0, 2], [9, 1, 2], [5, 2, 2], [6, 3, 2], [7, 4, 2], [8, 5, 2],
   ],
   rotation: [
@@ -62,7 +62,7 @@ const CATEGORY_CELLS: Record<PaletteCategory, readonly CellSlot[]> = {
 }
 
 const DISPLAY_INDICES = [16, 20, 33, 24, 25]
-const INSTRUCTION_INDICES = [21, 45]
+const INSTRUCTION_INDICES = [21, 48]
 const PANEL_MARGIN = 8
 const TAB_HEADER_HEIGHT = 22
 const TAB_HEADER_GAP = 6

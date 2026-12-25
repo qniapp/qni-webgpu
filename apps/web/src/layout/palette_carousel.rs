@@ -204,8 +204,8 @@ mod tests {
     }
 
     #[test]
-    fn full_palette_has_twelve_pages() {
-        assert_eq!(carousel().page_count(), 12);
+    fn full_palette_has_thirteen_pages() {
+        assert_eq!(carousel().page_count(), 13);
     }
 
     #[test]
@@ -249,38 +249,38 @@ mod tests {
     }
 
     #[test]
-    fn ninth_page_is_detector_and_postselections() {
+    fn ninth_page_is_measure_and_detectors() {
         assert_eq!(
             page_kinds(8),
             vec![
-                GateKind::YDetector,
-                GateKind::PostSelectOff,
-                GateKind::PostSelectOn,
-                GateKind::PostSelectAntiX
+                GateKind::Measurement,
+                GateKind::ZDetectControlReset,
+                GateKind::XDetector,
+                GateKind::YDetector
             ]
         );
     }
 
     #[test]
-    fn tenth_page_is_postselect_x_y_and_bloch() {
+    fn tenth_page_is_zx_postselections() {
         assert_eq!(
             page_kinds(9),
             vec![
-                GateKind::PostSelectX,
-                GateKind::PostSelectAntiY,
-                GateKind::PostSelectY,
-                GateKind::BlochDisplay
+                GateKind::PostSelectOff,
+                GateKind::PostSelectOn,
+                GateKind::PostSelectAntiX,
+                GateKind::PostSelectX
             ]
         );
     }
 
     #[test]
-    fn twelfth_page_is_spacer_and_comment() {
+    fn thirteenth_page_is_comment_block() {
         assert_eq!(
             (0..CAROUSEL_GATES_PER_PAGE)
-                .map(|slot| Palette::Full.carousel_entry(11 * CAROUSEL_GATES_PER_PAGE + slot))
+                .map(|slot| Palette::Full.carousel_entry(12 * CAROUSEL_GATES_PER_PAGE + slot))
                 .collect::<Vec<_>>(),
-            vec![Some(21), Some(PALETTE_CIRCUIT_BLOCK_INDEX), None, None]
+            vec![Some(PALETTE_CIRCUIT_BLOCK_INDEX), None, None, None]
         );
     }
 
@@ -418,14 +418,14 @@ mod tests {
         let carousel = carousel();
 
         assert_eq!(
-            carousel.hit_test(&Palette::Full, 11, carousel.slot_rect(1).center()),
+            carousel.hit_test(&Palette::Full, 12, carousel.slot_rect(0).center()),
             Some(CarouselHit::Gate(PALETTE_CIRCUIT_BLOCK_INDEX))
         );
     }
 
     #[test]
     fn next_on_last_page_stays() {
-        assert_eq!(carousel().page_after(11, CarouselHit::Next), 11);
+        assert_eq!(carousel().page_after(12, CarouselHit::Next), 12);
     }
 
     #[test]

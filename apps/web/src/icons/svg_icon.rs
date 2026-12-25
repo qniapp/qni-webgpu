@@ -15,6 +15,9 @@ pub(super) enum GateGlyph {
     Z,
     Plus,
     SqrtX,
+    SqrtXDagger,
+    SqrtY,
+    SqrtYDagger,
     S,
     SDagger,
     T,
@@ -34,12 +37,15 @@ pub(crate) const DIGIT_SDF_SIZE: usize = RASTER_SIZE;
 pub(crate) const DIGIT_SDF_PX_RANGE: f32 = SDF_PX_RANGE;
 
 impl GateGlyph {
-    pub(super) const ALL: [Self; 18] = [
+    pub(super) const ALL: [Self; 21] = [
         Self::H,
         Self::Y,
         Self::Z,
         Self::Plus,
         Self::SqrtX,
+        Self::SqrtXDagger,
+        Self::SqrtY,
+        Self::SqrtYDagger,
         Self::S,
         Self::SDagger,
         Self::T,
@@ -63,6 +69,9 @@ fn mask_rle(glyph: GateGlyph) -> &'static [u16] {
         GateGlyph::Z => Z_MASK_RLE,
         GateGlyph::Plus => PLUS_MASK_RLE,
         GateGlyph::SqrtX => SQRTX_MASK_RLE,
+        GateGlyph::SqrtXDagger => SQRTXDAGGER_MASK_RLE,
+        GateGlyph::SqrtY => SQRTY_MASK_RLE,
+        GateGlyph::SqrtYDagger => SQRTYDAGGER_MASK_RLE,
         GateGlyph::S => S_MASK_RLE,
         GateGlyph::SDagger => SDAGGER_MASK_RLE,
         GateGlyph::T => T_MASK_RLE,
@@ -196,6 +205,9 @@ fn texture_name(glyph: GateGlyph) -> &'static str {
         GateGlyph::Z => "gate-icon-z-png-raster",
         GateGlyph::Plus => "gate-icon-plus-png-raster",
         GateGlyph::SqrtX => "gate-icon-sqrtx-png-raster",
+        GateGlyph::SqrtXDagger => "gate-icon-sqrtxdagger-png-raster",
+        GateGlyph::SqrtY => "gate-icon-sqrty-png-raster",
+        GateGlyph::SqrtYDagger => "gate-icon-sqrtydagger-png-raster",
         GateGlyph::S => "gate-icon-s-png-raster",
         GateGlyph::SDagger => "gate-icon-sdagger-png-raster",
         GateGlyph::T => "gate-icon-t-png-raster",
