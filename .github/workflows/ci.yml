@@ -337,7 +337,12 @@ jobs:
           else:
               raise SystemExit('Timed out waiting for Playwright static server')
           PY
-          read -ra shard_args <<< "$(node scripts/plan-shards.mjs --shard ${{ matrix.shard }} --total 18)"
+          shard_plan=$(node scripts/plan-shards.mjs --shard ${{ matrix.shard }} --total 18)
+          read -ra shard_args <<< "$shard_plan"
+          if (( ${#shard_args[@]} == 0 )); then
+            echo 'Playwright shard planner returned no arguments' >&2
+            exit 1
+          fi
           QNI_WEB_EXTERNAL_SERVER=1 QNI_WEB_BASE_URL=http://127.0.0.1:4174 pnpm exec playwright test "${shard_args[@]}" --reporter=dot,blob
         working-directory: apps/web
 
