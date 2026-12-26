@@ -34,9 +34,10 @@ export function planShards(specs, durations, totalShards) {
   const packable = []
   let reservedShards = 0
 
-  for (const entry of [...entries].sort((a, b) => b.duration - a.duration || a.file.localeCompare(b.file))) {
-    const remainingEntries = entries.length - dedicated.length - packable.length - 1
-    const maxAllowedForEntry = totalShards - reservedShards - (remainingEntries > 0 ? 1 : 0)
+  entries.sort((a, b) => b.duration - a.duration || a.file.localeCompare(b.file))
+  for (const [index, entry] of entries.entries()) {
+    const needsPackingSlot = index < entries.length - 1 || packable.length > 0
+    const maxAllowedForEntry = totalShards - reservedShards - (needsPackingSlot ? 1 : 0)
     if (entry.duration > thresholdMs && maxAllowedForEntry >= 2) {
       const parts = Math.min(Math.ceil(entry.duration / thresholdMs), maxAllowedForEntry)
       for (let i = 1; i <= parts; i++) {
@@ -52,7 +53,7 @@ export function planShards(specs, durations, totalShards) {
     }
   }
 
-  const remainingShards = Math.max(1, totalShards - reservedShards)
+  const remainingShards = totalShards - reservedShards
   const bins = Array.from({ length: remainingShards }, () => ({
     files: [],
     subShard: null,
