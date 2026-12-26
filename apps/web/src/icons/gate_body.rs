@@ -196,40 +196,50 @@ fn draw_gate_corner_badge(
         return;
     };
     let scale = gate_rect.width().min(gate_rect.height()) / GATE_SIZE;
-    let margin = 2.0 * scale;
-    let height = 13.0 * scale;
+    let overhang = 2.0 * scale;
+    let height = 17.0 * scale;
     let width = if badge.label.chars().count() == 1 {
-        11.5 * scale
+        17.0 * scale
     } else {
-        16.5 * scale
+        23.0 * scale
     };
     let chip_rect = egui::Rect::from_min_max(
-        egui::pos2(gate_rect.max.x - margin - width, gate_rect.min.y + margin),
-        egui::pos2(gate_rect.max.x - margin, gate_rect.min.y + margin + height),
+        egui::pos2(
+            gate_rect.max.x + overhang - width,
+            gate_rect.min.y - overhang,
+        ),
+        egui::pos2(
+            gate_rect.max.x + overhang,
+            gate_rect.min.y - overhang + height,
+        ),
     );
-    let halo = 1.25 * scale;
+    let halo = 1.5 * scale;
     painter.rect_filled(
         chip_rect.expand(halo),
-        egui::CornerRadius::same((5.25 * scale).round() as u8),
-        fill,
+        egui::CornerRadius::same((10.0 * scale).round() as u8),
+        colors.surface,
     );
     let chip_bg = if badge.inverse {
         colors.gate_inverse_badge_fill
     } else {
-        colors.label
+        fill
     };
-    let chip_fg = if badge.inverse { colors.label } else { fill };
     painter.rect_filled(
         chip_rect,
-        egui::CornerRadius::same((4.0 * scale).round() as u8),
+        egui::CornerRadius::same((8.5 * scale).round() as u8),
         chip_bg,
     );
+    let (font_size, y_nudge) = if badge.label == "†" {
+        (15.0 * scale, -1.5 * scale)
+    } else {
+        (13.0 * scale, -0.5 * scale)
+    };
     painter.text(
-        chip_rect.center() + egui::vec2(0.0, 0.25 * scale),
+        chip_rect.center() + egui::vec2(0.0, y_nudge),
         egui::Align2::CENTER_CENTER,
         badge.label,
-        egui::FontId::new(9.5 * scale, egui::FontFamily::Name("geist-medium".into())),
-        chip_fg,
+        egui::FontId::new(font_size, egui::FontFamily::Name("geist-medium".into())),
+        colors.label,
     );
 }
 
