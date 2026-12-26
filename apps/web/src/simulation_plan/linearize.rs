@@ -324,6 +324,7 @@ pub(crate) fn linearize_ops_with_params(
             && amplitude_targets.is_empty()
             && density_targets.is_empty()
             && swap_targets.is_empty()
+            && rzz_targets.is_empty()
             && controls.control_count() >= 2
         {
             let target_bit = controls
@@ -2509,6 +2510,28 @@ mod tests {
                 && rz.bit() == 2 && rz.control_mask() == 1 && rz.control_value() == 1
                 && cx2.bit() == 2 && cx2.control_mask() == 2 && cx2.control_value() == 2
         ));
+    }
+
+    #[test]
+    fn two_controls_on_rzz_do_not_emit_controlled_z() {
+        let gates = flagged_gates(r#"{"cols":[["•","•","Rzz(π/2)","Rzz(π/2)"]]}"#);
+        let ops: Vec<_> = linearize_ops(&gates, qubit_count(4), 0)
+            .into_iter()
+            .map(|op| match op {
+                SimulationOp::ApplyGate(params) => {
+                    (params.bit(), params.control_mask(), params.control_value())
+                }
+                _ => panic!("expected an apply-gate op"),
+            })
+            .collect();
+        assert_eq!(
+            ops,
+            [
+                (3, 0b0100, 0b0100),
+                (3, 0b0011, 0b0011),
+                (3, 0b0100, 0b0100)
+            ]
+        );
     }
 
     #[test]
