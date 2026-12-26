@@ -6,8 +6,28 @@ use crate::gates::GateKind;
 use crate::tailwind::STROKE_2;
 
 use super::gate_glyphs::draw_gate_icon;
+use super::gate_painter::GatePainter;
 
 const PROBABILITY_PREVIEW_BAR_WIDTHS: [f32; 4] = [0.30, 0.75, 0.55, 0.20];
+
+fn gate_painter_and_rect<'a>(
+    painter: &'a egui::Painter,
+    gate_rect: egui::Rect,
+    rotated_cw: bool,
+) -> (GatePainter<'a>, egui::Rect) {
+    if rotated_cw {
+        let local_rect = egui::Rect::from_center_size(
+            gate_rect.center(),
+            egui::vec2(gate_rect.height(), gate_rect.width()),
+        );
+        (
+            GatePainter::rotated_cw(painter, gate_rect.center()),
+            local_rect,
+        )
+    } else {
+        (GatePainter::new(painter), gate_rect)
+    }
+}
 
 pub(crate) fn draw_gate_body(
     painter: &egui::Painter,
@@ -15,9 +35,20 @@ pub(crate) fn draw_gate_body(
     kind: GateKind,
     colors: &Colors,
 ) {
+    draw_gate_body_rotated(painter, gate_rect, kind, colors, false);
+}
+
+pub(crate) fn draw_gate_body_rotated(
+    painter: &egui::Painter,
+    gate_rect: egui::Rect,
+    kind: GateKind,
+    colors: &Colors,
+    rotated_cw: bool,
+) {
+    let (gate_painter, local_rect) = gate_painter_and_rect(painter, gate_rect, rotated_cw);
     draw_gate_body_with_fill(
-        painter,
-        gate_rect,
+        &gate_painter,
+        local_rect,
         kind,
         colors,
         colors.gate_fill(kind),
@@ -25,14 +56,16 @@ pub(crate) fn draw_gate_body(
     );
 }
 
-pub(crate) fn draw_gate_body_filled(
+pub(crate) fn draw_gate_body_filled_rotated(
     painter: &egui::Painter,
     gate_rect: egui::Rect,
     kind: GateKind,
     colors: &Colors,
     fill: egui::Color32,
+    rotated_cw: bool,
 ) {
-    draw_gate_body_with_fill(painter, gate_rect, kind, colors, fill, false);
+    let (gate_painter, local_rect) = gate_painter_and_rect(painter, gate_rect, rotated_cw);
+    draw_gate_body_with_fill(&gate_painter, local_rect, kind, colors, fill, false);
 }
 
 pub(crate) fn conditional_gate_body_shape(gate_rect: egui::Rect, kind: GateKind) -> (f32, f32) {
@@ -45,15 +78,17 @@ pub(crate) fn conditional_gate_body_shape(gate_rect: egui::Rect, kind: GateKind)
     (half_size, corner_radius)
 }
 
-pub(crate) fn draw_gate_glyph(
+pub(crate) fn draw_gate_glyph_rotated(
     painter: &egui::Painter,
     gate_rect: egui::Rect,
     kind: GateKind,
     colors: &Colors,
+    rotated_cw: bool,
 ) {
+    let (gate_painter, local_rect) = gate_painter_and_rect(painter, gate_rect, rotated_cw);
     let fill = colors.gate_fill(kind);
-    draw_gate_icon_colored(painter, gate_rect, kind, colors, fill, false);
-    draw_gate_corner_badge(painter, gate_rect, kind, fill, colors);
+    draw_gate_icon_colored(&gate_painter, local_rect, kind, colors, fill, false);
+    draw_gate_corner_badge(&gate_painter, local_rect, kind, fill, colors);
 }
 
 const GATE_CORNER_RADIUS: u8 = 6;
@@ -65,11 +100,29 @@ pub(crate) fn draw_drag_gate_body(
     kind: GateKind,
     colors: &Colors,
 ) {
-    draw_gate_body_with_fill(painter, gate_rect, kind, colors, colors.drag_fill, true);
+    draw_drag_gate_body_rotated(painter, gate_rect, kind, colors, false);
+}
+
+pub(crate) fn draw_drag_gate_body_rotated(
+    painter: &egui::Painter,
+    gate_rect: egui::Rect,
+    kind: GateKind,
+    colors: &Colors,
+    rotated_cw: bool,
+) {
+    let (gate_painter, local_rect) = gate_painter_and_rect(painter, gate_rect, rotated_cw);
+    draw_gate_body_with_fill(
+        &gate_painter,
+        local_rect,
+        kind,
+        colors,
+        colors.drag_fill,
+        true,
+    );
 }
 
 fn draw_gate_body_with_fill(
-    painter: &egui::Painter,
+    painter: &GatePainter<'_>,
     gate_rect: egui::Rect,
     kind: GateKind,
     colors: &Colors,
@@ -97,19 +150,19 @@ fn draw_gate_body_with_fill(
         let radius = gate_rect.width().min(gate_rect.height()) / 2.0;
         painter.circle_filled(gate_rect.center(), radius, fill);
     } else if kind == GateKind::SampleDisplay {
-        draw_sample_palette_icon(painter, gate_rect, colors);
+        draw_sample_palette_icon(painter.raw(), painter.rect(gate_rect), colors);
         return;
     } else if kind == GateKind::ProbabilityDisplay {
         let background = if grabbed { fill } else { colors.surface };
-        draw_probability_preview_body(painter, gate_rect, colors, background);
+        draw_probability_preview_body(painter.raw(), painter.rect(gate_rect), colors, background);
         return;
     } else if kind == GateKind::AmplitudeDisplay {
         let background = if grabbed { fill } else { colors.surface };
-        draw_amplitude_preview_body(painter, gate_rect, colors, background);
+        draw_amplitude_preview_body(painter.raw(), painter.rect(gate_rect), colors, background);
         return;
     } else if kind == GateKind::DensityMatrixDisplay {
         let background = if grabbed { fill } else { colors.surface };
-        draw_density_preview_body(painter, gate_rect, colors, background);
+        draw_density_preview_body(painter.raw(), painter.rect(gate_rect), colors, background);
         return;
     } else if kind == GateKind::Phase {
         let radius = gate_rect.width().min(gate_rect.height()) / 2.0;
@@ -186,7 +239,7 @@ fn corner_badge(kind: GateKind) -> Option<CornerBadge> {
 }
 
 fn draw_gate_corner_badge(
-    painter: &egui::Painter,
+    painter: &GatePainter<'_>,
     gate_rect: egui::Rect,
     kind: GateKind,
     fill: egui::Color32,
@@ -253,7 +306,7 @@ fn is_frameless(kind: GateKind) -> bool {
 }
 
 fn draw_gate_icon_colored(
-    painter: &egui::Painter,
+    painter: &GatePainter<'_>,
     gate_rect: egui::Rect,
     kind: GateKind,
     colors: &Colors,

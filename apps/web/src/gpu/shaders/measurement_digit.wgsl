@@ -53,8 +53,11 @@ fn fs_main(input: VsOut) -> @location(0) vec4<f32> {
   let aux = aux_data[input.slot];
   let outcome: f32 = aux.z;
   if (outcome < 0.0) { discard; }
-  let cell_u = (input.local.x / input.half_extent) * 0.5 + 0.5;
-  let cell_v = (input.local.y / input.half_extent) * 0.5 + 0.5;
+  let raw_u = (input.local.x / input.half_extent) * 0.5 + 0.5;
+  let raw_v = (input.local.y / input.half_extent) * 0.5 + 0.5;
+  let rotated = (input.grabbed & 2u) != 0u;
+  let cell_u = select(raw_u, raw_v, rotated);
+  let cell_v = select(raw_v, 1.0 - raw_u, rotated);
   let row = select(0.0, 1.0, outcome >= 0.5);
   let cell_uv = vec2<f32>(cell_u, cell_v);
   let uv = vec2<f32>(cell_uv.x, (cell_uv.y + row) * 0.5);
@@ -71,6 +74,6 @@ fn fs_main(input: VsOut) -> @location(0) vec4<f32> {
     discard;
   }
   let outcome_color = select(params.zero_color.rgb, params.one_color.rgb, outcome >= 0.5);
-  let color = select(outcome_color, params.grabbed_color.rgb, input.grabbed != 0u);
+  let color = select(outcome_color, params.grabbed_color.rgb, (input.grabbed & 1u) != 0u);
   return vec4<f32>(color * alpha, alpha);
 }

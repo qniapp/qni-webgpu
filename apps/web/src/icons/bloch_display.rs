@@ -2,7 +2,9 @@ use eframe::egui;
 
 use crate::colors::Colors;
 
-pub(super) fn draw_bloch_sphere(painter: &egui::Painter, rect: egui::Rect, color: egui::Color32) {
+use super::gate_painter::GatePainter;
+
+pub(super) fn draw_bloch_sphere(painter: &GatePainter<'_>, rect: egui::Rect, color: egui::Color32) {
     let center = rect.center();
     let radius = rect.width().min(rect.height()) * 0.5 - 1.0;
     let stroke = egui::Stroke::new(1.0_f32, color);
@@ -37,14 +39,8 @@ pub(super) fn draw_bloch_sphere(painter: &egui::Painter, rect: egui::Rect, color
             })
             .collect()
     };
-    painter.add(egui::Shape::Path(egui::epaint::PathShape::line(
-        ellipse(thin, radius),
-        stroke,
-    )));
-    painter.add(egui::Shape::Path(egui::epaint::PathShape::line(
-        ellipse(radius, thin),
-        stroke,
-    )));
+    painter.path_line(ellipse(thin, radius), stroke);
+    painter.path_line(ellipse(radius, thin), stroke);
 }
 
 pub(crate) fn draw_bloch_center_dot(painter: &egui::Painter, rect: egui::Rect, colors: &Colors) {

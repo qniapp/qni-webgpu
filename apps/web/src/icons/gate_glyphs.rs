@@ -8,6 +8,7 @@ use crate::tailwind::{
 };
 
 use super::bloch_display::draw_bloch_sphere;
+use super::gate_painter::GatePainter;
 use super::svg::{map_svg_point_in_rect, SvgPoint};
 use super::VIEWBOX;
 
@@ -17,7 +18,7 @@ const ANTI_CONTROL_RADIUS: f32 = CONTROL_RADIUS - ANTI_CONTROL_STROKE_WIDTH;
 const DETECTOR_CONTROL_RADIUS: f32 = 5.0;
 const DETECTOR_DIGIT_SCALE: f32 = 0.7;
 
-pub(crate) fn draw_meter_icon(painter: &egui::Painter, rect: egui::Rect, color: egui::Color32) {
+pub(crate) fn draw_meter_icon(painter: &GatePainter<'_>, rect: egui::Rect, color: egui::Color32) {
     let viewbox = VIEWBOX;
     let scale = rect.width() / viewbox;
     let stroke = egui::Stroke::new(2.0 * scale, color);
@@ -28,7 +29,7 @@ pub(crate) fn draw_meter_icon(painter: &egui::Painter, rect: egui::Rect, color: 
 }
 
 fn draw_meter_arc(
-    painter: &egui::Painter,
+    painter: &GatePainter<'_>,
     rect: egui::Rect,
     center: SvgPoint,
     radius: f32,
@@ -44,13 +45,27 @@ fn draw_meter_arc(
         })
         .map(|point| map_svg_point_in_rect(rect, point, VIEWBOX))
         .collect();
-    painter.add(egui::Shape::Path(egui::epaint::PathShape::line(
-        points, stroke,
-    )));
+    painter.path_line(points, stroke);
 }
 
-pub(crate) fn draw_sampled_measurement_icon(
+pub(crate) fn draw_sampled_measurement_icon_rotated(
     painter: &egui::Painter,
+    rect: egui::Rect,
+    kind: GateKind,
+    color: egui::Color32,
+    axis_color: egui::Color32,
+    rotated_cw: bool,
+) {
+    let gate_painter = if rotated_cw {
+        GatePainter::rotated_cw(painter, rect.center())
+    } else {
+        GatePainter::new(painter)
+    };
+    draw_sampled_measurement_icon_with_painter(&gate_painter, rect, kind, color, axis_color);
+}
+
+fn draw_sampled_measurement_icon_with_painter(
+    painter: &GatePainter<'_>,
     rect: egui::Rect,
     kind: GateKind,
     color: egui::Color32,
@@ -74,7 +89,7 @@ pub(crate) fn draw_sampled_measurement_icon(
 }
 
 pub(super) fn draw_gate_icon(
-    painter: &egui::Painter,
+    painter: &GatePainter<'_>,
     rect: egui::Rect,
     kind: GateKind,
     color: egui::Color32,
@@ -82,7 +97,7 @@ pub(super) fn draw_gate_icon(
     grabbed: bool,
 ) {
     if let Some(glyph) = svg_glyph_for(kind) {
-        super::svg_icon::draw_glyph(painter, rect, color, glyph);
+        painter.draw_glyph(rect, color, glyph);
         return;
     }
 
@@ -202,12 +217,7 @@ pub(super) fn draw_gate_icon(
                         p(33.0, 36.5),
                         rect.size() * DETECTOR_DIGIT_SCALE,
                     );
-                    super::svg_icon::draw_glyph(
-                        painter,
-                        digit_rect,
-                        digit_color,
-                        super::svg_icon::GateGlyph::Digit0,
-                    );
+                    painter.draw_glyph(digit_rect, digit_color, super::svg_icon::GateGlyph::Digit0);
                 }
                 GateKind::XDetectControlReset => {
                     painter.text(
@@ -236,7 +246,7 @@ pub(super) fn draw_gate_icon(
             } else {
                 colors.semantic_intermediate
             };
-            draw_sampled_measurement_icon(painter, rect, kind, color, axis_color);
+            draw_sampled_measurement_icon_with_painter(painter, rect, kind, color, axis_color);
         }
         GateKind::Spacer => {
             let rect_at = |x: f32| {
@@ -259,7 +269,7 @@ pub(super) fn draw_gate_icon(
                 (super::svg_icon::GateGlyph::Digit1, colors.semantic_on)
             };
             let digit_color = if grabbed { colors.label } else { digit_color };
-            super::svg_icon::draw_glyph(painter, rect, digit_color, glyph);
+            painter.draw_glyph(rect, digit_color, glyph);
         }
         GateKind::WritePlus | GateKind::WriteMinus | GateKind::WriteI | GateKind::WriteMinusI => {
             painter.line_segment([p(6.0, 5.0), p(6.0, 43.0)], stroke);
@@ -410,16 +420,16 @@ const ARITHMETIC_ONE_OUTLINES: [&[[f32; 2]]; 3] = [
     &[[97.0, 560.0], [204.0, 560.0], [204.0, 638.0], [97.0, 606.0]],
 ];
 
-fn draw_increment_icon(painter: &egui::Painter, rect: egui::Rect, color: egui::Color32) {
+fn draw_increment_icon(painter: &GatePainter<'_>, rect: egui::Rect, color: egui::Color32) {
     draw_arithmetic_icon(painter, rect, color, ArithmeticSign::Plus);
 }
 
-fn draw_decrement_icon(painter: &egui::Painter, rect: egui::Rect, color: egui::Color32) {
+fn draw_decrement_icon(painter: &GatePainter<'_>, rect: egui::Rect, color: egui::Color32) {
     draw_arithmetic_icon(painter, rect, color, ArithmeticSign::Minus);
 }
 
 fn draw_arithmetic_icon(
-    painter: &egui::Painter,
+    painter: &GatePainter<'_>,
     rect: egui::Rect,
     color: egui::Color32,
     sign: ArithmeticSign,
@@ -458,14 +468,14 @@ fn draw_arithmetic_icon(
         );
     }
     for outline in ARITHMETIC_ONE_OUTLINES {
-        painter.add(egui::Shape::convex_polygon(
+        painter.convex_polygon(
             outline
                 .iter()
                 .map(|&[x, y]| p(ARITHMETIC_OPERAND_X + x, y))
                 .collect(),
             color,
             egui::Stroke::NONE,
-        ));
+        );
     }
 }
 

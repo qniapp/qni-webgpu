@@ -291,21 +291,46 @@ fn color_image_from_mask(runs: &[u16]) -> egui::ColorImage {
     egui::ColorImage::new([RASTER_SIZE, RASTER_SIZE], pixels)
 }
 
-pub(super) fn draw_glyph(
+pub(super) fn draw_glyph_rotated(
     painter: &egui::Painter,
     rect: egui::Rect,
     color: egui::Color32,
     glyph: GateGlyph,
+    rotated_cw: bool,
 ) {
-    if super::sdf_icon::draw_glyph(painter, rect, color, glyph) {
+    if super::sdf_icon::draw_glyph_rotated(painter, rect, color, glyph, rotated_cw) {
         return;
     }
 
-    let uv = egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0));
-    painter.add(egui::Shape::image(
-        texture_id(painter.ctx(), glyph),
-        rect,
-        uv,
-        color,
-    ));
+    let tex_id = texture_id(painter.ctx(), glyph);
+    if !rotated_cw {
+        let uv = egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0));
+        painter.add(egui::Shape::image(tex_id, rect, uv, color));
+        return;
+    }
+    let mut mesh = egui::epaint::Mesh::with_texture(tex_id);
+    mesh.vertices = vec![
+        egui::epaint::Vertex {
+            pos: rect.left_top(),
+            uv: egui::pos2(0.0, 1.0),
+            color,
+        },
+        egui::epaint::Vertex {
+            pos: rect.right_top(),
+            uv: egui::pos2(0.0, 0.0),
+            color,
+        },
+        egui::epaint::Vertex {
+            pos: rect.right_bottom(),
+            uv: egui::pos2(1.0, 0.0),
+            color,
+        },
+        egui::epaint::Vertex {
+            pos: rect.left_bottom(),
+            uv: egui::pos2(1.0, 1.0),
+            color,
+        },
+    ];
+    mesh.indices = vec![0, 1, 2, 0, 2, 3];
+    painter.add(egui::Shape::mesh(mesh));
 }

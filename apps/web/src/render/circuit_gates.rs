@@ -19,9 +19,9 @@ use crate::gpu::{
 };
 use crate::grid_cell::GridCell;
 use crate::icons::{
-    conditional_gate_body_shape, draw_bloch_center_dot, draw_drag_gate_body, draw_gate_body,
-    draw_gate_body_filled, draw_gate_glyph, draw_sample_placeholder_tiles,
-    draw_sampled_measurement_icon,
+    conditional_gate_body_shape, draw_bloch_center_dot, draw_drag_gate_body_rotated,
+    draw_gate_body_filled_rotated, draw_gate_body_rotated, draw_gate_glyph_rotated,
+    draw_sample_placeholder_tiles, draw_sampled_measurement_icon_rotated,
 };
 #[cfg(test)]
 use crate::layout::gate_visible_rect;
@@ -294,28 +294,31 @@ impl QniApp {
             if gate.kind.is_write() || gate.kind.is_postselection() {
                 mask_rect_with_surface(gate_rect);
             }
+            let rotated_cw = projection.is_vertical();
             if dragging_gate_id == Some(gate.id) {
-                draw_drag_gate_body(painter, body_rect, gate.kind, colors);
+                draw_drag_gate_body_rotated(painter, body_rect, gate.kind, colors, rotated_cw);
             } else if measurement_has_slot {
-                draw_sampled_measurement_icon(
+                draw_sampled_measurement_icon_rotated(
                     painter,
                     gate_rect,
                     gate.kind,
                     colors.measurement_fired_icon,
                     colors.semantic_intermediate,
+                    rotated_cw,
                 );
             } else if let Some(body) = batch.conditional_bodies.get(&gate.id) {
                 match body {
-                    ConditionalGateBody::NeverApplies => draw_gate_body_filled(
+                    ConditionalGateBody::NeverApplies => draw_gate_body_filled_rotated(
                         painter,
                         gate_rect,
                         gate.kind,
                         colors,
                         colors.semantic_disabled,
+                        rotated_cw,
                     ),
                     ConditionalGateBody::Gpu(callback) => {
                         painter.add(callback.clone());
-                        draw_gate_glyph(painter, gate_rect, gate.kind, colors);
+                        draw_gate_glyph_rotated(painter, gate_rect, gate.kind, colors, rotated_cw);
                     }
                 }
             } else if gate.kind == GateKind::SampleDisplay {
@@ -323,7 +326,7 @@ impl QniApp {
                     draw_sample_placeholder_tiles(painter, body_rect, colors);
                 }
             } else {
-                draw_gate_body(painter, body_rect, gate.kind, colors);
+                draw_gate_body_rotated(painter, body_rect, gate.kind, colors, rotated_cw);
                 if matches!(
                     gate.kind,
                     GateKind::AntiControl | GateKind::XAntiControl | GateKind::YAntiControl
@@ -854,7 +857,8 @@ impl QniApp {
                     center: [center.x, center.y],
                     half_extent: GATE_SIZE * 0.5,
                     slot,
-                    grabbed: u32::from(dragging_gate_id == Some(gate.id)),
+                    grabbed: u32::from(dragging_gate_id == Some(gate.id))
+                        | (u32::from(projection.is_vertical()) << 1),
                 })
             })
             .collect()
