@@ -285,7 +285,18 @@ fn parse_circuit(raw_json: &str) -> Result<ParsedCircuit, String> {
 }
 
 fn parse_token(token: &str, wire: usize) -> ParsedCell {
-    let (base_tok, flag, is_write_flag) = if let Some((left, right)) = token.split_once('<') {
+    let projector_label = match token {
+        "|0⟩⟨0|" | "|0><0|" => Some("0"),
+        "|1⟩⟨1|" | "|1><1|" => Some("1"),
+        "|+⟩⟨+|" | "|+><+|" => Some("+"),
+        "|-⟩⟨-|" | "|-><-|" => Some("−"),
+        "|i⟩⟨i|" | "|i><i|" | "|X><X|" => Some("i"),
+        "|-i⟩⟨-i|" | "|-i><-i|" | "|/><|" => Some("−i"),
+        _ => None,
+    };
+    let (base_tok, flag, is_write_flag) = if projector_label.is_some() {
+        (token, None, false)
+    } else if let Some((left, right)) = token.split_once('<') {
         (left, Some(right.to_string()), false)
     } else if let Some((left, right)) = token.split_once('>') {
         if left.starts_with("Measure") {
@@ -328,6 +339,10 @@ fn parse_token(token: &str, wire: usize) -> ParsedCell {
         rzz_key,
         phase_key,
     };
+
+    if let Some(label) = projector_label {
+        return make(CellKind::PostSelect, 1, label, None, None, None, None);
+    }
 
     match head {
         "•" => make(CellKind::Control, 1, "", None, None, None, None),
@@ -528,24 +543,13 @@ fn parse_token(token: &str, wire: usize) -> ParsedCell {
             None,
             None,
         ),
-        "|0><0|" | "|1><1|" | "|+><+|" | "|-><-|" | "|i><i|" | "|-i><-i|" | "|X><X|" | "|/><|" => {
-            let sym = match head {
-                "|0><0|" => "0",
-                "|1><1|" => "1",
-                "|+><+|" => "+",
-                "|-><-|" => "−",
-                "|i><i|" | "|X><X|" => "i",
-                _ => "−i",
-            };
-            make(CellKind::PostSelect, 1, sym, None, None, None, None)
-        }
         _ => {
             if let Some((prefix, span)) = split_trailing_span(head) {
                 return match prefix {
                     "Amps" | "Amp" => {
                         make(CellKind::AmpDisplay, span, "Amps", None, None, None, None)
                     }
-                    "Chance" | "Probs" => {
+                    "Probability" | "Chance" | "Probs" => {
                         make(CellKind::ProbDisplay, span, "Prob", None, None, None, None)
                     }
                     "Density" => make(CellKind::DensityDisplay, span, "ρ", None, None, None, None),
@@ -580,7 +584,7 @@ fn parse_token(token: &str, wire: usize) -> ParsedCell {
 
             match head {
                 "Amps" => make(CellKind::AmpDisplay, 1, "Amps", None, None, None, None),
-                "Chance" | "Probs" => {
+                "Probability" | "Chance" | "Probs" => {
                     make(CellKind::ProbDisplay, 1, "Prob", None, None, None, None)
                 }
                 "Density" => make(CellKind::DensityDisplay, 1, "ρ", None, None, None, None),
@@ -594,8 +598,21 @@ fn parse_token(token: &str, wire: usize) -> ParsedCell {
 
 fn split_trailing_span(head: &str) -> Option<(&str, usize)> {
     let prefixes = [
-        "QFT†", "QFT", "Amps", "Chance", "Probs", "Density", "inc", "dec", "+=A", "-=A", "×=A",
-        "*=A", "inputA", "inputB",
+        "QFT†",
+        "QFT",
+        "Amps",
+        "Probability",
+        "Chance",
+        "Probs",
+        "Density",
+        "inc",
+        "dec",
+        "+=A",
+        "-=A",
+        "×=A",
+        "*=A",
+        "inputA",
+        "inputB",
     ];
     for p in prefixes {
         if let Some(rest) = head.strip_prefix(p) {
@@ -1385,6 +1402,70 @@ fn xml_escape(input: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recognizes_probability_displays() {
+        let cells = [
+            "Probability",
+            "Probability4",
+            "Chance",
+            "Chance4",
+            "Probs",
+            "Probs4",
+        ]
+        .map(|token| {
+            let cell = parse_token(token, 0);
+            (cell.kind, cell.span, cell.label)
+        });
+        assert_eq!(
+            cells,
+            [1, 4, 1, 4, 1, 4].map(|span| (CellKind::ProbDisplay, span, "Prob".to_string()))
+        );
+    }
+
+    #[test]
+    fn recognizes_unicode_projectors() {
+        let cells = ["|0⟩⟨0|", "|1⟩⟨1|", "|+⟩⟨+|", "|-⟩⟨-|", "|i⟩⟨i|", "|-i⟩⟨-i|"].map(|token| {
+            let cell = parse_token(token, 0);
+            (cell.kind, cell.label, cell.flag)
+        });
+        assert_eq!(
+            cells,
+            ["0", "1", "+", "−", "i", "−i"].map(|label| (
+                CellKind::PostSelect,
+                label.to_string(),
+                None
+            ))
+        );
+    }
+
+    #[test]
+    fn recognizes_ascii_projectors_without_a_flag() {
+        let cells = [
+            "|0><0|", "|1><1|", "|+><+|", "|-><-|", "|i><i|", "|-i><-i|", "|X><X|", "|/><|",
+        ]
+        .map(|token| {
+            let cell = parse_token(token, 0);
+            (cell.kind, cell.label, cell.flag)
+        });
+        assert_eq!(
+            cells,
+            ["0", "1", "+", "−", "i", "−i", "i", "−i"].map(|label| (
+                CellKind::PostSelect,
+                label.to_string(),
+                None
+            ))
+        );
+    }
+
+    #[test]
+    fn preserves_conditional_flag_parsing() {
+        let cell = parse_token("X<ready", 0);
+        assert_eq!(
+            (cell.kind, cell.flag, cell.is_write_flag),
+            (CellKind::NotX, Some("ready".to_string()), false)
+        );
+    }
 
     #[test]
     fn renders_default_brand_png() {
