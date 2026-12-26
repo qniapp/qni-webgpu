@@ -157,6 +157,10 @@ class ArithmeticSpec:
     span: int
     decrement: bool
 
+@dataclass(frozen=True)
+class ReverseSpec:
+    span: int
+
 def apply_columns_to_qiskit(qc: Any, columns: list[list[Any]], qubits: int) -> None:
     basis = initial_basis_tracker(qubits)
     flags = MeasurementFlags()
@@ -552,6 +556,12 @@ def apply_gate(
             if angle is not None:
                 raise CircuitBuildError(f"unsupported gate token: {token}")
             apply_arithmetic(qc, wire, spec, qubits, external_controls, external_anti_controls)
+        elif isinstance(spec, ReverseSpec):
+            if angle is not None:
+                raise CircuitBuildError(f"unsupported gate token: {token}")
+            if wire + spec.span > qubits:
+                raise CircuitBuildError("reverse span references a wire beyond qubits")
+            apply_qft_swaps(qc, wire, spec.span, external_controls, external_anti_controls)
         else:
             apply_qft(qc, wire, spec, qubits, external_controls, external_anti_controls)
         track_resizable(basis, external_controls, external_anti_controls, wire, spec.span)
@@ -798,8 +808,15 @@ def parse_arithmetic_token(token: str) -> ArithmeticSpec | None:
         raise CircuitBuildError(f"unsupported gate token: {token}")
     return ArithmeticSpec(span=int(token[3:]), decrement=token.startswith("dec"))
 
-def parse_resizable_token(token: str) -> QftSpec | ArithmeticSpec | None:
-    return parse_qft_token(token) or parse_arithmetic_token(token)
+def parse_reverse_token(token: str) -> ReverseSpec | None:
+    if not token.startswith("rev"):
+        return None
+    if re.fullmatch(r"rev(?:[1-9]|1[0-6])", token) is None:
+        raise CircuitBuildError(f"unsupported gate token: {token}")
+    return ReverseSpec(span=int(token[3:]))
+
+def parse_resizable_token(token: str) -> QftSpec | ArithmeticSpec | ReverseSpec | None:
+    return parse_qft_token(token) or parse_arithmetic_token(token) or parse_reverse_token(token)
 
 def apply_arithmetic(
     qc: Any,

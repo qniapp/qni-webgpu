@@ -372,6 +372,14 @@ impl GateKind {
                 paragraphs: &["Transforms to/from phase frequency space."],
                 transitions: &[],
             },
+            GateKind::ReverseBits => GateInfo {
+                name: "Reverse Bits Gate",
+                paragraphs: &[
+                    "Swaps qubits into the opposite order.",
+                    "Resize to cover 1 to 16 wires.",
+                ],
+                transitions: &[],
+            },
             GateKind::Increment => GateInfo {
                 name: "Increment Gate",
                 paragraphs: &[
@@ -775,6 +783,13 @@ impl GateKind {
                     "逆量子フーリエ変換ゲート",
                     &["位相の周波数空間から逆変換します。"],
                 ),
+                GateKind::ReverseBits => (
+                    "ビット反転ゲート",
+                    &[
+                        "範囲内の量子ビットの状態を逆に入れ替えます。",
+                        "1〜16 本に伸縮できます。",
+                    ],
+                ),
                 GateKind::Increment => (
                     "インクリメントゲート",
                     &[
@@ -1034,6 +1049,10 @@ impl GateKind {
                 ),
                 GateKind::QftGate => ("量子傅里叶变换门", &["转换到相位频率空间。"]),
                 GateKind::QftDaggerGate => ("逆量子傅里叶变换门", &["从相位频率空间逆变换。"]),
+                GateKind::ReverseBits => (
+                    "比特反转门",
+                    &["反转所覆盖的量子比特。", "可调整覆盖 1–16 条线。"],
+                ),
                 GateKind::Increment => (
                     "递增门",
                     &[

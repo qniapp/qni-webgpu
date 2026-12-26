@@ -467,7 +467,11 @@ fn chance_span(suffix: &str) -> Option<usize> {
 }
 
 fn base_token_to_gate(token: &str) -> Option<(GateKind, usize, Option<AngleExpr>)> {
-    for (prefix, kind) in [("inc", GateKind::Increment), ("dec", GateKind::Decrement)] {
+    for (prefix, kind) in [
+        ("inc", GateKind::Increment),
+        ("dec", GateKind::Decrement),
+        ("rev", GateKind::ReverseBits),
+    ] {
         if let Some(rest) = token.strip_prefix(prefix) {
             if rest.starts_with('0') || !rest.bytes().all(|byte| byte.is_ascii_digit()) {
                 return None;

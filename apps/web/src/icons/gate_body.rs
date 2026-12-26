@@ -102,7 +102,11 @@ fn draw_gate_body_with_fill(
         painter.circle_filled(gate_rect.center(), radius, fill);
     } else if matches!(
         kind,
-        GateKind::QftGate | GateKind::QftDaggerGate | GateKind::Increment | GateKind::Decrement
+        GateKind::QftGate
+            | GateKind::QftDaggerGate
+            | GateKind::ReverseBits
+            | GateKind::Increment
+            | GateKind::Decrement
     ) {
         painter.rect_filled(gate_rect, egui::CornerRadius::same(6), fill);
         let cx = gate_rect.center().x;
