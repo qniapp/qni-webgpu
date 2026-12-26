@@ -62,11 +62,13 @@ pub(crate) fn draw_sampled_measurement_icon(
         GateKind::YDetector => "Y",
         _ => return,
     };
+    let scale = rect.width() / VIEWBOX;
+    let p = |x: f32, y: f32| map_svg_point_in_rect(rect, SvgPoint::new(x, y), VIEWBOX);
     painter.text(
-        rect.left_top() + egui::vec2(crate::tailwind::SPACING_1, 0.0),
-        egui::Align2::LEFT_TOP,
+        p(9.5, 10.0),
+        egui::Align2::CENTER_CENTER,
         axis,
-        egui::FontId::proportional(crate::tailwind::TEXT_XS),
+        egui::FontId::new(13.0 * scale, egui::FontFamily::Name("geist-medium".into())),
         axis_color,
     );
 }
@@ -321,19 +323,20 @@ pub(super) fn draw_gate_icon(
                 _ => "Y",
             };
             let center = rect.center();
+            let box_scale = rect.width() / crate::constants::GATE_SIZE;
             let font_family = egui::FontFamily::Name("geist-medium".into());
             painter.text(
-                center - egui::vec2(0.0, crate::tailwind::SPACING_2),
+                center - egui::vec2(0.0, 5.0 * box_scale),
                 egui::Align2::CENTER_CENTER,
                 axis,
-                egui::FontId::new(crate::tailwind::TEXT_BASE, font_family.clone()),
+                egui::FontId::new(17.0 * box_scale, font_family.clone()),
                 colors.label,
             );
             painter.text(
-                center + egui::vec2(0.0, crate::tailwind::SPACING_2),
+                center + egui::vec2(0.0, 6.0 * box_scale),
                 egui::Align2::CENTER_CENTER,
                 "par",
-                egui::FontId::new(crate::tailwind::TEXT_XS, font_family),
+                egui::FontId::new(12.0 * box_scale, font_family),
                 colors.label,
             );
         }
@@ -345,10 +348,10 @@ pub(super) fn draw_gate_icon(
                 _ => None,
             } {
                 painter.text(
-                    p(35.5, 12.5),
+                    p(36.0, 11.5),
                     egui::Align2::CENTER_CENTER,
                     axis,
-                    egui::FontId::proportional(13.0 * scale),
+                    egui::FontId::new(13.0 * scale, egui::FontFamily::Name("geist-medium".into())),
                     color,
                 );
             }
@@ -366,10 +369,10 @@ pub(super) fn draw_gate_icon(
                 _ => None,
             } {
                 painter.text(
-                    p(35.5, 12.5),
+                    p(36.0, 11.5),
                     egui::Align2::CENTER_CENTER,
                     axis,
-                    egui::FontId::proportional(13.0 * scale),
+                    egui::FontId::new(13.0 * scale, egui::FontFamily::Name("geist-medium".into())),
                     color,
                 );
             }
