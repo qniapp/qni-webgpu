@@ -183,12 +183,12 @@ test('palette measurement hover keeps the panel background inside the outline', 
     throw new Error('expected egui canvas to be measurable')
   }
   const measurementPaletteIndex = 19
-  const measureTab = getPaletteCategoryTabCenter(box.width, 'measure')
-  if (measureTab) {
-    await page.mouse.click(box.x + measureTab.x, box.y + measureTab.y + 8)
+  const probesTab = getPaletteCategoryTabCenter(box.width, 'probes')
+  if (probesTab) {
+    await page.mouse.click(box.x + probesTab.x, box.y + probesTab.y + 8)
     await page.waitForTimeout(50)
   }
-  const gateCenter = getPaletteGateCenter(box.width, measurementPaletteIndex, 'measure')
+  const gateCenter = getPaletteGateCenter(box.width, measurementPaletteIndex, 'probes')
   await page.mouse.move(box.x + gateCenter.x, box.y + gateCenter.y)
   await page.waitForTimeout(50)
   const EGUI_PANEL_MARGIN = 8
@@ -356,7 +356,7 @@ test('palette Phase drop shows its π/2 default angle label', async ({ page }) =
 
   const panelMargin = 8
   const phasePaletteIndex = 9
-  const phaseSource = getPaletteGateCenter(box.width, phasePaletteIndex, 'basic')
+  const phaseSource = getPaletteGateCenter(box.width, phasePaletteIndex, 'gates')
   const expectedHashCols = [['P(π_2)']]
   await dragPointer(page, phaseSource, {
     x: UI_CONSTANTS.LINE_LEFT_OFFSET + UI_CONSTANTS.GATE_SIZE,

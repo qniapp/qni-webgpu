@@ -54,7 +54,7 @@ for (const { name, index, x, y, row } of [
   })
 }
 
-for (const [cssWidth, x] of [[1001, 352], [1025, 364]]) {
+for (const [cssWidth, x] of [[1001, 381], [1025, 393]]) {
   test(`semantic drag helper matches Rust rounding at width ${cssWidth}`, () => {
     assert.deepEqual(buildDragOperation({ cssWidth, gate: 'H', wire: 'q0', slot: 1 }).from,
       { x, y: 128 })
@@ -67,11 +67,11 @@ test('semantic drag helper locates Spacer immediately left of the comment block'
 })
 
 test('palette helper keeps gate 7 on the Z row of the Gates tab at 800 px', () => {
-  assert.deepEqual(getPaletteGateCenter(800, 7), { x: 395, y: 224 })
+  assert.deepEqual(getPaletteGateCenter(800, 7), { x: 424, y: 224 })
 })
 
-test('palette helper keeps the right section in a fixed 3x3 grid beside the tabbed gates at 800 px', () => {
-  assert.deepEqual(getPaletteGateCenter(800, 25), { x: 549, y: 176 })
+test('palette helper places Density in the Display tab at 800 px', () => {
+  assert.deepEqual(getPaletteGateCenter(800, 25, 'display'), { x: 280, y: 176 })
 })
 
 test('semantic drag helper moves the drop target below the compact tabbed palette at 800 px', () => {
@@ -121,11 +121,11 @@ test('wide palette aligns X/Y/Z axes and multi-qubit columns', () => {
 })
 
 for (const [cssWidth, positions] of [
-  [640, [[421, 128], [469, 128], [517, 128], [421, 176], [469, 176], [421, 224], [469, 224]]],
-  [800, [[501, 128], [549, 128], [597, 128], [501, 176], [549, 176], [501, 224], [549, 224]]],
+  [640, [[152, 128], [200, 128], [248, 128], [152, 176], [200, 176], [152, 224], [200, 224]]],
+  [800, [[232, 128], [280, 128], [328, 128], [232, 176], [280, 176], [232, 224], [280, 224]]],
 ] as const) {
-  test(`right-side items use the fixed 3x3 tabbed grid at ${cssWidth} px`, () => {
-    assert.deepEqual([16, 20, 33, 24, 25, 21, 63].map(index => getPaletteGateCenter(cssWidth, index)),
+  test(`display items use the 3x3 Display tab grid at ${cssWidth} px`, () => {
+    assert.deepEqual([16, 20, 33, 24, 25, 21, 63].map(index => getPaletteGateCenter(cssWidth, index, 'display')),
       positions.map(([x, y]) => ({ x, y })))
   })
 }

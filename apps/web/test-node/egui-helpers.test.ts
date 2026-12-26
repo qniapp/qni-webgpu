@@ -391,11 +391,11 @@ test('releasePointer releases relative to the egui canvas', async () => {
 })
 
 test('getPaletteGateCenter matches Rust rounding on an odd viewport', () => {
-  assert.deepEqual(getPaletteGateCenter(1001, 0), { x: 352, y: 128 })
+  assert.deepEqual(getPaletteGateCenter(1001, 0), { x: 381, y: 128 })
 })
 
 test('getPaletteGateCenter rounds within the central panel before adding its margin', () => {
-  assert.deepEqual(getPaletteGateCenter(1025, 0), { x: 364, y: 128 })
+  assert.deepEqual(getPaletteGateCenter(1025, 0), { x: 393, y: 128 })
 })
 
 test('getPaletteGateCenter places the detector after measurement on row three', () => {
@@ -494,7 +494,7 @@ test('getDragPreviewAboveStatePanelProbe preserves the current drag target contr
     dragFillPoint: probe.dragFillPoint,
     sourceFillPoint: probe.sourceFillPoint,
   }, {
-    source: { x: 351, y: 128 },
+    source: { x: 380, y: 128 },
     handleBelowSource: true,
     dragFillPoint: { name: 'fill', x: probe.handleCenter.x + 14, y: probe.handleCenter.y + 14 },
     sourceFillPoint: { name: 'sourceFill', x: probe.source.x + 14, y: probe.source.y + 14 },

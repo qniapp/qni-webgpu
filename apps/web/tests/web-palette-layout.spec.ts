@@ -40,16 +40,17 @@ const hoveredPaletteIndex = async (page: Page, at: Point, expected: number | nul
   )
 }
 
-const paletteCenter = (width: number, index: number, category: PaletteCategory = 'basic'): Point => {
+const paletteCenter = (width: number, index: number, category: PaletteCategory = 'gates'): Point => {
   const center = getPaletteGateCenter(width, index, category)
   return { x: center.x, y: center.y + EGUI_PANEL_MARGIN }
 }
 
 const TAB_CATEGORIES: readonly { category: PaletteCategory; indices: readonly number[] }[] = [
-  { category: 'basic', indices: [0, 1, 2, 3, 4, 45, 46, 47, 5, 6, 7, 8, 9, 13, 14, 15, 16, 20, 33, 24, 25, 21, 63] },
-  { category: 'rotation', indices: [10, 11, 12, 38, 53, 54, 48, 49, 50, 51, 55, 56, 57, 58, 31, 32, 52] },
-  { category: 'measure', indices: [17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 61, 62, 27, 28, 29, 30, 43, 44] },
-  { category: 'advanced', indices: [36, 37, 22, 23, 59, 60] },
+  { category: 'gates', indices: [0, 1, 2, 3, 4, 45, 46, 47, 48, 49, 50, 51, 5, 6, 7, 8, 9, 10, 11, 12, 13, 38, 53, 54] },
+  { category: 'control', indices: [14, 15, 31, 32, 52, 55, 56, 57, 58] },
+  { category: 'probes', indices: [17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 61, 62, 27, 28, 29, 30, 43, 44] },
+  { category: 'multi', indices: [36, 37, 22, 23, 59, 60] },
+  { category: 'display', indices: [16, 20, 33, 24, 25, 21, 63] },
 ]
 
 const EMPTY_AFTER = { '4x2': [63], '3x3': [25, 63] } as const
@@ -69,7 +70,7 @@ for (const { rightGrid, ...viewport } of [
 
     test('every palette gate centre hovers that gate', async ({ page }) => {
       await open(page, EMPTY)
-      const isTabbed = getPaletteCategoryTabCenter(viewport.width, 'basic') !== null
+      const isTabbed = getPaletteCategoryTabCenter(viewport.width, 'gates') !== null
       if (!isTabbed) {
         const hovered: (number | null)[] = []
         for (let index = 0; index < PALETTE_ENTRY_COUNT; index += 1) {
@@ -93,9 +94,13 @@ for (const { rightGrid, ...viewport } of [
 
     test(`the empty slots of the ${rightGrid} right section are not palette items`, async ({ page }) => {
       await open(page, EMPTY)
+      const displayTab = getPaletteCategoryTabCenter(viewport.width, 'display')
+      if (displayTab) {
+        await page.mouse.click(displayTab.x, displayTab.y + EGUI_PANEL_MARGIN)
+      }
       const hovered: (number | null)[] = []
       for (const index of EMPTY_AFTER[rightGrid]) {
-        const item = paletteCenter(viewport.width, index)
+        const item = paletteCenter(viewport.width, index, 'display')
         await waitForValue(
           () => hoveredPaletteIndex(page, item, index),
           hoveredIndex => hoveredIndex === index,
@@ -121,17 +126,17 @@ for (const width of [1000, 1024]) {
       await page.setViewportSize({ width: 1440, height: 800 })
       await open(page, EMPTY)
       await page.setViewportSize({ width, height: 800 })
-      const last = paletteCenter(width, PALETTE_ENTRY_COUNT - 1)
-      await page.mouse.move(last.x, last.y)
+      const first = paletteCenter(width, 0, 'gates')
+      await page.mouse.move(first.x, first.y)
       await waitForValue(
         () => page.evaluate(() => JSON.parse(String(Reflect.get(window, '__qniHoverSnapshotJson') ?? 'null'))?.hoveredPaletteIndex),
-        index => index === PALETTE_ENTRY_COUNT - 1,
-        'resized palette did not reach its final item',
+        index => index === 0,
+        'resized palette did not reach its first item',
       )
     })
 
     test('every palette item remains reachable after shrinking', async ({ page }) => {
-      const isTabbed = getPaletteCategoryTabCenter(width, 'basic') !== null
+      const isTabbed = getPaletteCategoryTabCenter(width, 'gates') !== null
       if (!isTabbed) {
         const hovered: (number | null)[] = []
         for (let index = 0; index < PALETTE_ENTRY_COUNT; index += 1) {

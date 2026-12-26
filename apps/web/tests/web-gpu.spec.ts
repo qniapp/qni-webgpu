@@ -700,16 +700,16 @@ test('GPU measurement collapses |1> deterministically with outcome 1', async ({ 
   const LINE_Y = await getCircuitOriginY(page)
 
   const xSource = getPaletteGateCenter(cssWidth, 1)
-  const measureSource = getPaletteGateCenter(cssWidth, 19, 'measure')
+  const measureSource = getPaletteGateCenter(cssWidth, 19, 'probes')
   const targetX = LINE_LEFT_OFFSET + GATE_SIZE
   const targetX2 = targetX + SLOT_SPACING
   const targetY = LINE_Y
 
   await dragPointer(page, xSource, { x: targetX, y: targetY })
   await waitForStateVectorApprox(page, [0, 0, 1, 0])
-  const measureTab = getPaletteCategoryTabCenter(cssWidth, 'measure')
-  if (measureTab) {
-    await page.mouse.click(box.x + measureTab.x, box.y + measureTab.y + 8)
+  const probesTab = getPaletteCategoryTabCenter(cssWidth, 'probes')
+  if (probesTab) {
+    await page.mouse.click(box.x + probesTab.x, box.y + probesTab.y + 8)
     await page.waitForTimeout(50)
   }
   await dragPointer(page, measureSource, { x: targetX2, y: targetY })
