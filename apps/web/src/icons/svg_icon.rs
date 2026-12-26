@@ -11,6 +11,7 @@ const INF_DISTANCE: f32 = 1.0e20;
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 pub(super) enum GateGlyph {
     H,
+    X,
     Y,
     Z,
     Plus,
@@ -45,8 +46,9 @@ pub(crate) const DIGIT_SDF_SIZE: usize = RASTER_SIZE;
 pub(crate) const DIGIT_SDF_PX_RANGE: f32 = SDF_PX_RANGE;
 
 impl GateGlyph {
-    pub(super) const ALL: [Self; 29] = [
+    pub(super) const ALL: [Self; 30] = [
         Self::H,
+        Self::X,
         Self::Y,
         Self::Z,
         Self::Plus,
@@ -81,6 +83,7 @@ impl GateGlyph {
 fn mask_rle(glyph: GateGlyph) -> &'static [u16] {
     match glyph {
         GateGlyph::H => H_MASK_RLE,
+        GateGlyph::X => X_MASK_RLE,
         GateGlyph::Y => Y_MASK_RLE,
         GateGlyph::Z => Z_MASK_RLE,
         GateGlyph::Plus => PLUS_MASK_RLE,
@@ -225,6 +228,7 @@ fn intersection(input: &[f32], q: usize, vk: usize) -> f32 {
 fn texture_name(glyph: GateGlyph) -> &'static str {
     match glyph {
         GateGlyph::H => "gate-icon-h-png-raster",
+        GateGlyph::X => "gate-icon-x-png-raster",
         GateGlyph::Y => "gate-icon-y-png-raster",
         GateGlyph::Z => "gate-icon-z-png-raster",
         GateGlyph::Plus => "gate-icon-plus-png-raster",

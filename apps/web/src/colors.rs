@@ -18,6 +18,9 @@ pub(crate) struct Colors {
     pub(crate) surface: egui::Color32,
     pub(crate) line: egui::Color32,
     pub(crate) box_fill: egui::Color32,
+    pub(crate) gate_rotation_fill: egui::Color32,
+    pub(crate) gate_multi_fill: egui::Color32,
+    pub(crate) gate_inverse_badge_fill: egui::Color32,
     pub(crate) drag_fill: egui::Color32,
     pub(crate) drag_accent: egui::Color32,
     pub(crate) gate_hover_border: egui::Color32,
@@ -138,6 +141,32 @@ impl Colors {
             ThemeKind::FlexokiLight => flexoki_light(),
         }
     }
+
+    pub(crate) fn gate_fill(&self, kind: crate::gates::GateKind) -> egui::Color32 {
+        use crate::gates::GateKind;
+        match kind {
+            GateKind::Phase
+            | GateKind::T
+            | GateKind::TDagger
+            | GateKind::QuarterX
+            | GateKind::QuarterXDagger
+            | GateKind::QuarterY
+            | GateKind::QuarterYDagger
+            | GateKind::Rx
+            | GateKind::Ry
+            | GateKind::Rz => self.gate_rotation_fill,
+            GateKind::Rxx
+            | GateKind::Ryy
+            | GateKind::Rzz
+            | GateKind::Increment
+            | GateKind::Decrement
+            | GateKind::QftGate
+            | GateKind::QftDaggerGate
+            | GateKind::ReverseBits
+            | GateKind::PhaseGradient => self.gate_multi_fill,
+            _ => self.box_fill,
+        }
+    }
 }
 
 pub(crate) fn with_alpha(color: egui::Color32, alpha: u8) -> egui::Color32 {
@@ -162,6 +191,9 @@ fn flexoki_light() -> Colors {
         surface: flexoki::BG,
         line: flexoki::UI_2,
         box_fill: flexoki::CYAN_400,
+        gate_rotation_fill: flexoki::PURPLE_600,
+        gate_multi_fill: flexoki::BLUE_600,
+        gate_inverse_badge_fill: flexoki::ORANGE_600,
         drag_fill: flexoki::PURPLE_600,
         drag_accent: flexoki::PURPLE_300,
         gate_hover_border: flexoki::PURPLE_400,

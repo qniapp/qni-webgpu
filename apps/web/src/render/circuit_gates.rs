@@ -413,7 +413,7 @@ impl QniApp {
                     params: ConditionalGateBodyParams {
                         viewport_min: [gpu_viewport.min.x, gpu_viewport.min.y],
                         viewport_size: [gpu_viewport.width(), gpu_viewport.height()],
-                        enabled_color: colors.box_fill.to_normalized_gamma_f32(),
+                        enabled_color: colors.gate_fill(gate.kind).to_normalized_gamma_f32(),
                         disabled_color: colors.semantic_disabled.to_normalized_gamma_f32(),
                     },
                 }),
