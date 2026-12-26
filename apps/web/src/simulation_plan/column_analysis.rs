@@ -98,7 +98,9 @@ impl<'a> SimulationColumnAnalysis<'a> {
                         GateKind::Control
                         | GateKind::XControl
                         | GateKind::YControl
-                        | GateKind::ZDetectControlReset => {
+                        | GateKind::ZDetectControlReset
+                        | GateKind::XDetectControlReset
+                        | GateKind::YDetectControlReset => {
                             controls.add_control(bit);
                         }
                         GateKind::AntiControl | GateKind::XAntiControl | GateKind::YAntiControl => {

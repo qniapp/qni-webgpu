@@ -395,6 +395,8 @@ fn connected_wire_groups<'a>(
                 | GateKind::YControl
                 | GateKind::YAntiControl
                 | GateKind::ZDetectControlReset
+                | GateKind::XDetectControlReset
+                | GateKind::YDetectControlReset
                 | GateKind::ZParityControl
                 | GateKind::XParityControl
                 | GateKind::YParityControl

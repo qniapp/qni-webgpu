@@ -17,7 +17,7 @@ import {
 type Layout = { cells: Point[][] }
 
 const EGUI_PANEL_MARGIN = 8
-const PALETTE_ENTRY_COUNT = 62
+const PALETTE_ENTRY_COUNT = 64
 const EMPTY = '#%7B%22cols%22%3A%5B%5D%7D'
 const BELL = `#${encodeURIComponent(JSON.stringify({ cols: [['H'], ['•', 'X'], ['Measure', 'Measure']] }))}`
 
@@ -46,13 +46,13 @@ const paletteCenter = (width: number, index: number, category: PaletteCategory =
 }
 
 const TAB_CATEGORIES: readonly { category: PaletteCategory; indices: readonly number[] }[] = [
-  { category: 'basic', indices: [0, 1, 2, 3, 4, 45, 46, 47, 5, 6, 7, 8, 9, 13, 14, 15, 16, 20, 33, 24, 25, 21, 61] },
+  { category: 'basic', indices: [0, 1, 2, 3, 4, 45, 46, 47, 5, 6, 7, 8, 9, 13, 14, 15, 16, 20, 33, 24, 25, 21, 63] },
   { category: 'rotation', indices: [10, 11, 12, 38, 53, 54, 48, 49, 50, 51, 55, 56, 57, 58, 31, 32, 52] },
-  { category: 'measure', indices: [17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 27, 28, 29, 30, 43, 44] },
+  { category: 'measure', indices: [17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 61, 62, 27, 28, 29, 30, 43, 44] },
   { category: 'advanced', indices: [36, 37, 22, 23, 59, 60] },
 ]
 
-const EMPTY_AFTER = { '4x2': [61], '3x3': [25, 61] } as const
+const EMPTY_AFTER = { '4x2': [63], '3x3': [25, 63] } as const
 
 for (const { rightGrid, ...viewport } of [
   { width: 1280, height: 800, rightGrid: '3x3' },

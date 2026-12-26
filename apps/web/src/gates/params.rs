@@ -46,6 +46,8 @@ fn gate_matrix(kind: GateKind) -> GateMatrix {
         | GateKind::WriteI
         | GateKind::WriteMinusI
         | GateKind::ZDetectControlReset
+        | GateKind::XDetectControlReset
+        | GateKind::YDetectControlReset
         | GateKind::XDetector
         | GateKind::YDetector
         | GateKind::Spacer => GateMatrix {
