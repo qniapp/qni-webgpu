@@ -47,12 +47,12 @@ RATIO_FOR_CHAR = {
     "1": 0.58,
 }
 WEIGHT_FOR_TOKEN = {
-    "RX": "Bold",
-    "RY": "Bold",
-    "RZ": "Bold",
-    "RXX": "Bold",
-    "RYY": "Bold",
-    "RZZ": "Bold",
+    "RX": "Medium",
+    "RY": "Medium",
+    "RZ": "Medium",
+    "RXX": "Medium",
+    "RYY": "Medium",
+    "RZZ": "Medium",
     "QFT": "Medium",
 }
 RATIO_FOR_TOKEN = {
