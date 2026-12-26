@@ -47,16 +47,20 @@ RATIO_FOR_CHAR = {
     "1": 0.58,
 }
 WEIGHT_FOR_TOKEN = {
-    "RX": "Medium",
-    "RY": "Medium",
-    "RZ": "Medium",
-    "RZZ": "Medium",
+    "RX": "Bold",
+    "RY": "Bold",
+    "RZ": "Bold",
+    "RXX": "Bold",
+    "RYY": "Bold",
+    "RZZ": "Bold",
     "QFT": "Medium",
 }
 RATIO_FOR_TOKEN = {
     "RX": MULTI_GLYPH_RATIO,
     "RY": MULTI_GLYPH_RATIO,
     "RZ": MULTI_GLYPH_RATIO,
+    "RXX": 0.44,
+    "RYY": 0.44,
     "RZZ": 0.44,
     "QFT": 0.46,
 }
@@ -72,7 +76,7 @@ FILENAME_FOR_TOKEN = {
     "QFT†": "qftdagger",
 }
 
-PNG_ONLY_TOKENS = {"√X", "S†", "T†", "QFT†"}
+PNG_ONLY_TOKENS = {"+", "√X", "S†", "T†", "QFT†"}
 
 SQRTX_ALIASES = {"√X", "sqrtx", "SqrtX", "SQRTX", "X^½"}
 SDAGGER_ALIASES = {"S†", "sdagger", "SDagger", "SDAGGER"}
@@ -88,6 +92,12 @@ ROTATION_ALIASES = {
     "RZ": "RZ",
     "Rz": "RZ",
     "rz": "RZ",
+    "RXX": "RXX",
+    "Rxx": "RXX",
+    "rxx": "RXX",
+    "RYY": "RYY",
+    "Ryy": "RYY",
+    "ryy": "RYY",
     "RZZ": "RZZ",
     "Rzz": "RZZ",
     "rzz": "RZZ",
@@ -235,7 +245,7 @@ def weight_description(token: str) -> str:
     if token == "P":
         return "Qni phase icon"
     if token in WEIGHT_FOR_TOKEN:
-        return "Geist Medium composite"
+        return f"Geist {WEIGHT_FOR_TOKEN[token]} composite"
     if WEIGHT_FOR_CHAR.get(token) == "MonoRegular":
         return "Geist Mono Regular"
     return f"Geist {WEIGHT_FOR_CHAR.get(token, DEFAULT_WEIGHT)}"
