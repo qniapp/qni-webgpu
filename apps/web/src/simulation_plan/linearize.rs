@@ -107,6 +107,7 @@ pub(crate) fn linearize_ops_with_params(
                 GateKind::QftGate
                 | GateKind::QftDaggerGate
                 | GateKind::ReverseBits
+                | GateKind::PhaseGradient
                 | GateKind::Increment
                 | GateKind::Decrement => register_gates.push(gate),
                 _ => targets.push(gate),
@@ -354,6 +355,28 @@ pub(crate) fn linearize_ops_with_params(
                     control_value: gate_controls.value(),
                     _pad: [0; 2],
                 }));
+                continue;
+            }
+            if gate.kind == GateKind::PhaseGradient {
+                let span = gate
+                    .span
+                    .clamped_for(gate.kind, n - gate.wire.as_usize())
+                    .get();
+                let gate_controls = register_external_controls(gate, qubits, controls);
+                for offset in 0..span {
+                    let bit = gate
+                        .wire
+                        .offset(offset)
+                        .to_qubit_bit(qubits)
+                        .expect("offset is within the clamped span");
+                    let angle = std::f32::consts::PI / (1u32 << (span - offset)) as f32;
+                    ops.push(SimulationOp::ApplyGate(phase_params(
+                        angle,
+                        bit,
+                        gate_controls,
+                        state_count,
+                    )));
+                }
                 continue;
             }
             if gate.kind == GateKind::ReverseBits {
@@ -2623,5 +2646,12 @@ mod tests {
         let gates = flagged_gates(r#"{"cols":[["rev4"]]}"#);
         let ops = linearize_ops(&gates, qubit_count(4), 0);
         assert_eq!(ops.len(), 6);
+    }
+
+    #[test]
+    fn phase_gradient_lowers_to_per_wire_phase_ops() {
+        let gates = flagged_gates(r#"{"cols":[["PhaseGradient4"]]}"#);
+        let ops = linearize_ops(&gates, qubit_count(4), 0);
+        assert_eq!(ops.len(), 4);
     }
 }

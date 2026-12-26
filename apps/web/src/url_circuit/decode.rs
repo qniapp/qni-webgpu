@@ -471,6 +471,7 @@ fn base_token_to_gate(token: &str) -> Option<(GateKind, usize, Option<AngleExpr>
         ("inc", GateKind::Increment),
         ("dec", GateKind::Decrement),
         ("rev", GateKind::ReverseBits),
+        ("PhaseGradient", GateKind::PhaseGradient),
     ] {
         if let Some(rest) = token.strip_prefix(prefix) {
             if rest.starts_with('0') || !rest.bytes().all(|byte| byte.is_ascii_digit()) {

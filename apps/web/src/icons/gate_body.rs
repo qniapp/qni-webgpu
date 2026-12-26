@@ -105,6 +105,7 @@ fn draw_gate_body_with_fill(
         GateKind::QftGate
             | GateKind::QftDaggerGate
             | GateKind::ReverseBits
+            | GateKind::PhaseGradient
             | GateKind::Increment
             | GateKind::Decrement
     ) {
