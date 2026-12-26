@@ -11,7 +11,7 @@ pub(crate) use decode::{
 };
 #[cfg(test)]
 pub(crate) use encode::circuit_columns_to_json;
-pub(crate) use encode::{
-    circuit_columns_to_json_resolved, circuit_to_json, circuit_to_json_with_params,
-};
+#[cfg(test)]
+pub(crate) use encode::circuit_to_json;
+pub(crate) use encode::{circuit_columns_to_json_resolved, circuit_to_json_with_params};
 pub(crate) use history::{parse_exec_mode_from_url, write_circuit_to_url, write_exec_mode_to_url};
