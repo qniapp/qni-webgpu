@@ -17,9 +17,9 @@ for (const [id, x, y, token] of [[38, 467, 196, 'rzz'], [36, 947, 100, 'inc'], [
 }
 
 for (const [id, token, category, x, y] of [
-  [38, 'rzz', 'rotation', 351, 224],
-  [36, 'inc', 'advanced', 303, 128],
-  [37, 'dec', 'advanced', 351, 128],
+  [38, 'rzz', 'gates', 668, 224],
+  [36, 'inc', 'multi', 332, 128],
+  [37, 'dec', 'multi', 380, 128],
 ] as const) {
   test(`${token} palette helper occupies its compact tab at 1000 px`, () => {
     assert.deepEqual(getPaletteGateCenter(1000, id, category), { x, y })

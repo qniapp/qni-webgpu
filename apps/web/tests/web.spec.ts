@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { getPaletteCategoryTabCenter } from '../test-support/palette-layout'
 import {
   dragPointer,
   getCircuitOriginY,
@@ -42,7 +43,7 @@ test('web canvas renders content', async ({ page }, testInfo) => {
   const LINE_Y = await getCircuitOriginY(page)
   const LINE_GAP = UI_CONSTANTS.LINE_GAP
   const hSource = getPaletteGateCenter(cssWidth, 0)
-  const controlSource = getPaletteGateCenter(cssWidth, 14)
+  const controlSource = getPaletteGateCenter(cssWidth, 14, 'control')
   const xSource = getPaletteGateCenter(cssWidth, 1)
   const targetX = LINE_LEFT_OFFSET + GATE_SIZE
   const targetY = LINE_Y
@@ -54,11 +55,13 @@ test('web canvas renders content', async ({ page }, testInfo) => {
   const expected = [1 / Math.sqrt(2), 0, 1 / Math.sqrt(2), 0]
   await waitForStateVectorApprox(page, expected)
 
-  await dragPointer(page, controlSource, { x: targetX2, y: targetY })
-
-  await waitForStateVectorApprox(page, expected)
-
   await dragPointer(page, xSource, { x: targetX2, y: targetY2 })
+  const controlTab = getPaletteCategoryTabCenter(cssWidth, 'control')
+  if (controlTab) {
+    await page.mouse.click(box.x + controlTab.x, box.y + controlTab.y + 8)
+    await page.waitForTimeout(50)
+  }
+  await dragPointer(page, controlSource, { x: targetX2, y: targetY })
 
   const expectedBell = [1 / Math.sqrt(2), 0, 0, 0, 0, 0, 1 / Math.sqrt(2), 0]
   await waitForStateVectorApprox(page, expectedBell)

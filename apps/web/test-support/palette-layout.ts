@@ -2,7 +2,7 @@ import { UI_CONSTANTS } from './generated-ui-constants'
 
 type Point = { x: number; y: number }
 
-export type PaletteCategory = 'basic' | 'rotation' | 'measure' | 'advanced'
+export type PaletteCategory = 'gates' | 'control' | 'probes' | 'multi' | 'display'
 
 type CellSlot = readonly [number, number, number]
 
@@ -17,8 +17,6 @@ type FlatPaletteGrid = {
 type TabbedPaletteGrid = {
   kind: 'tabbed'
   category: PaletteCategory
-  displayColumns: number
-  displayX: number
   totalWidth: number
   totalHeight: number
 }
@@ -40,25 +38,30 @@ const FULL_LEFT_CELLS: readonly CellSlot[] = [
 ]
 
 const CATEGORY_CELLS: Record<PaletteCategory, readonly CellSlot[]> = {
-  basic: [
-    [1, 0, 0], [0, 1, 0], [4, 2, 0], [45, 3, 0],
-    [2, 0, 1], [13, 1, 1], [46, 2, 1], [47, 3, 1], [14, 4, 1], [15, 5, 1],
-    [3, 0, 2], [9, 1, 2], [5, 2, 2], [6, 3, 2], [7, 4, 2], [8, 5, 2],
+  gates: [
+    [1, 0, 0], [0, 1, 0], [4, 2, 0], [45, 3, 0], [48, 4, 0], [49, 5, 0], [10, 6, 0], [53, 7, 0],
+    [2, 0, 1], [13, 1, 1], [46, 2, 1], [47, 3, 1], [50, 4, 1], [51, 5, 1], [11, 6, 1], [54, 7, 1],
+    [3, 0, 2], [9, 1, 2], [5, 2, 2], [6, 3, 2], [7, 4, 2], [8, 5, 2], [12, 6, 2], [38, 7, 2],
   ],
-  rotation: [
-    [10, 0, 0], [53, 1, 0], [48, 2, 0], [49, 3, 0], [55, 4, 0], [32, 5, 0],
-    [11, 0, 1], [54, 1, 1], [50, 2, 1], [51, 3, 1], [57, 4, 1], [52, 5, 1],
-    [12, 0, 2], [38, 1, 2], [56, 2, 2], [58, 3, 2], [31, 5, 2],
+  control: [
+    [32, 0, 0], [55, 1, 0], [56, 2, 0],
+    [52, 0, 1], [57, 1, 1], [58, 2, 1],
+    [31, 0, 2], [14, 1, 2], [15, 2, 2],
   ],
-  measure: [
+  probes: [
     [39, 0, 0], [40, 1, 0], [34, 2, 0], [61, 3, 0], [29, 4, 0], [30, 5, 0],
     [41, 0, 1], [42, 1, 1], [35, 2, 1], [62, 3, 1], [43, 4, 1], [44, 5, 1],
     [17, 0, 2], [18, 1, 2], [19, 2, 2], [26, 3, 2], [27, 4, 2], [28, 5, 2],
   ],
-  advanced: [
+  multi: [
     [36, 0, 0], [37, 1, 0],
     [22, 0, 1], [23, 1, 1],
     [59, 0, 2], [60, 1, 2],
+  ],
+  display: [
+    [16, 0, 0], [20, 1, 0], [33, 2, 0],
+    [24, 0, 1], [25, 1, 1],
+    [21, 0, 2], [63, 1, 2],
   ],
 }
 
@@ -68,7 +71,7 @@ const PANEL_MARGIN = 8
 const TAB_HEADER_HEIGHT = 22
 const TAB_HEADER_GAP = 6
 const TAB_CONTENT_Y = TAB_HEADER_HEIGHT + TAB_HEADER_GAP
-const TABBED_LEFT_COLUMNS = 6
+const TABBED_COLUMNS = 8
 const TABBED_ROWS = 3
 const PITCH_X = UI_CONSTANTS.PALETTE_SIZE + UI_CONSTANTS.PALETTE_GAP
 const PITCH_Y = UI_CONSTANTS.PALETTE_SIZE + UI_CONSTANTS.PALETTE_ROW_GAP
@@ -88,20 +91,14 @@ const flatPaletteGrid = (): FlatPaletteGrid => {
   }
 }
 
-const tabbedPaletteGrid = (category: PaletteCategory = 'basic'): TabbedPaletteGrid => {
-  const displayColumns = UI_CONSTANTS.PALETTE_DISPLAY_COLUMNS
-  const displayX = rowWidth(TABBED_LEFT_COLUMNS) + 2 * UI_CONSTANTS.PALETTE_SECTION_GAP + UI_CONSTANTS.PALETTE_SEPARATOR_WIDTH
-  return {
-    kind: 'tabbed',
-    category,
-    displayColumns,
-    displayX,
-    totalWidth: displayX + rowWidth(displayColumns),
-    totalHeight: TAB_CONTENT_Y + columnHeight(TABBED_ROWS),
-  }
-}
+const tabbedPaletteGrid = (category: PaletteCategory = 'gates'): TabbedPaletteGrid => ({
+  kind: 'tabbed',
+  category,
+  totalWidth: rowWidth(TABBED_COLUMNS),
+  totalHeight: TAB_CONTENT_Y + columnHeight(TABBED_ROWS),
+})
 
-const fullPaletteGridFor = (panelWidth: number, category: PaletteCategory = 'basic'): FullPaletteGrid => {
+const fullPaletteGridFor = (panelWidth: number, category: PaletteCategory = 'gates'): FullPaletteGrid => {
   const available = panelWidth - 2 * (UI_CONSTANTS.PALETTE_MARGIN_X + UI_CONSTANTS.PALETTE_PADDING_X)
   const flat = flatPaletteGrid()
   return flat.totalWidth <= available ? flat : tabbedPaletteGrid(category)
@@ -121,16 +118,6 @@ const localPos = (grid: FullPaletteGrid, gateIndex: number): Point => {
       return {
         x: cell[1] * PITCH_X,
         y: TAB_CONTENT_Y + cell[2] * PITCH_Y,
-      }
-    }
-    const instructionPos = INSTRUCTION_INDICES.indexOf(gateIndex)
-    const slot = instructionPos >= 0
-      ? instructionStartSlot(grid.displayColumns) + instructionPos
-      : DISPLAY_INDICES.indexOf(gateIndex)
-    if (slot >= 0) {
-      return {
-        x: grid.displayX + (slot % grid.displayColumns) * PITCH_X,
-        y: TAB_CONTENT_Y + Math.floor(slot / grid.displayColumns) * PITCH_Y,
       }
     }
     throw new Error(`gate index ${gateIndex} is not visible in category ${grid.category}`)
@@ -155,7 +142,7 @@ const localPos = (grid: FullPaletteGrid, gateIndex: number): Point => {
 export const getPaletteGateCenter = (
   cssWidth: number,
   gateIndex: number,
-  category: PaletteCategory = 'basic',
+  category: PaletteCategory = 'gates',
 ): Point => {
   const panelWidth = cssWidth - 2 * PANEL_MARGIN
   const grid = fullPaletteGridFor(panelWidth, category)
@@ -169,12 +156,13 @@ export const getPaletteGateCenter = (
 }
 
 const TAB_WIDTHS: Record<PaletteCategory, number> = {
-  basic: 46,
-  rotation: 50,
-  measure: 52,
-  advanced: 42,
+  gates: 46,
+  control: 54,
+  probes: 50,
+  multi: 42,
+  display: 52,
 }
-const TAB_ORDER: readonly PaletteCategory[] = ['basic', 'rotation', 'measure', 'advanced']
+const TAB_ORDER: readonly PaletteCategory[] = ['gates', 'control', 'probes', 'multi', 'display']
 const TAB_GAP = 10
 
 export const getPaletteCategoryTabCenter = (

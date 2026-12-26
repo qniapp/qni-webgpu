@@ -88,16 +88,6 @@ impl QniApp {
                     );
                 }
             }
-            let display_rect = tab_bar
-                .display_label_rect
-                .translate(palette_origin.to_vec2());
-            painter.text(
-                egui::pos2(display_rect.left(), display_rect.center().y - 1.0),
-                egui::Align2::LEFT_CENTER,
-                "Display",
-                tab_font,
-                colors.semantic_disabled,
-            );
         }
 
         for index in 0..self.palette.len() {

@@ -158,7 +158,7 @@ test('GPU compute pipeline applies a unitary chain end-to-end', async ({ page })
   const hSource = getPaletteGateCenter(cssWidth, 0)
   const xSource = getPaletteGateCenter(cssWidth, 1)
   const zSource = getPaletteGateCenter(cssWidth, 3)
-  const controlSource = getPaletteGateCenter(cssWidth, 14)
+  const controlSource = getPaletteGateCenter(cssWidth, 14, 'control')
   const targetX = LINE_LEFT_OFFSET + GATE_SIZE
   const targetX2 = targetX + SLOT_SPACING
   const targetX3 = targetX2 + SLOT_SPACING
@@ -167,7 +167,17 @@ test('GPU compute pipeline applies a unitary chain end-to-end', async ({ page })
   const targetY1 = LINE_Y + LINE_GAP
 
   await dragPointer(page, hSource, { x: targetX, y: targetY0 })
+  const controlTab = getPaletteCategoryTabCenter(cssWidth, 'control')
+  if (controlTab) {
+    await page.mouse.click(box.x + controlTab.x, box.y + controlTab.y + 8)
+    await page.waitForTimeout(50)
+  }
   await dragPointer(page, controlSource, { x: targetX2, y: targetY0 })
+  const gatesTab = getPaletteCategoryTabCenter(cssWidth, 'gates')
+  if (gatesTab) {
+    await page.mouse.click(box.x + gatesTab.x, box.y + gatesTab.y + 8)
+    await page.waitForTimeout(50)
+  }
   await dragPointer(page, xSource, { x: targetX2, y: targetY1 })
   await dragPointer(page, zSource, { x: targetX3, y: targetY0 })
   await dragPointer(page, hSource, { x: targetX4, y: targetY0 })
@@ -202,15 +212,20 @@ test('GPU bloch reduction captures the textbook vectors per qubit', async ({ pag
 
   const hSource = getPaletteGateCenter(cssWidth, 0)
   const xSource = getPaletteGateCenter(cssWidth, 1)
-  const blochSource = getPaletteGateCenter(cssWidth, 16)
+  const blochSource = getPaletteGateCenter(cssWidth, 16, 'display')
   const targetX = LINE_LEFT_OFFSET + GATE_SIZE
   const targetX2 = targetX + SLOT_SPACING
   const targetY0 = LINE_Y
   const targetY1 = LINE_Y + LINE_GAP
 
   await dragPointer(page, hSource, { x: targetX, y: targetY0 })
-  await dragPointer(page, blochSource, { x: targetX2, y: targetY0 })
   await dragPointer(page, xSource, { x: targetX, y: targetY1 })
+  const displayTab = getPaletteCategoryTabCenter(cssWidth, 'display')
+  if (displayTab) {
+    await page.mouse.click(box.x + displayTab.x, box.y + displayTab.y + 8)
+    await page.waitForTimeout(50)
+  }
+  await dragPointer(page, blochSource, { x: targetX2, y: targetY0 })
   await dragPointer(page, blochSource, { x: targetX2, y: targetY1 })
 
   await waitForBlochVectorsApprox(page, [
@@ -700,16 +715,16 @@ test('GPU measurement collapses |1> deterministically with outcome 1', async ({ 
   const LINE_Y = await getCircuitOriginY(page)
 
   const xSource = getPaletteGateCenter(cssWidth, 1)
-  const measureSource = getPaletteGateCenter(cssWidth, 19, 'measure')
+  const measureSource = getPaletteGateCenter(cssWidth, 19, 'probes')
   const targetX = LINE_LEFT_OFFSET + GATE_SIZE
   const targetX2 = targetX + SLOT_SPACING
   const targetY = LINE_Y
 
   await dragPointer(page, xSource, { x: targetX, y: targetY })
   await waitForStateVectorApprox(page, [0, 0, 1, 0])
-  const measureTab = getPaletteCategoryTabCenter(cssWidth, 'measure')
-  if (measureTab) {
-    await page.mouse.click(box.x + measureTab.x, box.y + measureTab.y + 8)
+  const probesTab = getPaletteCategoryTabCenter(cssWidth, 'probes')
+  if (probesTab) {
+    await page.mouse.click(box.x + probesTab.x, box.y + probesTab.y + 8)
     await page.waitForTimeout(50)
   }
   await dragPointer(page, measureSource, { x: targetX2, y: targetY })
