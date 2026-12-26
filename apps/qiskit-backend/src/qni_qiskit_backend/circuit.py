@@ -1119,10 +1119,9 @@ def track_controlled_gate(
     if any(value is None for value in control_values + anti_control_values):
         basis[wire] = None
         return
-    upper = base.upper()
-    if upper in {"X", "Y"}:
+    if base.upper() in {"X", "Y"}:
         track_basis_flip(basis, wire)
-    elif upper in {"H", "RX", "RY"} or is_sqrt_x_token(base):
+    else:
         basis[wire] = None
 
 def apply_controlled_write(
