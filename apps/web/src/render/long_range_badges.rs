@@ -390,6 +390,10 @@ fn connected_wire_groups<'a>(
             gate.kind,
             GateKind::Control
                 | GateKind::AntiControl
+                | GateKind::XControl
+                | GateKind::XAntiControl
+                | GateKind::YControl
+                | GateKind::YAntiControl
                 | GateKind::ZDetectControlReset
                 | GateKind::ZParityControl
                 | GateKind::XParityControl

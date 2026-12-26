@@ -3,6 +3,10 @@ pub(crate) enum GateKind {
     H,
     Control,
     AntiControl,
+    XControl,
+    XAntiControl,
+    YControl,
+    YAntiControl,
     ZParityControl,
     XParityControl,
     YParityControl,
@@ -81,7 +85,7 @@ pub(crate) struct GateSpec {
     pub(crate) resizable_span: bool,
 }
 
-const GATE_SPECS: [GateSpec; 55] = [
+const GATE_SPECS: [GateSpec; 59] = [
     GateSpec {
         kind: GateKind::ZParityControl,
         url_token: "zpar",
@@ -115,6 +119,26 @@ const GATE_SPECS: [GateSpec; 55] = [
     GateSpec {
         kind: GateKind::AntiControl,
         url_token: "◦",
+        resizable_span: false,
+    },
+    GateSpec {
+        kind: GateKind::XControl,
+        url_token: "•x",
+        resizable_span: false,
+    },
+    GateSpec {
+        kind: GateKind::XAntiControl,
+        url_token: "◦x",
+        resizable_span: false,
+    },
+    GateSpec {
+        kind: GateKind::YControl,
+        url_token: "•y",
+        resizable_span: false,
+    },
+    GateSpec {
+        kind: GateKind::YAntiControl,
+        url_token: "◦y",
         resizable_span: false,
     },
     GateSpec {
@@ -390,7 +414,7 @@ pub(crate) const PALETTE_GATES_ROW1: [GateKind; 27] = [
     GateKind::Rxx,
     GateKind::Ryy,
 ];
-pub(crate) const PALETTE_GATES_ROW2: [GateKind; 22] = [
+pub(crate) const PALETTE_GATES_ROW2: [GateKind; 26] = [
     GateKind::Swap,
     GateKind::Control,
     GateKind::AntiControl,
@@ -413,6 +437,10 @@ pub(crate) const PALETTE_GATES_ROW2: [GateKind; 22] = [
     GateKind::PostSelectAntiY,
     GateKind::PostSelectY,
     GateKind::YParityControl,
+    GateKind::XControl,
+    GateKind::XAntiControl,
+    GateKind::YControl,
+    GateKind::YAntiControl,
 ];
 pub(crate) const PALETTE_RIGHT_GATES: [GateKind; 6] = [
     GateKind::BlochDisplay,
@@ -428,8 +456,9 @@ pub(crate) const PALETTE_GATES_ROW1_INDICES: [usize; 27] = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 38, 36, 37, 22, 23, 45, 46, 47, 48, 49, 50, 51, 53,
     54,
 ];
-pub(crate) const PALETTE_GATES_ROW2_INDICES: [usize; 22] = [
-    13, 14, 15, 31, 32, 17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 27, 28, 29, 30, 43, 44, 52,
+pub(crate) const PALETTE_GATES_ROW2_INDICES: [usize; 26] = [
+    13, 14, 15, 31, 32, 17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 27, 28, 29, 30, 43, 44, 52, 55, 56,
+    57, 58,
 ];
 pub(crate) const PALETTE_RIGHT_INDICES: [usize; 6] = [16, 20, 33, 24, 25, 21];
 
@@ -493,6 +522,10 @@ impl GateKind {
         match token {
             "|X⟩⟨X|" => return Some(Self::PostSelectAntiY),
             "|/⟩⟨/|" => return Some(Self::PostSelectY),
+            "⊖" => return Some(Self::XControl),
+            "⊕" => return Some(Self::XAntiControl),
+            "(/)" => return Some(Self::YControl),
+            "⊗" => return Some(Self::YAntiControl),
             _ => {}
         }
         GATE_SPECS
@@ -798,6 +831,23 @@ mod tests {
                 Some((GateKind::WriteMinus, "|->", true)),
                 Some((GateKind::WriteI, "|i>", true)),
                 Some((GateKind::WriteMinusI, "|-i>", true)),
+            ]
+        );
+    }
+
+    #[test]
+    fn xy_controls_decode_canonical_and_quirk_tokens() {
+        assert_eq!(
+            ["•x", "◦x", "•y", "◦y", "⊖", "⊕", "(/)", "⊗"].map(GateKind::from_url_token),
+            [
+                Some(GateKind::XControl),
+                Some(GateKind::XAntiControl),
+                Some(GateKind::YControl),
+                Some(GateKind::YAntiControl),
+                Some(GateKind::XControl),
+                Some(GateKind::XAntiControl),
+                Some(GateKind::YControl),
+                Some(GateKind::YAntiControl),
             ]
         );
     }

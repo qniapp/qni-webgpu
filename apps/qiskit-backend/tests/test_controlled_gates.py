@@ -378,5 +378,16 @@ for _axis in ("X", "Y"):
     for _check in ("histogram_keys", "survival", "probability_sample", "amplitude_shape", "early_amplitudes", "amplitudes", "bloch", "density"):
         setattr(ControlledAerTests, f"test_aux_leakage_{_axis}_{_check}", leakage_case(_axis, _check))
 
+class XyControlLoweringTests(unittest.TestCase):
+    def test_x_control_wraps_cx_with_hadamards(self):
+        qc = FakeCircuit()
+        apply_columns_to_qiskit(qc, [["•x", "X"]], 2)
+        self.assertEqual(qc.ops, [("h", 0), ("cx", 0, 1), ("h", 0)])
+
+    def test_y_anti_control_wraps_anti_cx_with_y_basis_change(self):
+        qc = FakeCircuit()
+        apply_columns_to_qiskit(qc, [["◦y", "X"]], 2)
+        self.assertEqual(qc.ops, [("sdg", 0), ("h", 0), ("x", 0), ("cx", 0, 1), ("x", 0), ("h", 0), ("s", 0)])
+
 if __name__ == "__main__":
     unittest.main()

@@ -180,6 +180,18 @@ const GATE_ALIASES = new Map([
   ['yparitycontrol', 52],
   ['rxx', 53],
   ['ryy', 54],
+  ['•x', 55],
+  ['xcontrol', 55],
+  ['x-control', 55],
+  ['◦x', 56],
+  ['xanticontrol', 56],
+  ['x-anti-control', 56],
+  ['•y', 57],
+  ['ycontrol', 57],
+  ['y-control', 57],
+  ['◦y', 58],
+  ['yanticontrol', 58],
+  ['y-anti-control', 58],
 ])
 
 const normalizeGateName = (gate: unknown): string => String(gate || '').trim().toLowerCase()

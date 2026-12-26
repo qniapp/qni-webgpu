@@ -41,13 +41,20 @@ pub(super) fn draw_control_connectors(
                 gate.kind,
                 GateKind::Control
                     | GateKind::AntiControl
+                    | GateKind::XControl
+                    | GateKind::XAntiControl
+                    | GateKind::YControl
+                    | GateKind::YAntiControl
                     | GateKind::ZDetectControlReset
                     | GateKind::ZParityControl
                     | GateKind::XParityControl
                     | GateKind::YParityControl
             ) {
                 controls.push(center);
-                if gate.kind == GateKind::AntiControl {
+                if matches!(
+                    gate.kind,
+                    GateKind::AntiControl | GateKind::XAntiControl | GateKind::YAntiControl
+                ) {
                     anti_control_gaps.push(along_wires(projection, center));
                 }
             } else {

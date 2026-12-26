@@ -306,16 +306,42 @@ pub(super) fn draw_gate_icon(
                 colors.label,
             );
         }
-        GateKind::Control => {
+        GateKind::Control | GateKind::XControl | GateKind::YControl => {
             painter.circle_filled(p(24.0, 24.0), CONTROL_RADIUS * scale, color);
+            if let Some(axis) = match kind {
+                GateKind::XControl => Some("X"),
+                GateKind::YControl => Some("Y"),
+                _ => None,
+            } {
+                painter.text(
+                    p(35.5, 12.5),
+                    egui::Align2::CENTER_CENTER,
+                    axis,
+                    egui::FontId::proportional(13.0 * scale),
+                    color,
+                );
+            }
         }
-        GateKind::AntiControl => {
+        GateKind::AntiControl | GateKind::XAntiControl | GateKind::YAntiControl => {
             let anti_control_stroke = egui::Stroke::new(ANTI_CONTROL_STROKE_WIDTH * scale, color);
             painter.circle_stroke(
                 p(24.0, 24.0),
                 ANTI_CONTROL_RADIUS * scale,
                 anti_control_stroke,
             );
+            if let Some(axis) = match kind {
+                GateKind::XAntiControl => Some("X"),
+                GateKind::YAntiControl => Some("Y"),
+                _ => None,
+            } {
+                painter.text(
+                    p(35.5, 12.5),
+                    egui::Align2::CENTER_CENTER,
+                    axis,
+                    egui::FontId::proportional(13.0 * scale),
+                    color,
+                );
+            }
         }
         GateKind::Swap => {
             let swap_stroke = egui::Stroke::new(4.0 * scale, color);
