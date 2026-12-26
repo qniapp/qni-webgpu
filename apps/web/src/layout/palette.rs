@@ -39,6 +39,7 @@ const FULL_LEFT_CELLS: &[CellSlot] = &[
     (39, 11, 0),
     (40, 12, 0),
     (34, 13, 0),
+    (61, 14, 0),
     (29, 15, 0),
     (30, 16, 0),
     (36, 17, 0),
@@ -57,6 +58,7 @@ const FULL_LEFT_CELLS: &[CellSlot] = &[
     (41, 11, 1),
     (42, 12, 1),
     (35, 13, 1),
+    (62, 14, 1),
     (43, 15, 1),
     (44, 16, 1),
     (22, 17, 1),
@@ -125,11 +127,13 @@ const MEASURE_TAB_CELLS: &[CellSlot] = &[
     (39, 0, 0),
     (40, 1, 0),
     (34, 2, 0),
+    (61, 3, 0),
     (29, 4, 0),
     (30, 5, 0),
     (41, 0, 1),
     (42, 1, 1),
     (35, 2, 1),
+    (62, 3, 1),
     (43, 4, 1),
     (44, 5, 1),
     (17, 0, 2),
@@ -887,7 +891,7 @@ mod tests {
 
     #[test]
     fn comment_keeps_stable_id() {
-        assert_eq!(PALETTE_CIRCUIT_BLOCK_INDEX, 61);
+        assert_eq!(PALETTE_CIRCUIT_BLOCK_INDEX, 63);
     }
 
     #[test]

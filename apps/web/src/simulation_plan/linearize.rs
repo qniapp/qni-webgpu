@@ -59,8 +59,45 @@ pub(crate) fn linearize_ops_with_params(
         }
         let column_gates = column.gates();
         let mut controls = column.controls();
-        let detector_targets = column.displays(GateKind::ZDetectControlReset);
+        let detector_targets: Vec<&PlacedGate> = column_gates
+            .iter()
+            .filter(|gate| {
+                matches!(
+                    gate.kind,
+                    GateKind::ZDetectControlReset
+                        | GateKind::XDetectControlReset
+                        | GateKind::YDetectControlReset
+                )
+            })
+            .copied()
+            .collect();
         for detector in &detector_targets {
+            let bit = detector
+                .wire
+                .to_qubit_bit(qubits)
+                .expect("column gates are within the register");
+            match detector.kind {
+                GateKind::XDetectControlReset => {
+                    ops.push(SimulationOp::ApplyGate(gate_params(
+                        GateKind::H,
+                        bit,
+                        state_count,
+                    )));
+                }
+                GateKind::YDetectControlReset => {
+                    ops.push(SimulationOp::ApplyGate(gate_params(
+                        GateKind::SDagger,
+                        bit,
+                        state_count,
+                    )));
+                    ops.push(SimulationOp::ApplyGate(gate_params(
+                        GateKind::H,
+                        bit,
+                        state_count,
+                    )));
+                }
+                _ => {}
+            }
             push_measurement(
                 &mut ops,
                 detector,
@@ -89,6 +126,8 @@ pub(crate) fn linearize_ops_with_params(
                 | GateKind::YControl
                 | GateKind::YAntiControl
                 | GateKind::ZDetectControlReset
+                | GateKind::XDetectControlReset
+                | GateKind::YDetectControlReset
                 | GateKind::ZParityControl
                 | GateKind::XParityControl
                 | GateKind::YParityControl => {}
@@ -503,6 +542,32 @@ pub(crate) fn linearize_ops_with_params(
                 &mut measurement_slots,
                 ColumnControls::NONE,
             );
+            let bit = detector
+                .wire
+                .to_qubit_bit(qubits)
+                .expect("column gates are within the register");
+            match detector.kind {
+                GateKind::XDetectControlReset => {
+                    ops.push(SimulationOp::ApplyGate(gate_params(
+                        GateKind::H,
+                        bit,
+                        state_count,
+                    )));
+                }
+                GateKind::YDetectControlReset => {
+                    ops.push(SimulationOp::ApplyGate(gate_params(
+                        GateKind::H,
+                        bit,
+                        state_count,
+                    )));
+                    ops.push(SimulationOp::ApplyGate(gate_params(
+                        GateKind::S,
+                        bit,
+                        state_count,
+                    )));
+                }
+                _ => {}
+            }
         }
         ops.extend(
             parity_uncompute

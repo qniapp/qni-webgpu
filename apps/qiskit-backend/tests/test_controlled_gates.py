@@ -418,5 +418,25 @@ class XyControlLoweringTests(unittest.TestCase):
             [("p", math.pi / 8, 0), ("p", math.pi / 4, 1), ("p", math.pi / 2, 2)],
         )
 
+    def test_x_detect_control_reset_rotates_measures_controls_and_resets_to_plus(self):
+        self.assertEqual(
+            build([["XDetectControlReset", "X"]], 2),
+            [("h", 0), ("measure", 0, 0), ("mcx", [0], 1), ("reset", 0), ("h", 0)],
+        )
+
+    def test_y_detect_control_reset_rotates_measures_controls_and_resets_to_i(self):
+        self.assertEqual(
+            build([["YDetectControlReset", "X"]], 2),
+            [
+                ("sdg", 0),
+                ("h", 0),
+                ("measure", 0, 0),
+                ("mcx", [0], 1),
+                ("reset", 0),
+                ("h", 0),
+                ("s", 0),
+            ],
+        )
+
 if __name__ == "__main__":
     unittest.main()

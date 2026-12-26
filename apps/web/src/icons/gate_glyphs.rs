@@ -171,14 +171,20 @@ pub(super) fn draw_gate_icon(
         GateKind::BlochDisplay => {
             draw_bloch_sphere(painter, rect, color);
         }
-        GateKind::ZDetectControlReset => {
+        GateKind::ZDetectControlReset
+        | GateKind::XDetectControlReset
+        | GateKind::YDetectControlReset => {
             let (meter_color, ket_color, digit_color) = if grabbed {
                 (colors.drag_accent, colors.drag_accent, colors.label)
             } else {
                 (
                     colors.semantic_intermediate,
                     colors.semantic_disabled,
-                    colors.semantic_off,
+                    if kind == GateKind::ZDetectControlReset {
+                        colors.semantic_off
+                    } else {
+                        colors.semantic_intermediate
+                    },
                 )
             };
             let meter_stroke = egui::Stroke::new(stroke.width, meter_color);
@@ -188,14 +194,38 @@ pub(super) fn draw_gate_icon(
             painter.line_segment([p(24.0, 24.0), p(24.0, 45.0)], stroke);
             painter.line_segment([p(40.0, 28.0), p(43.5, 36.5)], ket_stroke);
             painter.line_segment([p(43.5, 36.5), p(40.0, 45.0)], ket_stroke);
-            let digit_rect =
-                egui::Rect::from_center_size(p(33.0, 36.5), rect.size() * DETECTOR_DIGIT_SCALE);
-            super::svg_icon::draw_glyph(
-                painter,
-                digit_rect,
-                digit_color,
-                super::svg_icon::GateGlyph::Digit0,
-            );
+            match kind {
+                GateKind::ZDetectControlReset => {
+                    let digit_rect = egui::Rect::from_center_size(
+                        p(33.0, 36.5),
+                        rect.size() * DETECTOR_DIGIT_SCALE,
+                    );
+                    super::svg_icon::draw_glyph(
+                        painter,
+                        digit_rect,
+                        digit_color,
+                        super::svg_icon::GateGlyph::Digit0,
+                    );
+                }
+                GateKind::XDetectControlReset => {
+                    painter.text(
+                        p(33.0, 36.5),
+                        egui::Align2::CENTER_CENTER,
+                        "+",
+                        egui::FontId::monospace(16.0 * scale),
+                        digit_color,
+                    );
+                }
+                _ => {
+                    painter.text(
+                        p(33.0, 36.5),
+                        egui::Align2::CENTER_CENTER,
+                        "i",
+                        egui::FontId::monospace(16.0 * scale),
+                        digit_color,
+                    );
+                }
+            }
             painter.circle_filled(p(24.0, 24.0), DETECTOR_CONTROL_RADIUS * scale, color);
         }
         GateKind::Measurement | GateKind::XDetector | GateKind::YDetector => {

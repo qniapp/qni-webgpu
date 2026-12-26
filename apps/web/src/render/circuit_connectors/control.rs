@@ -46,6 +46,8 @@ pub(super) fn draw_control_connectors(
                     | GateKind::YControl
                     | GateKind::YAntiControl
                     | GateKind::ZDetectControlReset
+                    | GateKind::XDetectControlReset
+                    | GateKind::YDetectControlReset
                     | GateKind::ZParityControl
                     | GateKind::XParityControl
                     | GateKind::YParityControl
