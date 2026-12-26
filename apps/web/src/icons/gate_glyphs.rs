@@ -321,18 +321,19 @@ pub(super) fn draw_gate_icon(
                 _ => "Y",
             };
             let center = rect.center();
+            let font_family = egui::FontFamily::Name("geist-medium".into());
             painter.text(
                 center - egui::vec2(0.0, crate::tailwind::SPACING_2),
                 egui::Align2::CENTER_CENTER,
                 axis,
-                egui::FontId::proportional(crate::tailwind::TEXT_BASE),
+                egui::FontId::new(crate::tailwind::TEXT_BASE, font_family.clone()),
                 colors.label,
             );
             painter.text(
                 center + egui::vec2(0.0, crate::tailwind::SPACING_2),
                 egui::Align2::CENTER_CENTER,
                 "par",
-                egui::FontId::proportional(crate::tailwind::TEXT_XS),
+                egui::FontId::new(crate::tailwind::TEXT_XS, font_family),
                 colors.label,
             );
         }
