@@ -230,9 +230,9 @@ fn draw_gate_corner_badge(
         chip_bg,
     );
     let (font_size, y_nudge) = if badge.label == "†" {
-        (15.0 * scale, 0.0)
+        (15.0 * scale, -1.5 * scale)
     } else {
-        (13.0 * scale, 0.5 * scale)
+        (13.0 * scale, -0.5 * scale)
     };
     painter.text(
         chip_rect.center() + egui::vec2(0.0, y_nudge),
