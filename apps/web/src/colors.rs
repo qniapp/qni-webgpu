@@ -154,11 +154,11 @@ impl Colors {
             | GateKind::QuarterYDagger
             | GateKind::Rx
             | GateKind::Ry
-            | GateKind::Rz => self.gate_rotation_fill,
-            GateKind::Rxx
+            | GateKind::Rz
+            | GateKind::Rxx
             | GateKind::Ryy
-            | GateKind::Rzz
-            | GateKind::Increment
+            | GateKind::Rzz => self.gate_rotation_fill,
+            GateKind::Increment
             | GateKind::Decrement
             | GateKind::QftGate
             | GateKind::QftDaggerGate
