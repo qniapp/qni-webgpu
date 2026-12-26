@@ -26,7 +26,7 @@ const DEFAULT_DESCRIPTION: &str = "A quantum live-programming app that runs in y
 const DEFAULT_TWITTER_TITLE: &str = "qniapp.net";
 const DEFAULT_ORIGIN: &str = "https://qniapp.net";
 
-const PATH_ENCODE_SET: &AsciiSet = &CONTROLS
+const URL_ENCODE_SET: &AsciiSet = &CONTROLS
     .add(b' ')
     .add(b'"')
     .add(b'#')
@@ -38,7 +38,8 @@ const PATH_ENCODE_SET: &AsciiSet = &CONTROLS
     .add(b'{')
     .add(b'}');
 
-const QUERY_ENCODE_SET: &AsciiSet = &PATH_ENCODE_SET.add(b'&').add(b'=').add(b'+');
+const PATH_ENCODE_SET: &AsciiSet = &URL_ENCODE_SET.add(b'/').add(b'\\');
+const QUERY_ENCODE_SET: &AsciiSet = &URL_ENCODE_SET.add(b'&').add(b'=').add(b'+');
 
 #[derive(Clone)]
 struct AppState {
@@ -460,6 +461,30 @@ mod tests {
             "property=\"og:description\" content=\"Bell &lt;State&gt; &amp; &quot;Fun&quot;\""
         ));
         assert!(html.contains("property=\"og:url\" content=\"https://qniapp.net/%7B"));
+    }
+
+    #[tokio::test]
+    async fn circuit_og_url_keeps_json_in_one_path_segment() {
+        let (_dir, app) = test_app();
+        let encoded = "%7B%22cols%22:[],%22title%22:%22A%2F..%2FB%20%5C%22C%5C%22%22%7D";
+        let res = app
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/{encoded}"))
+                    .header(header::HOST, "qniapp.net")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let html = body_string(res).await;
+        let (_, content) = html
+            .split_once("property=\"og:url\" content=\"")
+            .expect("og:url meta tag");
+        assert_eq!(
+            content.split_once('"').unwrap().0,
+            format!("https://qniapp.net/{encoded}")
+        );
     }
 
     #[tokio::test]
