@@ -86,9 +86,9 @@ test('phone portrait uses the vertical layout', async ({ page }) => {
   expect(layout.orientation).toBe('vertical')
 })
 
-test('palette carousel starts on the first of fifteen pages', async ({ page }) => {
+test('palette carousel starts on the first of sixteen pages', async ({ page }) => {
   const carousel = carouselOf(await openPhone(page, EMPTY))
-  expect({ page: carousel.page, pageCount: carousel.pageCount }).toEqual({ page: 0, pageCount: 15 })
+  expect({ page: carousel.page, pageCount: carousel.pageCount }).toEqual({ page: 0, pageCount: 16 })
 })
 
 test('palette carousel sits below the circuit area', async ({ page }) => {
@@ -145,14 +145,14 @@ test('touch drag of the last carousel item creates a comment block', async ({ pa
   const lastPage = carousel.pageCount - 1
   await page.touchscreen.tap(carousel.dots[lastPage].x, carousel.dots[lastPage].y)
   await waitForValue(() => readPage(page), current => current === lastPage, 'last page was not shown')
-  await touchDrag(page, center(carousel.slots[3]), layout.cells[0][0])
+  await touchDrag(page, center(carousel.slots[0]), layout.cells[0][0])
 
   await expect.poll(() => readHashCols(page)).toEqual([['{comment'], ['H'], ['}']])
 })
 
 for (const { name, pageOffset, slot, token } of [
-  { name: 'Density', pageOffset: 0, slot: 1, token: 'Density' },
-  { name: 'Spacer', pageOffset: 0, slot: 2, token: '…' },
+  { name: 'Density', pageOffset: 1, slot: 2, token: 'Density' },
+  { name: 'Spacer', pageOffset: 1, slot: 3, token: '…' },
 ]) {
   test(`touch drag of ${name} from its carousel page places it`, async ({ page }) => {
     const layout = await openPhone(page, EMPTY)
@@ -315,8 +315,8 @@ test('fourth palette page renders arithmetic after RZ', async ({ page }) => {
 })
 
 for (const { pageIndex, name } of [
-  { pageIndex: 13, name: 'displays-spacer' },
-  { pageIndex: 14, name: 'comment' },
+  { pageIndex: 14, name: 'displays-spacer' },
+  { pageIndex: 15, name: 'comment' },
 ]) {
   test(`carousel page ${pageIndex + 1} renders ${name}`, async ({ page }) => {
     const carousel = carouselOf(await openPhone(page, EMPTY))

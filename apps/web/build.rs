@@ -7,7 +7,7 @@ use std::fs;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 
-const ICONS: [(&str, &str); 27] = [
+const ICONS: [(&str, &str); 28] = [
     ("H", "h.png"),
     ("Y", "y.png"),
     ("Z", "z.png"),
@@ -33,6 +33,7 @@ const ICONS: [(&str, &str); 27] = [
     ("RZZ", "rzz.png"),
     ("QFT", "qft.png"),
     ("QFTDAGGER", "qftdagger.png"),
+    ("REVERSE", "reverse.png"),
     ("DIGIT0", "digit0.png"),
     ("DIGIT1", "digit1.png"),
 ];

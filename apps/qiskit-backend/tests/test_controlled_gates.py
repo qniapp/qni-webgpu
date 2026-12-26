@@ -409,5 +409,8 @@ class XyControlLoweringTests(unittest.TestCase):
             [("sdg", 0), ("h", 0), ("x", 0), ("mcx", [0], 1), ("x", 0), ("h", 0), ("s", 0)],
         )
 
+    def test_reverse_bits_swaps_outer_and_inner_wire_pairs(self):
+        self.assertEqual(build([["rev4"]], 4), [("swap", 0, 3), ("swap", 1, 2)])
+
 if __name__ == "__main__":
     unittest.main()

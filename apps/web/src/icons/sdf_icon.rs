@@ -134,6 +134,7 @@ fn sdf_texture_name(glyph: GateGlyph) -> &'static str {
         GateGlyph::Rzz => "gate-icon-rzz-sdf",
         GateGlyph::Qft => "gate-icon-qft-sdf",
         GateGlyph::QftDagger => "gate-icon-qftdagger-sdf",
+        GateGlyph::Reverse => "gate-icon-reverse-sdf",
         GateGlyph::Digit0 => "gate-icon-digit0-sdf",
         GateGlyph::Digit1 => "gate-icon-digit1-sdf",
     }

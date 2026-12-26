@@ -106,6 +106,7 @@ pub(crate) fn linearize_ops_with_params(
                 GateKind::DensityMatrixDisplay => density_targets.push(gate),
                 GateKind::QftGate
                 | GateKind::QftDaggerGate
+                | GateKind::ReverseBits
                 | GateKind::Increment
                 | GateKind::Decrement => register_gates.push(gate),
                 _ => targets.push(gate),
@@ -353,6 +354,21 @@ pub(crate) fn linearize_ops_with_params(
                     control_value: gate_controls.value(),
                     _pad: [0; 2],
                 }));
+                continue;
+            }
+            if gate.kind == GateKind::ReverseBits {
+                let span = gate
+                    .span
+                    .clamped_for(gate.kind, n - gate.wire.as_usize())
+                    .get();
+                let gate_controls = register_external_controls(gate, qubits, controls);
+                ops.extend(qft_reversal_swap_ops(
+                    gate,
+                    qubits,
+                    span,
+                    state_count,
+                    gate_controls,
+                ));
                 continue;
             }
             let gate_controls = register_external_controls(gate, qubits, controls);
@@ -2600,5 +2616,12 @@ mod tests {
                 && target.bit() == 1 && target.control_mask() == 1 && target.control_value() == 0
                 && h2.bit() == 0 && s.bit() == 0
         ));
+    }
+
+    #[test]
+    fn reverse_bits_lowers_to_nested_swap_pairs() {
+        let gates = flagged_gates(r#"{"cols":[["rev4"]]}"#);
+        let ops = linearize_ops(&gates, qubit_count(4), 0);
+        assert_eq!(ops.len(), 6);
     }
 }

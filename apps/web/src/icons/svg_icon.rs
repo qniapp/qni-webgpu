@@ -35,6 +35,7 @@ pub(super) enum GateGlyph {
     Rzz,
     Qft,
     QftDagger,
+    Reverse,
     Digit0,
     Digit1,
 }
@@ -43,7 +44,7 @@ pub(crate) const DIGIT_SDF_SIZE: usize = RASTER_SIZE;
 pub(crate) const DIGIT_SDF_PX_RANGE: f32 = SDF_PX_RANGE;
 
 impl GateGlyph {
-    pub(super) const ALL: [Self; 27] = [
+    pub(super) const ALL: [Self; 28] = [
         Self::H,
         Self::Y,
         Self::Z,
@@ -69,6 +70,7 @@ impl GateGlyph {
         Self::Rzz,
         Self::Qft,
         Self::QftDagger,
+        Self::Reverse,
         Self::Digit0,
         Self::Digit1,
     ];
@@ -101,6 +103,7 @@ fn mask_rle(glyph: GateGlyph) -> &'static [u16] {
         GateGlyph::Rzz => RZZ_MASK_RLE,
         GateGlyph::Qft => QFT_MASK_RLE,
         GateGlyph::QftDagger => QFTDAGGER_MASK_RLE,
+        GateGlyph::Reverse => REVERSE_MASK_RLE,
         GateGlyph::Digit0 => DIGIT0_MASK_RLE,
         GateGlyph::Digit1 => DIGIT1_MASK_RLE,
     }
@@ -243,6 +246,7 @@ fn texture_name(glyph: GateGlyph) -> &'static str {
         GateGlyph::Rzz => "gate-icon-rzz-png-raster",
         GateGlyph::Qft => "gate-icon-qft-png-raster",
         GateGlyph::QftDagger => "gate-icon-qftdagger-png-raster",
+        GateGlyph::Reverse => "gate-icon-reverse-png-raster",
         GateGlyph::Digit0 => "gate-icon-digit0-png-raster",
         GateGlyph::Digit1 => "gate-icon-digit1-png-raster",
     }

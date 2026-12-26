@@ -164,7 +164,10 @@ fn gate_token(
                 format!("{}{}", spec.url_token, span)
             }
         }
-        GateKind::Increment | GateKind::Decrement | GateKind::AmplitudeDisplay => {
+        GateKind::ReverseBits
+        | GateKind::Increment
+        | GateKind::Decrement
+        | GateKind::AmplitudeDisplay => {
             format!("{}{}", spec.url_token, span.clamp(1, 16))
         }
         GateKind::SampleDisplay => format!("{}{}", spec.url_token, span.clamp(1, SAMPLE_MAX_SPAN)),

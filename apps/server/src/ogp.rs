@@ -66,6 +66,7 @@ const ICON_RYY: &str = include_str!("../../web/assets/icons/ryy.svg");
 const ICON_RZZ: &str = include_str!("../../web/assets/icons/rzz.svg");
 const ICON_QFT: &str = include_str!("../../web/assets/icons/qft.svg");
 const ICON_QFTDAGGER: &str = include_str!("../../web/assets/icons/qftdagger.svg");
+const ICON_REVERSE: &str = include_str!("../../web/assets/icons/reverse.svg");
 const ICON_DIGIT0: &str = include_str!("../../web/assets/icons/digit0.svg");
 const ICON_DIGIT1: &str = include_str!("../../web/assets/icons/digit1.svg");
 
@@ -543,6 +544,15 @@ fn parse_token(token: &str, wire: usize) -> ParsedCell {
             None,
             None,
         ),
+        "rev" => make(
+            CellKind::Standard,
+            1,
+            "rev",
+            Some(ICON_REVERSE),
+            None,
+            None,
+            None,
+        ),
         _ => {
             if let Some((prefix, span)) = split_trailing_span(head) {
                 return match prefix {
@@ -567,6 +577,15 @@ fn parse_token(token: &str, wire: usize) -> ParsedCell {
                         span,
                         "QFT†",
                         Some(ICON_QFTDAGGER),
+                        None,
+                        None,
+                        None,
+                    ),
+                    "rev" => make(
+                        CellKind::Standard,
+                        span,
+                        "rev",
+                        Some(ICON_REVERSE),
                         None,
                         None,
                         None,
@@ -600,6 +619,7 @@ fn split_trailing_span(head: &str) -> Option<(&str, usize)> {
     let prefixes = [
         "QFT†",
         "QFT",
+        "rev",
         "Amps",
         "Probability",
         "Chance",

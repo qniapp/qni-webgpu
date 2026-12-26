@@ -62,6 +62,7 @@ fn gate_matrix(kind: GateKind) -> GateMatrix {
         | GateKind::Measurement
         | GateKind::QftGate
         | GateKind::QftDaggerGate
+        | GateKind::ReverseBits
         | GateKind::Increment
         | GateKind::Decrement => panic!("{kind:?} has no gate matrix"),
         GateKind::PostSelectOff => GateMatrix {
