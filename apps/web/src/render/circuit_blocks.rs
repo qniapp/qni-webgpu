@@ -83,12 +83,19 @@ pub(crate) fn circuit_block_label_rect(
     )
 }
 
-pub(crate) fn circuit_block_vertical_label_rect(body: egui::Rect, text_width: f32) -> egui::Rect {
+pub(crate) fn circuit_block_vertical_label_rect(
+    body: egui::Rect,
+    slot: CircuitBlockLabelSlot,
+    text_width: f32,
+) -> egui::Rect {
+    let left = match slot {
+        CircuitBlockLabelSlot::Top => body.right() + CIRCUIT_BLOCK_LABEL_GAP_X,
+        CircuitBlockLabelSlot::Bottom => {
+            body.left() - CIRCUIT_BLOCK_LABEL_GAP_X - CIRCUIT_BLOCK_LABEL_LINE_HEIGHT
+        }
+    };
     egui::Rect::from_min_size(
-        egui::pos2(
-            body.left() - CIRCUIT_BLOCK_LABEL_GAP_X - CIRCUIT_BLOCK_LABEL_LINE_HEIGHT,
-            body.top(),
-        ),
+        egui::pos2(left, body.top()),
         egui::vec2(CIRCUIT_BLOCK_LABEL_LINE_HEIGHT, text_width),
     )
 }
@@ -167,9 +174,12 @@ impl QniApp {
                 let width = circuit_block_label_width(ctx, block.label());
                 let label = if self.orientation.is_vertical() {
                     let projection = CircuitProjection::new(self.orientation, egui::Pos2::ZERO);
-                    circuit_block_vertical_label_rect(projection.to_screen_rect(body), width)
-                        .contains(projection.to_screen(cursor))
-                        .then_some(CircuitBlockLabelSlot::Top)
+                    let screen_body = projection.to_screen_rect(body);
+                    let screen_cursor = projection.to_screen(cursor);
+                    CIRCUIT_BLOCK_LABEL_SLOTS.into_iter().find(|&slot| {
+                        circuit_block_vertical_label_rect(screen_body, slot, width)
+                            .contains(screen_cursor)
+                    })
                 } else {
                     CIRCUIT_BLOCK_LABEL_SLOTS
                         .into_iter()
@@ -243,29 +253,35 @@ impl QniApp {
                         colors.circuit_block_border,
                     );
                 }
-                if self
+                let editor = self
                     .circuit_block_editor
                     .as_ref()
-                    .is_none_or(|editor| editor.index != index)
-                {
-                    let galley = painter.layout_no_wrap(
-                        block.label().to_owned(),
-                        font.clone(),
-                        colors.circuit_block_label,
-                    );
+                    .filter(|editor| editor.index == index);
+                let underlined = self
+                    .circuit_block_hover_shown()
+                    .filter(|hover| hover.index == index)
+                    .and_then(|hover| hover.label);
+                for slot in CIRCUIT_BLOCK_LABEL_SLOTS {
+                    let (text, color) = match editor {
+                        Some(editor) if editor.slot == slot => continue,
+                        Some(editor) if editor.draft.is_empty() => {
+                            (CIRCUIT_BLOCK_PLACEHOLDER, colors.circuit_block_placeholder)
+                        }
+                        Some(editor) => (editor.draft.as_str(), colors.circuit_block_label),
+                        None => (block.label(), colors.circuit_block_label),
+                    };
+                    let galley = painter.layout_no_wrap(text.to_owned(), font.clone(), color);
                     let galley_size = galley.size();
-                    let label_rect = circuit_block_vertical_label_rect(body, galley_size.x);
+                    let label_rect = circuit_block_vertical_label_rect(body, slot, galley_size.x);
                     let pos = egui::pos2(
                         label_rect.right() - (label_rect.width() - galley_size.y) * 0.5,
                         label_rect.top(),
                     );
                     painter.add(
-                        egui::epaint::TextShape::new(pos, galley, colors.circuit_block_label)
+                        egui::epaint::TextShape::new(pos, galley, color)
                             .with_angle(std::f32::consts::FRAC_PI_2),
                     );
-                    if self.circuit_block_hover_shown().is_some_and(|hover| {
-                        hover.index == index && hover.label == Some(CircuitBlockLabelSlot::Top)
-                    }) {
+                    if underlined == Some(slot) {
                         let x = label_rect.center().x - CIRCUIT_BLOCK_LABEL_FONT_SIZE * 0.5;
                         painter.line_segment(
                             [
@@ -592,31 +608,41 @@ mod tests {
         let ctx = egui::Context::default();
         let _ = ctx.run_ui(egui::RawInput::default(), |_| {
             let width = circuit_block_label_width(&ctx, "a");
-            let label = circuit_block_vertical_label_rect(projection.to_screen_rect(body), width);
+            let label = circuit_block_vertical_label_rect(
+                projection.to_screen_rect(body),
+                CircuitBlockLabelSlot::Bottom,
+                width,
+            );
+            let hover =
+                app.circuit_block_hover_at(projection.to_local(label.center()), &metrics, &ctx);
+            assert_eq!(
+                hover.and_then(|hover| hover.label),
+                Some(CircuitBlockLabelSlot::Bottom)
+            );
+        });
+    }
+
+    #[test]
+    fn portrait_hover_targets_the_visible_right_label() {
+        let mut app = app(BELL_BLOCK);
+        app.orientation = crate::layout::CircuitOrientation::Vertical;
+        let projection = CircuitProjection::new(app.orientation, egui::Pos2::ZERO);
+        let metrics = layout_metrics(960.0, 2, 4);
+        let body = circuit_block_rect(app.circuit_blocks.get(0).unwrap(), &metrics).unwrap();
+        let ctx = egui::Context::default();
+        let _ = ctx.run_ui(egui::RawInput::default(), |_| {
+            let width = circuit_block_label_width(&ctx, "a");
+            let label = circuit_block_vertical_label_rect(
+                projection.to_screen_rect(body),
+                CircuitBlockLabelSlot::Top,
+                width,
+            );
             let hover =
                 app.circuit_block_hover_at(projection.to_local(label.center()), &metrics, &ctx);
             assert_eq!(
                 hover.and_then(|hover| hover.label),
                 Some(CircuitBlockLabelSlot::Top)
             );
-        });
-    }
-
-    #[test]
-    fn portrait_hover_ignores_the_hidden_desktop_label() {
-        let mut app = app(BELL_BLOCK);
-        app.orientation = crate::layout::CircuitOrientation::Vertical;
-        let metrics = layout_metrics(960.0, 2, 4);
-        let body = circuit_block_rect(app.circuit_blocks.get(0).unwrap(), &metrics).unwrap();
-        let ctx = egui::Context::default();
-        let _ = ctx.run_ui(egui::RawInput::default(), |_| {
-            assert!(app
-                .circuit_block_hover_at(
-                    circuit_block_label_center(body, CircuitBlockLabelSlot::Top),
-                    &metrics,
-                    &ctx,
-                )
-                .is_none());
         });
     }
 

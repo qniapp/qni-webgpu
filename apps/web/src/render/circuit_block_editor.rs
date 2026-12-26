@@ -192,11 +192,14 @@ fn circuit_block_editor_rect(
 ) -> egui::Rect {
     let padded_width = text_width + crate::tailwind::SPACING_4;
     if projection.is_vertical() {
+        let left = match slot {
+            CircuitBlockLabelSlot::Top => body.right() + crate::render::CIRCUIT_BLOCK_LABEL_GAP_X,
+            CircuitBlockLabelSlot::Bottom => {
+                body.left() - crate::render::CIRCUIT_BLOCK_LABEL_GAP_X - padded_width
+            }
+        };
         egui::Rect::from_min_size(
-            egui::pos2(
-                body.left() - crate::render::CIRCUIT_BLOCK_LABEL_GAP_X - padded_width,
-                body.top(),
-            ),
+            egui::pos2(left, body.top()),
             egui::vec2(padded_width, CIRCUIT_BLOCK_LABEL_LINE_HEIGHT),
         )
     } else {
@@ -239,7 +242,9 @@ fn publish_circuit_block_geometry_json(
             let body = projection.to_screen_rect(local);
             let width = circuit_block_label_width(ctx, block.label());
             let labels = if projection.is_vertical() {
-                rect_json(circuit_block_vertical_label_rect(body, width))
+                CIRCUIT_BLOCK_LABEL_SLOTS
+                    .map(|slot| rect_json(circuit_block_vertical_label_rect(body, slot, width)))
+                    .join(",")
             } else {
                 CIRCUIT_BLOCK_LABEL_SLOTS
                     .map(|slot| rect_json(circuit_block_label_rect(body, slot, width)))
@@ -359,11 +364,11 @@ mod tests {
         editor_open: bool,
     }
 
-    fn portrait_editor_geometry() -> PortraitEditorGeometry {
+    fn portrait_editor_geometry_for(slot: CircuitBlockLabelSlot) -> PortraitEditorGeometry {
         let (mut app, ctx) = editable(BLOCK);
         app.orientation = crate::layout::CircuitOrientation::Vertical;
         app.circuit_scroll_time = 37.0;
-        app.open_circuit_block_editor(0, CircuitBlockLabelSlot::Top, &ctx);
+        app.open_circuit_block_editor(0, slot, &ctx);
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(390.0, 844.0));
         let rect = egui::Rect::from_min_max(egui::pos2(0.0, 200.0), egui::pos2(390.0, 700.0));
         let metrics = app.circuit_layout_metrics(rect);
@@ -380,13 +385,8 @@ mod tests {
             |root_ui| {
                 egui::CentralPanel::default().show(root_ui, |ui| {
                     let width = circuit_block_label_width(ui.ctx(), "a");
-                    let visible_label = circuit_block_vertical_label_rect(body, width);
-                    let expected = circuit_block_editor_rect(
-                        body,
-                        CircuitBlockLabelSlot::Top,
-                        width,
-                        projection,
-                    );
+                    let visible_label = circuit_block_vertical_label_rect(body, slot, width);
+                    let expected = circuit_block_editor_rect(body, slot, width, projection);
                     let unscrolled = app.circuit_projection(rect, 0.0).to_screen_rect(local);
                     let editor_id = ui.make_persistent_id(("circuit-block-editor", 0_usize));
                     app.show_circuit_block_editor(
@@ -413,6 +413,16 @@ mod tests {
             response,
             editor_open: app.circuit_block_editor.is_some(),
         }
+    }
+
+    fn portrait_editor_geometry() -> PortraitEditorGeometry {
+        portrait_editor_geometry_for(CircuitBlockLabelSlot::Bottom)
+    }
+
+    #[test]
+    fn portrait_top_editor_sits_right_of_the_block_body() {
+        let geometry = portrait_editor_geometry_for(CircuitBlockLabelSlot::Top);
+        assert!(geometry.expected.left() > geometry.body.right());
     }
 
     #[test]

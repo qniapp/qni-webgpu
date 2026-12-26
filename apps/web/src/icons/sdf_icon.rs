@@ -60,6 +60,12 @@ const QUAD_VERTICES: [[f32; 4]; 4] = [
     [1.0, 1.0, 1.0, 0.0],
     [-1.0, 1.0, 0.0, 0.0],
 ];
+const QUAD_VERTICES_CW: [[f32; 4]; 4] = [
+    [-1.0, -1.0, 1.0, 1.0],
+    [1.0, -1.0, 1.0, 0.0],
+    [1.0, 1.0, 0.0, 0.0],
+    [-1.0, 1.0, 0.0, 1.0],
+];
 const QUAD_INDICES: [u16; 6] = [0, 1, 2, 0, 2, 3];
 
 #[repr(C)]
@@ -84,6 +90,7 @@ struct SdfIconResources {
     bind_group_layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     vertex_buffer: wgpu::Buffer,
+    vertex_buffer_cw: wgpu::Buffer,
     index_buffer: wgpu::Buffer,
     index_count: u32,
     textures: HashMap<GateGlyph, SdfTexture>,
@@ -94,6 +101,7 @@ struct SdfIconCallback {
     glyph: GateGlyph,
     color: egui::Color32,
     target_format: wgpu::TextureFormat,
+    rotated_cw: bool,
 }
 
 pub(crate) fn set_target_format(ctx: &egui::Context, target_format: Option<wgpu::TextureFormat>) {
@@ -195,6 +203,11 @@ impl SdfIconResources {
             contents: bytemuck::cast_slice(&QUAD_VERTICES),
             usage: wgpu::BufferUsages::VERTEX,
         });
+        let vertex_buffer_cw = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("gate_icon_sdf_quad_vertices_cw"),
+            contents: bytemuck::cast_slice(&QUAD_VERTICES_CW),
+            usage: wgpu::BufferUsages::VERTEX,
+        });
         let index_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("gate_icon_sdf_quad_indices"),
             contents: bytemuck::cast_slice(&QUAD_INDICES),
@@ -210,6 +223,7 @@ impl SdfIconResources {
             bind_group_layout,
             sampler,
             vertex_buffer,
+            vertex_buffer_cw,
             index_buffer,
             index_count: QUAD_INDICES.len() as u32,
             textures,
@@ -404,19 +418,25 @@ impl egui_wgpu::CallbackTrait for SdfIconCallback {
         let Some(bind_group) = resources.bind_group(self.glyph, self.color) else {
             return;
         };
+        let vertex_buffer = if self.rotated_cw {
+            &resources.vertex_buffer_cw
+        } else {
+            &resources.vertex_buffer
+        };
         render_pass.set_pipeline(&resources.pipeline);
         render_pass.set_bind_group(0, bind_group, &[]);
-        render_pass.set_vertex_buffer(0, resources.vertex_buffer.slice(..));
+        render_pass.set_vertex_buffer(0, vertex_buffer.slice(..));
         render_pass.set_index_buffer(resources.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
         render_pass.draw_indexed(0..resources.index_count, 0, 0..1);
     }
 }
 
-pub(super) fn draw_glyph(
+pub(super) fn draw_glyph_rotated(
     painter: &egui::Painter,
     rect: egui::Rect,
     color: egui::Color32,
     glyph: GateGlyph,
+    rotated_cw: bool,
 ) -> bool {
     let Some(target_format) = current_target_format(painter.ctx()) else {
         return false;
@@ -425,6 +445,7 @@ pub(super) fn draw_glyph(
         glyph,
         color,
         target_format,
+        rotated_cw,
     };
     let paint_callback = egui_wgpu::Callback::new_paint_callback(rect, callback);
     painter.add(egui::Shape::Callback(paint_callback));
