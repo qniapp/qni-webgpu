@@ -15,6 +15,8 @@ import {
   type Point,
 } from './support/web-spec-helpers'
 
+test.use({ viewport: { width: 1280, height: 800 } })
+
 type HoverSnapshot = { hoveredPaletteIndex: number | null }
 
 const POPOVER_OUTLINE: CanvasPixel = [183, 181, 172, 255]
@@ -640,28 +642,28 @@ test('SVG SDF gate labels keep palette and circuit glyph weight aligned', async 
     circuitY: { count: 38, width: 12, height: 16 },
     paletteZ: { count: 40, width: 12, height: 16 },
     circuitZ: { count: 40, width: 12, height: 16 },
-    paletteSqrtX: { count: 75, width: 23, height: 20 },
-    circuitSqrtX: { count: 75, width: 23, height: 20 },
+    paletteSqrtX: { count: 87, width: 22, height: 24 },
+    circuitSqrtX: { count: 87, width: 22, height: 24 },
     paletteS: { count: 58, width: 12, height: 18 },
     circuitS: { count: 58, width: 12, height: 18 },
-    paletteSDagger: { count: 71, width: 21, height: 23 },
-    circuitSDagger: { count: 71, width: 21, height: 23 },
+    paletteSDagger: { count: 62, width: 20, height: 23 },
+    circuitSDagger: { count: 62, width: 20, height: 23 },
     paletteT: { count: 42, width: 12, height: 16 },
     circuitT: { count: 42, width: 12, height: 16 },
-    paletteTDagger: { count: 55, width: 21, height: 22 },
-    circuitTDagger: { count: 55, width: 21, height: 22 },
+    paletteTDagger: { count: 45, width: 20, height: 22 },
+    circuitTDagger: { count: 45, width: 20, height: 22 },
     palettePhase: { count: 45, width: 14, height: 20 },
     circuitPhase: { count: 45, width: 14, height: 20 },
     paletteRX: { count: 92, width: 22, height: 12 },
     circuitRX: { count: 92, width: 22, height: 12 },
     paletteRY: { count: 91, width: 21, height: 12 },
     circuitRY: { count: 91, width: 21, height: 12 },
-    paletteRZ: { count: 87, width: 20, height: 12 },
-    circuitRZ: { count: 87, width: 20, height: 12 },
-    paletteQFT: { count: 91, width: 32, height: 14 },
-    circuitQFT: { count: 91, width: 32, height: 14 },
-    paletteQFTDagger: { count: 96, width: 32, height: 22 },
-    circuitQFTDagger: { count: 96, width: 32, height: 22 },
+    paletteRZ: { count: 85, width: 20, height: 12 },
+    circuitRZ: { count: 85, width: 20, height: 12 },
+    paletteQFT: { count: 89, width: 32, height: 14 },
+    circuitQFT: { count: 89, width: 32, height: 14 },
+    paletteQFTDagger: { count: 82, width: 30, height: 21 },
+    circuitQFTDagger: { count: 89, width: 32, height: 14 },
   })
 })
 

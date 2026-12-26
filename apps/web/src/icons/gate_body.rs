@@ -15,7 +15,14 @@ pub(crate) fn draw_gate_body(
     kind: GateKind,
     colors: &Colors,
 ) {
-    draw_gate_body_with_fill(painter, gate_rect, kind, colors, colors.box_fill, false);
+    draw_gate_body_with_fill(
+        painter,
+        gate_rect,
+        kind,
+        colors,
+        colors.gate_fill(kind),
+        false,
+    );
 }
 
 pub(crate) fn draw_gate_body_filled(
@@ -44,7 +51,9 @@ pub(crate) fn draw_gate_glyph(
     kind: GateKind,
     colors: &Colors,
 ) {
-    draw_gate_icon_colored(painter, gate_rect, kind, colors, colors.box_fill, false);
+    let fill = colors.gate_fill(kind);
+    draw_gate_icon_colored(painter, gate_rect, kind, colors, fill, false);
+    draw_gate_corner_badge(painter, gate_rect, kind, fill, colors);
 }
 
 const GATE_CORNER_RADIUS: u8 = 6;
@@ -123,6 +132,7 @@ fn draw_gate_body_with_fill(
             egui::pos2(cx + half, cy + half),
         );
         draw_gate_icon(painter, icon_rect, kind, colors.label, colors, grabbed);
+        draw_gate_corner_badge(painter, gate_rect, kind, fill, colors);
         return;
     } else if kind == GateKind::BlochDisplay {
         let radius = gate_rect.width().min(gate_rect.height()) * 0.5 - 1.0;
@@ -141,6 +151,86 @@ fn draw_gate_body_with_fill(
         );
     }
     draw_gate_icon_colored(painter, gate_rect, kind, colors, fill, grabbed);
+    draw_gate_corner_badge(painter, gate_rect, kind, fill, colors);
+}
+
+struct CornerBadge {
+    label: &'static str,
+    inverse: bool,
+}
+
+fn corner_badge(kind: GateKind) -> Option<CornerBadge> {
+    match kind {
+        GateKind::SqrtX | GateKind::SqrtY => Some(CornerBadge {
+            label: "½",
+            inverse: false,
+        }),
+        GateKind::SqrtXDagger | GateKind::SqrtYDagger => Some(CornerBadge {
+            label: "−½",
+            inverse: true,
+        }),
+        GateKind::QuarterX | GateKind::QuarterY => Some(CornerBadge {
+            label: "¼",
+            inverse: false,
+        }),
+        GateKind::QuarterXDagger | GateKind::QuarterYDagger => Some(CornerBadge {
+            label: "−¼",
+            inverse: true,
+        }),
+        GateKind::SDagger | GateKind::TDagger | GateKind::QftDaggerGate => Some(CornerBadge {
+            label: "†",
+            inverse: true,
+        }),
+        _ => None,
+    }
+}
+
+fn draw_gate_corner_badge(
+    painter: &egui::Painter,
+    gate_rect: egui::Rect,
+    kind: GateKind,
+    fill: egui::Color32,
+    colors: &Colors,
+) {
+    let Some(badge) = corner_badge(kind) else {
+        return;
+    };
+    let scale = gate_rect.width().min(gate_rect.height()) / GATE_SIZE;
+    let margin = 2.0 * scale;
+    let height = 13.0 * scale;
+    let width = if badge.label.chars().count() == 1 {
+        11.5 * scale
+    } else {
+        16.5 * scale
+    };
+    let chip_rect = egui::Rect::from_min_max(
+        egui::pos2(gate_rect.max.x - margin - width, gate_rect.min.y + margin),
+        egui::pos2(gate_rect.max.x - margin, gate_rect.min.y + margin + height),
+    );
+    let halo = 1.25 * scale;
+    painter.rect_filled(
+        chip_rect.expand(halo),
+        egui::CornerRadius::same((5.25 * scale).round() as u8),
+        fill,
+    );
+    let chip_bg = if badge.inverse {
+        colors.gate_inverse_badge_fill
+    } else {
+        colors.label
+    };
+    let chip_fg = if badge.inverse { colors.label } else { fill };
+    painter.rect_filled(
+        chip_rect,
+        egui::CornerRadius::same((4.0 * scale).round() as u8),
+        chip_bg,
+    );
+    painter.text(
+        chip_rect.center() + egui::vec2(0.0, 0.25 * scale),
+        egui::Align2::CENTER_CENTER,
+        badge.label,
+        egui::FontId::new(9.5 * scale, egui::FontFamily::Name("geist-medium".into())),
+        chip_fg,
+    );
 }
 
 fn is_frameless(kind: GateKind) -> bool {

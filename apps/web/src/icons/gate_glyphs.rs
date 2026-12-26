@@ -472,18 +472,14 @@ fn svg_glyph_for(kind: GateKind) -> Option<super::svg_icon::GateGlyph> {
         GateKind::H => GateGlyph::H,
         GateKind::Y => GateGlyph::Y,
         GateKind::Z => GateGlyph::Z,
-        GateKind::SqrtX => GateGlyph::SqrtX,
-        GateKind::SqrtXDagger => GateGlyph::SqrtXDagger,
-        GateKind::SqrtY => GateGlyph::SqrtY,
-        GateKind::SqrtYDagger => GateGlyph::SqrtYDagger,
-        GateKind::QuarterX => GateGlyph::QuarterX,
-        GateKind::QuarterXDagger => GateGlyph::QuarterXDagger,
-        GateKind::QuarterY => GateGlyph::QuarterY,
-        GateKind::QuarterYDagger => GateGlyph::QuarterYDagger,
-        GateKind::S => GateGlyph::S,
-        GateKind::SDagger => GateGlyph::SDagger,
-        GateKind::T => GateGlyph::T,
-        GateKind::TDagger => GateGlyph::TDagger,
+        GateKind::SqrtX | GateKind::SqrtXDagger | GateKind::QuarterX | GateKind::QuarterXDagger => {
+            GateGlyph::X
+        }
+        GateKind::SqrtY | GateKind::SqrtYDagger | GateKind::QuarterY | GateKind::QuarterYDagger => {
+            GateGlyph::Y
+        }
+        GateKind::S | GateKind::SDagger => GateGlyph::S,
+        GateKind::T | GateKind::TDagger => GateGlyph::T,
         GateKind::Phase => GateGlyph::Phase,
         GateKind::Rx => GateGlyph::Rx,
         GateKind::Ry => GateGlyph::Ry,
@@ -491,8 +487,7 @@ fn svg_glyph_for(kind: GateKind) -> Option<super::svg_icon::GateGlyph> {
         GateKind::Rxx => GateGlyph::Rxx,
         GateKind::Ryy => GateGlyph::Ryy,
         GateKind::Rzz => GateGlyph::Rzz,
-        GateKind::QftGate => GateGlyph::Qft,
-        GateKind::QftDaggerGate => GateGlyph::QftDagger,
+        GateKind::QftGate | GateKind::QftDaggerGate => GateGlyph::Qft,
         GateKind::ReverseBits => GateGlyph::Reverse,
         GateKind::PhaseGradient => GateGlyph::PhaseGradient,
         GateKind::X => GateGlyph::Plus,
