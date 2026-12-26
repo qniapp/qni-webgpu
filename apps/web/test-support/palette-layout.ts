@@ -36,7 +36,7 @@ const FULL_LEFT_CELLS: readonly CellSlot[] = [
   [41, 11, 1], [42, 12, 1], [35, 13, 1], [43, 15, 1], [44, 16, 1], [22, 17, 1], [23, 18, 1],
   [3, 0, 2], [9, 1, 2], [5, 2, 2], [6, 3, 2], [7, 4, 2], [8, 5, 2],
   [12, 6, 2], [38, 7, 2], [31, 8, 2], [14, 9, 2], [15, 10, 2],
-  [17, 11, 2], [18, 12, 2], [19, 13, 2], [26, 14, 2], [27, 15, 2], [28, 16, 2], [59, 17, 2],
+  [17, 11, 2], [18, 12, 2], [19, 13, 2], [26, 14, 2], [27, 15, 2], [28, 16, 2], [59, 17, 2], [60, 18, 2],
 ]
 
 const CATEGORY_CELLS: Record<PaletteCategory, readonly CellSlot[]> = {
@@ -58,12 +58,12 @@ const CATEGORY_CELLS: Record<PaletteCategory, readonly CellSlot[]> = {
   advanced: [
     [36, 0, 0], [37, 1, 0],
     [22, 0, 1], [23, 1, 1],
-    [59, 0, 2],
+    [59, 0, 2], [60, 1, 2],
   ],
 }
 
 const DISPLAY_INDICES = [16, 20, 33, 24, 25]
-const INSTRUCTION_INDICES = [21, 60]
+const INSTRUCTION_INDICES = [21, 61]
 const PANEL_MARGIN = 8
 const TAB_HEADER_HEIGHT = 22
 const TAB_HEADER_GAP = 6

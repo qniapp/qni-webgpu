@@ -79,6 +79,7 @@ const FULL_LEFT_CELLS: &[CellSlot] = &[
     (27, 15, 2),
     (28, 16, 2),
     (59, 17, 2),
+    (60, 18, 2),
 ];
 
 const BASIC_TAB_CELLS: &[CellSlot] = &[
@@ -139,8 +140,14 @@ const MEASURE_TAB_CELLS: &[CellSlot] = &[
     (28, 5, 2),
 ];
 
-const ADVANCED_TAB_CELLS: &[CellSlot] =
-    &[(36, 0, 0), (37, 1, 0), (22, 0, 1), (23, 1, 1), (59, 0, 2)];
+const ADVANCED_TAB_CELLS: &[CellSlot] = &[
+    (36, 0, 0),
+    (37, 1, 0),
+    (22, 0, 1),
+    (23, 1, 1),
+    (59, 0, 2),
+    (60, 1, 2),
+];
 
 impl PaletteCategory {
     pub(crate) const ALL: [Self; 4] = [Self::Basic, Self::Rotation, Self::Measure, Self::Advanced];
@@ -880,7 +887,7 @@ mod tests {
 
     #[test]
     fn comment_keeps_stable_id() {
-        assert_eq!(PALETTE_CIRCUIT_BLOCK_INDEX, 60);
+        assert_eq!(PALETTE_CIRCUIT_BLOCK_INDEX, 61);
     }
 
     #[test]

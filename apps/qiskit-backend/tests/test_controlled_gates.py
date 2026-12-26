@@ -412,5 +412,11 @@ class XyControlLoweringTests(unittest.TestCase):
     def test_reverse_bits_swaps_outer_and_inner_wire_pairs(self):
         self.assertEqual(build([["rev4"]], 4), [("swap", 0, 3), ("swap", 1, 2)])
 
+    def test_phase_gradient_applies_halving_phases_across_span(self):
+        self.assertEqual(
+            build([["PhaseGradient3"]], 3),
+            [("p", math.pi / 8, 0), ("p", math.pi / 4, 1), ("p", math.pi / 2, 2)],
+        )
+
 if __name__ == "__main__":
     unittest.main()

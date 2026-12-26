@@ -58,6 +58,7 @@ pub(crate) enum GateKind {
     QftGate,
     QftDaggerGate,
     ReverseBits,
+    PhaseGradient,
     Increment,
     Decrement,
 }
@@ -86,7 +87,7 @@ pub(crate) struct GateSpec {
     pub(crate) resizable_span: bool,
 }
 
-const GATE_SPECS: [GateSpec; 60] = [
+const GATE_SPECS: [GateSpec; 61] = [
     GateSpec {
         kind: GateKind::ZParityControl,
         url_token: "zpar",
@@ -338,6 +339,11 @@ const GATE_SPECS: [GateSpec; 60] = [
         resizable_span: true,
     },
     GateSpec {
+        kind: GateKind::PhaseGradient,
+        url_token: "PhaseGradient",
+        resizable_span: true,
+    },
+    GateSpec {
         kind: GateKind::Increment,
         url_token: "inc",
         resizable_span: true,
@@ -420,7 +426,7 @@ pub(crate) const PALETTE_GATES_ROW1: [GateKind; 27] = [
     GateKind::Rxx,
     GateKind::Ryy,
 ];
-pub(crate) const PALETTE_GATES_ROW2: [GateKind; 27] = [
+pub(crate) const PALETTE_GATES_ROW2: [GateKind; 28] = [
     GateKind::Swap,
     GateKind::Control,
     GateKind::AntiControl,
@@ -448,6 +454,7 @@ pub(crate) const PALETTE_GATES_ROW2: [GateKind; 27] = [
     GateKind::YControl,
     GateKind::YAntiControl,
     GateKind::ReverseBits,
+    GateKind::PhaseGradient,
 ];
 pub(crate) const PALETTE_RIGHT_GATES: [GateKind; 6] = [
     GateKind::BlochDisplay,
@@ -463,9 +470,9 @@ pub(crate) const PALETTE_GATES_ROW1_INDICES: [usize; 27] = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 38, 36, 37, 22, 23, 45, 46, 47, 48, 49, 50, 51, 53,
     54,
 ];
-pub(crate) const PALETTE_GATES_ROW2_INDICES: [usize; 27] = [
+pub(crate) const PALETTE_GATES_ROW2_INDICES: [usize; 28] = [
     13, 14, 15, 31, 32, 17, 18, 39, 40, 41, 42, 19, 26, 34, 35, 27, 28, 29, 30, 43, 44, 52, 55, 56,
-    57, 58, 59,
+    57, 58, 59, 60,
 ];
 pub(crate) const PALETTE_RIGHT_INDICES: [usize; 6] = [16, 20, 33, 24, 25, 21];
 
@@ -562,6 +569,7 @@ impl GateKind {
             GateKind::ProbabilityDisplay
             | GateKind::AmplitudeDisplay
             | GateKind::ReverseBits
+            | GateKind::PhaseGradient
             | GateKind::Increment
             | GateKind::Decrement => qubit_capacity.min(16),
             GateKind::DensityMatrixDisplay => qubit_capacity.min(8),

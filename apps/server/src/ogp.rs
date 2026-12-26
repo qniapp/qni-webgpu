@@ -67,6 +67,7 @@ const ICON_RZZ: &str = include_str!("../../web/assets/icons/rzz.svg");
 const ICON_QFT: &str = include_str!("../../web/assets/icons/qft.svg");
 const ICON_QFTDAGGER: &str = include_str!("../../web/assets/icons/qftdagger.svg");
 const ICON_REVERSE: &str = include_str!("../../web/assets/icons/reverse.svg");
+const ICON_PHASEGRADIENT: &str = include_str!("../../web/assets/icons/phasegradient.svg");
 const ICON_DIGIT0: &str = include_str!("../../web/assets/icons/digit0.svg");
 const ICON_DIGIT1: &str = include_str!("../../web/assets/icons/digit1.svg");
 
@@ -553,6 +554,15 @@ fn parse_token(token: &str, wire: usize) -> ParsedCell {
             None,
             None,
         ),
+        "PhaseGradient" => make(
+            CellKind::Standard,
+            1,
+            "PhaseGradient",
+            Some(ICON_PHASEGRADIENT),
+            None,
+            None,
+            None,
+        ),
         _ => {
             if let Some((prefix, span)) = split_trailing_span(head) {
                 return match prefix {
@@ -590,6 +600,15 @@ fn parse_token(token: &str, wire: usize) -> ParsedCell {
                         None,
                         None,
                     ),
+                    "PhaseGradient" => make(
+                        CellKind::Standard,
+                        span,
+                        "PhaseGradient",
+                        Some(ICON_PHASEGRADIENT),
+                        None,
+                        None,
+                        None,
+                    ),
                     "inc" => make(CellKind::Standard, span, "+1", None, None, None, None),
                     "dec" => make(CellKind::Standard, span, "-1", None, None, None, None),
                     "+=A" => make(CellKind::Standard, span, "+A", None, None, None, None),
@@ -620,6 +639,7 @@ fn split_trailing_span(head: &str) -> Option<(&str, usize)> {
         "QFT†",
         "QFT",
         "rev",
+        "PhaseGradient",
         "Amps",
         "Probability",
         "Chance",

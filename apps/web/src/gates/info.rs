@@ -380,6 +380,14 @@ impl GateKind {
                 ],
                 transitions: &[],
             },
+            GateKind::PhaseGradient => GateInfo {
+                name: "Phase Gradient Gate",
+                paragraphs: &[
+                    "Phases each basis state |k⟩ by π·k / 2ⁿ.",
+                    "Resize to cover 1 to 16 wires.",
+                ],
+                transitions: &[],
+            },
             GateKind::Increment => GateInfo {
                 name: "Increment Gate",
                 paragraphs: &[
@@ -790,6 +798,13 @@ impl GateKind {
                         "1〜16 本に伸縮できます。",
                     ],
                 ),
+                GateKind::PhaseGradient => (
+                    "位相シフトゲート",
+                    &[
+                        "状態 |k⟩ に π·k / 2ⁿ の位相回転を加えます。",
+                        "1〜16 本に伸縮できます。",
+                    ],
+                ),
                 GateKind::Increment => (
                     "インクリメントゲート",
                     &[
@@ -1052,6 +1067,10 @@ impl GateKind {
                 GateKind::ReverseBits => (
                     "比特反转门",
                     &["反转所覆盖的量子比特。", "可调整覆盖 1–16 条线。"],
+                ),
+                GateKind::PhaseGradient => (
+                    "相位递增门",
+                    &["对状态 |k⟩ 施加 π·k / 2ⁿ 相位旋转。", "可调整覆盖 1–16 条线。"],
                 ),
                 GateKind::Increment => (
                     "递增门",

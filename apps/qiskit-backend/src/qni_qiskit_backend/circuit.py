@@ -161,6 +161,10 @@ class ArithmeticSpec:
 class ReverseSpec:
     span: int
 
+@dataclass(frozen=True)
+class PhaseGradientSpec:
+    span: int
+
 def apply_columns_to_qiskit(qc: Any, columns: list[list[Any]], qubits: int) -> None:
     basis = initial_basis_tracker(qubits)
     flags = MeasurementFlags()
@@ -562,6 +566,19 @@ def apply_gate(
             if wire + spec.span > qubits:
                 raise CircuitBuildError("reverse span references a wire beyond qubits")
             apply_qft_swaps(qc, wire, spec.span, external_controls, external_anti_controls)
+        elif isinstance(spec, PhaseGradientSpec):
+            if angle is not None:
+                raise CircuitBuildError(f"unsupported gate token: {token}")
+            if wire + spec.span > qubits:
+                raise CircuitBuildError("phase gradient span references a wire beyond qubits")
+            for offset in range(spec.span):
+                phase = math.pi / (1 << (spec.span - offset))
+                if external_controls or external_anti_controls:
+                    apply_controlled_phase(
+                        qc, phase, wire + offset, external_controls, external_anti_controls
+                    )
+                else:
+                    qc.p(phase, wire + offset)
         else:
             apply_qft(qc, wire, spec, qubits, external_controls, external_anti_controls)
         track_resizable(basis, external_controls, external_anti_controls, wire, spec.span)
@@ -815,8 +832,22 @@ def parse_reverse_token(token: str) -> ReverseSpec | None:
         raise CircuitBuildError(f"unsupported gate token: {token}")
     return ReverseSpec(span=int(token[3:]))
 
-def parse_resizable_token(token: str) -> QftSpec | ArithmeticSpec | ReverseSpec | None:
-    return parse_qft_token(token) or parse_arithmetic_token(token) or parse_reverse_token(token)
+def parse_phase_gradient_token(token: str) -> PhaseGradientSpec | None:
+    if not token.startswith("PhaseGradient"):
+        return None
+    if re.fullmatch(r"PhaseGradient(?:[1-9]|1[0-6])", token) is None:
+        raise CircuitBuildError(f"unsupported gate token: {token}")
+    return PhaseGradientSpec(span=int(token[13:]))
+
+def parse_resizable_token(
+    token: str,
+) -> QftSpec | ArithmeticSpec | ReverseSpec | PhaseGradientSpec | None:
+    return (
+        parse_qft_token(token)
+        or parse_arithmetic_token(token)
+        or parse_reverse_token(token)
+        or parse_phase_gradient_token(token)
+    )
 
 def apply_arithmetic(
     qc: Any,

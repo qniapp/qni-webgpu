@@ -165,6 +165,7 @@ fn gate_token(
             }
         }
         GateKind::ReverseBits
+        | GateKind::PhaseGradient
         | GateKind::Increment
         | GateKind::Decrement
         | GateKind::AmplitudeDisplay => {
