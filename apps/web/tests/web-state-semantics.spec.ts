@@ -72,7 +72,7 @@ test('CNOT with control on q1 yields bell state', async ({ page }) => {
   const LINE_GAP = UI_CONSTANTS.LINE_GAP
 
   const hSource = getPaletteGateCenter(cssWidth, 0)
-  const controlSource = getPaletteGateCenter(cssWidth, 14)
+  const controlSource = getPaletteGateCenter(cssWidth, 14, 'control')
   const xSource = getPaletteGateCenter(cssWidth, 1)
   const targetX = LINE_LEFT_OFFSET + GATE_SIZE
   const targetX2 = targetX + SLOT_SPACING
@@ -84,9 +84,13 @@ test('CNOT with control on q1 yields bell state', async ({ page }) => {
   const expectedAfterH = [1 / Math.sqrt(2), 0, 0, 0, 1 / Math.sqrt(2), 0, 0, 0]
   await waitForStateVectorApprox(page, expectedAfterH)
 
-  await dragPointer(page, controlSource, { x: targetX2, y: targetY1 })
-
   await dragPointer(page, xSource, { x: targetX2, y: targetY0 })
+  const controlTab = getPaletteCategoryTabCenter(cssWidth, 'control')
+  if (controlTab) {
+    await page.mouse.click(box.x + controlTab.x, box.y + controlTab.y + 8)
+    await page.waitForTimeout(50)
+  }
+  await dragPointer(page, controlSource, { x: targetX2, y: targetY1 })
 
   const expectedBell = [1 / Math.sqrt(2), 0, 0, 0, 0, 0, 1 / Math.sqrt(2), 0]
   await waitForStateVectorApprox(page, expectedBell)
@@ -115,16 +119,19 @@ test('anti-control with a zero control wire applies the target gate', async ({ p
   const LINE_Y = await getCircuitOriginY(page)
   const LINE_GAP = UI_CONSTANTS.LINE_GAP
 
-  const antiControlSource = getPaletteGateCenter(cssWidth, 15)
+  const antiControlSource = getPaletteGateCenter(cssWidth, 15, 'control')
   const xSource = getPaletteGateCenter(cssWidth, 1)
   const targetX = LINE_LEFT_OFFSET + GATE_SIZE
   const targetY0 = LINE_Y
   const targetY1 = LINE_Y + LINE_GAP
 
-  await dragPointer(page, antiControlSource, { x: targetX, y: targetY0 })
-  await waitForStateVectorApprox(page, [1, 0, 0, 0])
-
   await dragPointer(page, xSource, { x: targetX, y: targetY1 })
+  const controlTab = getPaletteCategoryTabCenter(cssWidth, 'control')
+  if (controlTab) {
+    await page.mouse.click(box.x + controlTab.x, box.y + controlTab.y + 8)
+    await page.waitForTimeout(50)
+  }
+  await dragPointer(page, antiControlSource, { x: targetX, y: targetY0 })
   await waitForStateVectorApprox(page, [0, 0, 0, 0, 1, 0, 0, 0])
 })
 
@@ -152,7 +159,7 @@ test('anti-control does not apply when the control wire is one', async ({ page }
   const LINE_Y = await getCircuitOriginY(page)
   const LINE_GAP = UI_CONSTANTS.LINE_GAP
 
-  const antiControlSource = getPaletteGateCenter(cssWidth, 15)
+  const antiControlSource = getPaletteGateCenter(cssWidth, 15, 'control')
   const xSource = getPaletteGateCenter(cssWidth, 1)
   const targetX = LINE_LEFT_OFFSET + GATE_SIZE
   const targetX2 = targetX + SLOT_SPACING
@@ -162,8 +169,13 @@ test('anti-control does not apply when the control wire is one', async ({ page }
   await dragPointer(page, xSource, { x: targetX, y: targetY0 })
   await waitForStateVectorApprox(page, [0, 0, 1, 0])
 
-  await dragPointer(page, antiControlSource, { x: targetX2, y: targetY0 })
   await dragPointer(page, xSource, { x: targetX2, y: targetY1 })
+  const controlTab = getPaletteCategoryTabCenter(cssWidth, 'control')
+  if (controlTab) {
+    await page.mouse.click(box.x + controlTab.x, box.y + controlTab.y + 8)
+    await page.waitForTimeout(50)
+  }
+  await dragPointer(page, antiControlSource, { x: targetX2, y: targetY0 })
   await waitForStateVectorApprox(page, [0, 0, 1, 0, 0, 0, 0, 0])
 })
 
@@ -222,7 +234,7 @@ test('Control does not affect gates in other columns', async ({ page }) => {
   const LINE_GAP = UI_CONSTANTS.LINE_GAP
 
   const hSource = getPaletteGateCenter(cssWidth, 0)
-  const controlSource = getPaletteGateCenter(cssWidth, 14)
+  const controlSource = getPaletteGateCenter(cssWidth, 14, 'control')
   const xSource = getPaletteGateCenter(cssWidth, 1)
   const targetX = LINE_LEFT_OFFSET + GATE_SIZE
   const targetX2 = targetX + SLOT_SPACING
@@ -232,8 +244,18 @@ test('Control does not affect gates in other columns', async ({ page }) => {
 
   await dragPointer(page, hSource, { x: targetX, y: targetY0 })
 
+  const controlTab = getPaletteCategoryTabCenter(cssWidth, 'control')
+  if (controlTab) {
+    await page.mouse.click(box.x + controlTab.x, box.y + controlTab.y + 8)
+    await page.waitForTimeout(50)
+  }
   await dragPointer(page, controlSource, { x: targetX2, y: targetY0 })
 
+  const gatesTab = getPaletteCategoryTabCenter(cssWidth, 'gates')
+  if (gatesTab) {
+    await page.mouse.click(box.x + gatesTab.x, box.y + gatesTab.y + 8)
+    await page.waitForTimeout(50)
+  }
   await dragPointer(page, xSource, { x: targetX3, y: targetY1 })
 
   const expected = [0, 0, 0, 0, 1 / Math.sqrt(2), 0, 1 / Math.sqrt(2), 0]
@@ -383,7 +405,7 @@ test('Bloch display does not alter the state vector', async ({ page }) => {
   const LINE_Y = await getCircuitOriginY(page)
 
   const hSource = getPaletteGateCenter(cssWidth, 0)
-  const blochSource = getPaletteGateCenter(cssWidth, 16)
+  const blochSource = getPaletteGateCenter(cssWidth, 16, 'display')
   const targetX = LINE_LEFT_OFFSET + GATE_SIZE
   const targetX2 = targetX + SLOT_SPACING
   const targetY = LINE_Y
@@ -392,6 +414,11 @@ test('Bloch display does not alter the state vector', async ({ page }) => {
   const superposition = [1 / Math.sqrt(2), 0, 1 / Math.sqrt(2), 0]
   await waitForStateVectorApprox(page, superposition)
 
+  const displayTab = getPaletteCategoryTabCenter(cssWidth, 'display')
+  if (displayTab) {
+    await page.mouse.click(box.x + displayTab.x, box.y + displayTab.y + 8)
+    await page.waitForTimeout(50)
+  }
   await dragPointer(page, blochSource, { x: targetX2, y: targetY })
   await waitForStateVectorApprox(page, superposition)
 })
@@ -420,7 +447,7 @@ test('Spacer is a NOP and does not alter the state vector', async ({ page }) => 
   const LINE_Y = await getCircuitOriginY(page)
 
   const hSource = getPaletteGateCenter(cssWidth, 0)
-  const spacerSource = getPaletteGateCenter(cssWidth, 21)
+  const spacerSource = getPaletteGateCenter(cssWidth, 21, 'display')
   const targetX = LINE_LEFT_OFFSET + GATE_SIZE
   const targetX2 = targetX + SLOT_SPACING
   const targetY = LINE_Y
@@ -429,6 +456,11 @@ test('Spacer is a NOP and does not alter the state vector', async ({ page }) => 
   const superposition = [1 / Math.sqrt(2), 0, 1 / Math.sqrt(2), 0]
   await waitForStateVectorApprox(page, superposition)
 
+  const displayTab = getPaletteCategoryTabCenter(cssWidth, 'display')
+  if (displayTab) {
+    await page.mouse.click(box.x + displayTab.x, box.y + displayTab.y + 8)
+    await page.waitForTimeout(50)
+  }
   await dragPointer(page, spacerSource, { x: targetX2, y: targetY })
   await waitForStateVectorApprox(page, superposition)
 })

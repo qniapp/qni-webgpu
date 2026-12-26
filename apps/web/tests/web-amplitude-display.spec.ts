@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { getPaletteCategoryTabCenter } from '../test-support/palette-layout'
 import {
   DRAG_PREVIEW_FILL,
   dragPointer,
@@ -68,7 +69,12 @@ const sampleUnsnappedAmps1DragPixel = async (
   const canvas = page.locator('#egui-canvas')
   const box = await canvas.boundingBox()
   if (!box) throw new Error('expected egui canvas to be measurable')
-  const source = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX)
+  const displayTab = getPaletteCategoryTabCenter(box.width, 'display')
+  if (displayTab) {
+    await page.mouse.click(box.x + displayTab.x, box.y + displayTab.y + 8)
+    await page.waitForTimeout(50)
+  }
+  const source = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX, 'display')
   const target = { x: source.x + targetOffset.x, y: source.y + targetOffset.y }
   await dragPointer(page, source, target, 6, false)
   const samples = await sampleCanvasPixels(page, canvas, [
@@ -142,7 +148,12 @@ test.describe('Amplitude Display', () => {
     const canvas = page.locator('#egui-canvas')
     const box = await canvas.boundingBox()
     if (!box) throw new Error('expected egui canvas to be measurable')
-    const source = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX)
+    const displayTab = getPaletteCategoryTabCenter(box.width, 'display')
+    if (displayTab) {
+      await page.mouse.click(box.x + displayTab.x, box.y + displayTab.y + 8)
+      await page.waitForTimeout(50)
+    }
+    const source = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX, 'display')
     await dragPointer(page, source, { x: LINE_LEFT_OFFSET + GATE_SIZE, y: LINE_Y })
     await waitForHashCols(page, [['Amps1']])
 
@@ -156,7 +167,12 @@ test.describe('Amplitude Display', () => {
     const canvas = page.locator('#egui-canvas')
     const box = await canvas.boundingBox()
     if (!box) throw new Error('expected egui canvas to be measurable')
-    const center = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX)
+    const displayTab = getPaletteCategoryTabCenter(box.width, 'display')
+    if (displayTab) {
+      await page.mouse.click(box.x + displayTab.x, box.y + displayTab.y + 8)
+      await page.waitForTimeout(50)
+    }
+    const center = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX, 'display')
     const samples = await sampleCanvasPixels(page, canvas, [
       { name: 'tail', x: center.x + 8, y: center.y + 16 },
     ])
@@ -171,7 +187,12 @@ test.describe('Amplitude Display', () => {
     const canvas = page.locator('#egui-canvas')
     const box = await canvas.boundingBox()
     if (!box) throw new Error('expected egui canvas to be measurable')
-    const center = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX)
+    const displayTab = getPaletteCategoryTabCenter(box.width, 'display')
+    if (displayTab) {
+      await page.mouse.click(box.x + displayTab.x, box.y + displayTab.y + 8)
+      await page.waitForTimeout(50)
+    }
+    const center = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX, 'display')
     const samples = await sampleCanvasPixels(page, canvas, [
       { name: 'corner', x: center.x - 19, y: center.y - 19 },
     ])
@@ -186,7 +207,12 @@ test.describe('Amplitude Display', () => {
     const canvas = page.locator('#egui-canvas')
     const box = await canvas.boundingBox()
     if (!box) throw new Error('expected egui canvas to be measurable')
-    const center = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX)
+    const displayTab = getPaletteCategoryTabCenter(box.width, 'display')
+    if (displayTab) {
+      await page.mouse.click(box.x + displayTab.x, box.y + displayTab.y + 8)
+      await page.waitForTimeout(50)
+    }
+    const center = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX, 'display')
     const samples = await sampleCanvasPixels(page, canvas, [
       { name: 'frameEdge', x: center.x - 20, y: center.y },
     ])
@@ -201,7 +227,12 @@ test.describe('Amplitude Display', () => {
     const canvas = page.locator('#egui-canvas')
     const box = await canvas.boundingBox()
     if (!box) throw new Error('expected egui canvas to be measurable')
-    const center = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX)
+    const displayTab = getPaletteCategoryTabCenter(box.width, 'display')
+    if (displayTab) {
+      await page.mouse.click(box.x + displayTab.x, box.y + displayTab.y + 8)
+      await page.waitForTimeout(50)
+    }
+    const center = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX, 'display')
     const samples = await sampleCanvasPixels(page, canvas, [
       { name: 'nearCircle', x: center.x - 18, y: center.y },
     ])
@@ -278,7 +309,12 @@ test.describe('Amplitude Display', () => {
     const canvas = page.locator('#egui-canvas')
     const box = await canvas.boundingBox()
     if (!box) throw new Error('expected egui canvas to be measurable')
-    const source = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX)
+    const displayTab = getPaletteCategoryTabCenter(box.width, 'display')
+    if (displayTab) {
+      await page.mouse.click(box.x + displayTab.x, box.y + displayTab.y + 8)
+      await page.waitForTimeout(50)
+    }
+    const source = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX, 'display')
     await dragPointer(page, source, { x: source.x - 40, y: source.y }, 6, false)
     const samples = await sampleCanvasPixels(page, canvas, [
       { name: 'existingDisk', x: amplitudeCellCenterX(1, 0), y: LINE_Y },
@@ -296,7 +332,12 @@ test.describe('Amplitude Display', () => {
     const canvas = page.locator('#egui-canvas')
     const box = await canvas.boundingBox()
     if (!box) throw new Error('expected egui canvas to be measurable')
-    const source = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX)
+    const displayTab = getPaletteCategoryTabCenter(box.width, 'display')
+    if (displayTab) {
+      await page.mouse.click(box.x + displayTab.x, box.y + displayTab.y + 8)
+      await page.waitForTimeout(50)
+    }
+    const source = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX, 'display')
     await dragPointer(page, source, { x: LINE_LEFT_OFFSET + GATE_SIZE, y: LINE_Y }, 6, false)
     await waitForAmplitudeCell(page, 1, 0)
     const samples = await sampleCanvasPixels(page, canvas, [
@@ -315,7 +356,12 @@ test.describe('Amplitude Display', () => {
     const canvas = page.locator('#egui-canvas')
     const box = await canvas.boundingBox()
     if (!box) throw new Error('expected egui canvas to be measurable')
-    const source = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX)
+    const displayTab = getPaletteCategoryTabCenter(box.width, 'display')
+    if (displayTab) {
+      await page.mouse.click(box.x + displayTab.x, box.y + displayTab.y + 8)
+      await page.waitForTimeout(50)
+    }
+    const source = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX, 'display')
     await dragPointer(page, source, { x: LINE_LEFT_OFFSET + GATE_SIZE, y: LINE_Y }, 6, false)
     await waitForAmplitudeCell(page, 1, 0)
     const samples = await sampleCanvasPixels(
@@ -339,7 +385,12 @@ test.describe('Amplitude Display', () => {
     const canvas = page.locator('#egui-canvas')
     const box = await canvas.boundingBox()
     if (!box) throw new Error('expected egui canvas to be measurable')
-    const source = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX)
+    const displayTab = getPaletteCategoryTabCenter(box.width, 'display')
+    if (displayTab) {
+      await page.mouse.click(box.x + displayTab.x, box.y + displayTab.y + 8)
+      await page.waitForTimeout(50)
+    }
+    const source = getPaletteGateCenter(box.width, AMPLITUDE_PALETTE_INDEX, 'display')
     await dragPointer(page, source, { x: LINE_LEFT_OFFSET + GATE_SIZE, y: LINE_Y }, 6, false)
     await waitForAmplitudeCell(page, 1, 1)
     const samples = await sampleCanvasPixels(page, canvas, [

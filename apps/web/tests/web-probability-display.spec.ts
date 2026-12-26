@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { getPaletteCategoryTabCenter } from '../test-support/palette-layout'
 import {
   dragPointer,
   getCircuitOriginY,
@@ -1347,7 +1348,12 @@ test('Probability palette drop can resize to Probability3', async ({ page }) => 
   const box = await canvas.boundingBox()
   if (!box) throw new Error('expected egui canvas to be measurable')
   const cssWidth = box.width
-  const source = getPaletteGateCenter(cssWidth, PROBABILITY_PALETTE_INDEX)
+  const displayTab = getPaletteCategoryTabCenter(cssWidth, 'display')
+  if (displayTab) {
+    await page.mouse.click(box.x + displayTab.x, box.y + displayTab.y + EGUI_PANEL_MARGIN)
+    await page.waitForTimeout(50)
+  }
+  const source = getPaletteGateCenter(cssWidth, PROBABILITY_PALETTE_INDEX, 'display')
   const target = { x: LINE_LEFT_OFFSET + GATE_SIZE, y: LINE_Y }
   await dragPointer(page, source, target)
   await waitForHashCols(page, [['Probability']])
