@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { getPaletteGateCenter } from '../features/support/egui-helpers'
 import { buildDragOperation, getGateIndex } from '../test-support/agent-visual-command'
 
-for (const [id, x, y, token] of [[38, 491, 196, 'rzz'], [36, 923, 100, 'inc'], [37, 971, 100, 'dec']] as const) {
+for (const [id, x, y, token] of [[38, 467, 196, 'rzz'], [36, 947, 100, 'inc'], [37, 995, 100, 'dec']] as const) {
   test(`${token} palette helper occupies its xyz cell at 1280 px`, () => {
     assert.deepEqual(getPaletteGateCenter(1280, id), { x, y })
   })

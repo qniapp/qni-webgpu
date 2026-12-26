@@ -399,19 +399,19 @@ test('getPaletteGateCenter rounds within the central panel before adding its mar
 })
 
 test('getPaletteGateCenter places the detector after measurement on row three', () => {
-  assert.deepEqual(getPaletteGateCenter(1280, 26), { x: 779, y: 196 })
+  assert.deepEqual(getPaletteGateCenter(1280, 26), { x: 803, y: 196 })
 })
 
 test('getPaletteGateCenter places the sample display gate third in the right section', () => {
-  assert.deepEqual(getPaletteGateCenter(1280, 33), { x: 1125, y: 100 })
+  assert.deepEqual(getPaletteGateCenter(1280, 33), { x: 1149, y: 100 })
 })
 
 test('getPaletteGateCenter places zpar on the Z row', () => {
-  assert.deepEqual(getPaletteGateCenter(1280, 31), { x: 539, y: 196 })
+  assert.deepEqual(getPaletteGateCenter(1280, 31), { x: 515, y: 196 })
 })
 
 test('getPaletteGateCenter places xpar on the X row', () => {
-  assert.deepEqual(getPaletteGateCenter(1280, 32), { x: 539, y: 100 })
+  assert.deepEqual(getPaletteGateCenter(1280, 32), { x: 515, y: 100 })
 })
 
 test('sampleCanvasPixels passes screenshot bytes and css size into page evaluation', async () => {
@@ -503,7 +503,7 @@ test('getDragPreviewAboveStatePanelProbe preserves the current drag target contr
 
 export {}
 
-for (const [gateIndex, x, y, row] of [[13, 203, 148, 2], [14, 587, 100, 1], [15, 587, 148, 2], [31, 539, 196, 3], [32, 539, 100, 1], [52, 539, 148, 2], [17, 635, 196, 3], [18, 683, 196, 3], [39, 635, 100, 1], [40, 683, 100, 1], [41, 635, 148, 2], [42, 683, 148, 2], [19, 731, 196, 3], [26, 779, 196, 3], [34, 731, 100, 1], [35, 731, 148, 2], [22, 923, 148, 2], [23, 971, 148, 2], [21, 1029, 196, 3], [27, 827, 196, 3], [28, 875, 196, 3], [29, 827, 100, 1], [30, 875, 100, 1]] as const) {
+for (const [gateIndex, x, y, row] of [[13, 179, 148, 2], [14, 563, 196, 3], [15, 611, 196, 3], [55, 563, 100, 1], [56, 611, 100, 1], [57, 563, 148, 2], [58, 611, 148, 2], [31, 515, 196, 3], [32, 515, 100, 1], [52, 515, 148, 2], [17, 659, 196, 3], [18, 707, 196, 3], [39, 659, 100, 1], [40, 707, 100, 1], [41, 659, 148, 2], [42, 707, 148, 2], [19, 755, 196, 3], [26, 803, 196, 3], [34, 755, 100, 1], [35, 755, 148, 2], [22, 947, 148, 2], [23, 995, 148, 2], [21, 1053, 196, 3], [27, 851, 196, 3], [28, 899, 196, 3], [29, 851, 100, 1], [30, 899, 100, 1]] as const) {
   test(`palette helper locates gate ${gateIndex} in row ${row} at 1280 px`, () => {
     assert.deepEqual(getPaletteGateCenter(1280, gateIndex), { x, y })
   })

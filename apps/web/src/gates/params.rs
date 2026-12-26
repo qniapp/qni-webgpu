@@ -27,6 +27,10 @@ fn gate_matrix(kind: GateKind) -> GateMatrix {
         },
         GateKind::Control
         | GateKind::AntiControl
+        | GateKind::XControl
+        | GateKind::XAntiControl
+        | GateKind::YControl
+        | GateKind::YAntiControl
         | GateKind::ZParityControl
         | GateKind::XParityControl
         | GateKind::YParityControl => GateMatrix {

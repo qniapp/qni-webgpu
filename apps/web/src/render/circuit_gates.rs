@@ -324,7 +324,10 @@ impl QniApp {
                 }
             } else {
                 draw_gate_body(painter, body_rect, gate.kind, colors);
-                if gate.kind == GateKind::AntiControl {
+                if matches!(
+                    gate.kind,
+                    GateKind::AntiControl | GateKind::XAntiControl | GateKind::YAntiControl
+                ) {
                     painter.circle_filled(
                         gate_rect.center(),
                         ANTI_CONTROL_WIRE_MASK_RADIUS,

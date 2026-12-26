@@ -21,7 +21,7 @@ pub(crate) enum PaletteCategory {
 
 type CellSlot = (usize, usize, usize);
 
-const FULL_LEFT_COLUMNS: usize = 18;
+const FULL_LEFT_COLUMNS: usize = 19;
 const FULL_ROWS: usize = 3;
 
 const FULL_LEFT_CELLS: &[CellSlot] = &[
@@ -34,14 +34,15 @@ const FULL_LEFT_CELLS: &[CellSlot] = &[
     (10, 6, 0),
     (53, 7, 0),
     (32, 8, 0),
-    (14, 9, 0),
-    (39, 10, 0),
-    (40, 11, 0),
-    (34, 12, 0),
-    (29, 14, 0),
-    (30, 15, 0),
-    (36, 16, 0),
-    (37, 17, 0),
+    (55, 9, 0),
+    (56, 10, 0),
+    (39, 11, 0),
+    (40, 12, 0),
+    (34, 13, 0),
+    (29, 15, 0),
+    (30, 16, 0),
+    (36, 17, 0),
+    (37, 18, 0),
     (2, 0, 1),
     (13, 1, 1),
     (46, 2, 1),
@@ -51,14 +52,15 @@ const FULL_LEFT_CELLS: &[CellSlot] = &[
     (11, 6, 1),
     (54, 7, 1),
     (52, 8, 1),
-    (15, 9, 1),
-    (41, 10, 1),
-    (42, 11, 1),
-    (35, 12, 1),
-    (43, 14, 1),
-    (44, 15, 1),
-    (22, 16, 1),
-    (23, 17, 1),
+    (57, 9, 1),
+    (58, 10, 1),
+    (41, 11, 1),
+    (42, 12, 1),
+    (35, 13, 1),
+    (43, 15, 1),
+    (44, 16, 1),
+    (22, 17, 1),
+    (23, 18, 1),
     (3, 0, 2),
     (9, 1, 2),
     (5, 2, 2),
@@ -68,12 +70,14 @@ const FULL_LEFT_CELLS: &[CellSlot] = &[
     (12, 6, 2),
     (38, 7, 2),
     (31, 8, 2),
-    (17, 10, 2),
-    (18, 11, 2),
-    (19, 12, 2),
-    (26, 13, 2),
-    (27, 14, 2),
-    (28, 15, 2),
+    (14, 9, 2),
+    (15, 10, 2),
+    (17, 11, 2),
+    (18, 12, 2),
+    (19, 13, 2),
+    (26, 14, 2),
+    (27, 15, 2),
+    (28, 16, 2),
 ];
 
 const BASIC_TAB_CELLS: &[CellSlot] = &[
@@ -100,14 +104,18 @@ const ROTATION_TAB_CELLS: &[CellSlot] = &[
     (53, 1, 0),
     (48, 2, 0),
     (49, 3, 0),
+    (55, 4, 0),
     (32, 5, 0),
     (11, 0, 1),
     (54, 1, 1),
     (50, 2, 1),
     (51, 3, 1),
+    (57, 4, 1),
     (52, 5, 1),
     (12, 0, 2),
     (38, 1, 2),
+    (56, 2, 2),
+    (58, 3, 2),
     (31, 5, 2),
 ];
 
@@ -778,7 +786,7 @@ mod tests {
 
     #[test]
     fn desktop_full_palette_keeps_its_three_row_xyz_width() {
-        assert_eq!(Palette::Full.layout(DESKTOP).total_width, 1010.0);
+        assert_eq!(Palette::Full.layout(DESKTOP).total_width, 1058.0);
     }
 
     #[test]
@@ -791,7 +799,7 @@ mod tests {
                 layout.total_width + 2.0 * PALETTE_PADDING_X,
                 Palette::Full.panel_height(DESKTOP)
             ),
-            (1010.0, 136.0, 1042.0, 176.0)
+            (1058.0, 136.0, 1090.0, 176.0)
         );
     }
 
@@ -870,7 +878,7 @@ mod tests {
 
     #[test]
     fn comment_keeps_stable_id() {
-        assert_eq!(PALETTE_CIRCUIT_BLOCK_INDEX, 55);
+        assert_eq!(PALETTE_CIRCUIT_BLOCK_INDEX, 59);
     }
 
     #[test]
@@ -910,10 +918,10 @@ mod tests {
         assert_eq!(
             positions,
             [
-                Some(cell_pos(16, 0)),
                 Some(cell_pos(17, 0)),
-                Some(cell_pos(16, 1)),
+                Some(cell_pos(18, 0)),
                 Some(cell_pos(17, 1)),
+                Some(cell_pos(18, 1)),
             ]
         );
     }

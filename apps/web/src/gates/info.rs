@@ -412,6 +412,38 @@ impl GateKind {
                 ],
                 transitions: &[],
             },
+            GateKind::XControl => GateInfo {
+                name: "X Control Gate",
+                paragraphs: &[
+                    "Conditions on a qubit being in state |-⟩.",
+                    "Gates in the same step only apply to states meeting the condition.",
+                ],
+                transitions: &[],
+            },
+            GateKind::XAntiControl => GateInfo {
+                name: "X Anti Control Gate",
+                paragraphs: &[
+                    "Conditions on a qubit being in state |+⟩.",
+                    "Gates in the same step only apply to states meeting the condition.",
+                ],
+                transitions: &[],
+            },
+            GateKind::YControl => GateInfo {
+                name: "Y Control Gate",
+                paragraphs: &[
+                    "Conditions on a qubit being in state |-i⟩.",
+                    "Gates in the same step only apply to states meeting the condition.",
+                ],
+                transitions: &[],
+            },
+            GateKind::YAntiControl => GateInfo {
+                name: "Y Anti Control Gate",
+                paragraphs: &[
+                    "Conditions on a qubit being in state |i⟩.",
+                    "Gates in the same step only apply to states meeting the condition.",
+                ],
+                transitions: &[],
+            },
             GateKind::ZParityControl | GateKind::XParityControl | GateKind::YParityControl => {
                 GateInfo {
                     name: match self {
@@ -778,6 +810,34 @@ impl GateKind {
                         "同じ列のゲートは条件を満たす状態にだけ作用します。",
                     ],
                 ),
+                GateKind::XControl => (
+                    "X 制御ゲート",
+                    &[
+                        "量子ビットが |-⟩ のときを条件にします。",
+                        "同じ列のゲートは条件を満たす状態にだけ作用します。",
+                    ],
+                ),
+                GateKind::XAntiControl => (
+                    "X 反制御ゲート",
+                    &[
+                        "量子ビットが |+⟩ のときを条件にします。",
+                        "同じ列のゲートは条件を満たす状態にだけ作用します。",
+                    ],
+                ),
+                GateKind::YControl => (
+                    "Y 制御ゲート",
+                    &[
+                        "量子ビットが |-i⟩ のときを条件にします。",
+                        "同じ列のゲートは条件を満たす状態にだけ作用します。",
+                    ],
+                ),
+                GateKind::YAntiControl => (
+                    "Y 反制御ゲート",
+                    &[
+                        "量子ビットが |i⟩ のときを条件にします。",
+                        "同じ列のゲートは条件を満たす状態にだけ作用します。",
+                    ],
+                ),
                 GateKind::ZParityControl => (
                     "Z パリティ制御",
                     &[
@@ -1003,6 +1063,34 @@ impl GateKind {
                     "反控制门",
                     &[
                         "以量子比特为 |0⟩ 作为条件。",
+                        "同一列中的门仅作用于满足条件的状态。",
+                    ],
+                ),
+                GateKind::XControl => (
+                    "X 控制门",
+                    &[
+                        "以量子比特为 |-⟩ 作为条件。",
+                        "同一列中的门仅作用于满足条件的状态。",
+                    ],
+                ),
+                GateKind::XAntiControl => (
+                    "X 反控制门",
+                    &[
+                        "以量子比特为 |+⟩ 作为条件。",
+                        "同一列中的门仅作用于满足条件的状态。",
+                    ],
+                ),
+                GateKind::YControl => (
+                    "Y 控制门",
+                    &[
+                        "以量子比特为 |-i⟩ 作为条件。",
+                        "同一列中的门仅作用于满足条件的状态。",
+                    ],
+                ),
+                GateKind::YAntiControl => (
+                    "Y 反控制门",
+                    &[
+                        "以量子比特为 |i⟩ 作为条件。",
                         "同一列中的门仅作用于满足条件的状态。",
                     ],
                 ),

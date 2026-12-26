@@ -204,8 +204,8 @@ mod tests {
     }
 
     #[test]
-    fn full_palette_has_fourteen_pages() {
-        assert_eq!(carousel().page_count(), 14);
+    fn full_palette_has_fifteen_pages() {
+        assert_eq!(carousel().page_count(), 15);
     }
 
     #[test]
@@ -275,10 +275,10 @@ mod tests {
     }
 
     #[test]
-    fn fourteenth_page_is_amp_density_spacer_comment() {
+    fn fifteenth_page_is_amp_density_spacer_comment() {
         assert_eq!(
             (0..CAROUSEL_GATES_PER_PAGE)
-                .map(|slot| Palette::Full.carousel_entry(13 * CAROUSEL_GATES_PER_PAGE + slot))
+                .map(|slot| Palette::Full.carousel_entry(14 * CAROUSEL_GATES_PER_PAGE + slot))
                 .collect::<Vec<_>>(),
             vec![
                 Some(24),
@@ -423,14 +423,14 @@ mod tests {
         let carousel = carousel();
 
         assert_eq!(
-            carousel.hit_test(&Palette::Full, 13, carousel.slot_rect(3).center()),
+            carousel.hit_test(&Palette::Full, 14, carousel.slot_rect(3).center()),
             Some(CarouselHit::Gate(PALETTE_CIRCUIT_BLOCK_INDEX))
         );
     }
 
     #[test]
     fn next_on_last_page_stays() {
-        assert_eq!(carousel().page_after(13, CarouselHit::Next), 13);
+        assert_eq!(carousel().page_after(14, CarouselHit::Next), 14);
     }
 
     #[test]

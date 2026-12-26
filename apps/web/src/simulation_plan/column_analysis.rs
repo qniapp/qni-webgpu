@@ -95,10 +95,15 @@ impl<'a> SimulationColumnAnalysis<'a> {
                         .to_qubit_bit(qubits)
                         .expect("simulation column wires are within the register");
                     match gate.kind {
-                        GateKind::Control | GateKind::ZDetectControlReset => {
+                        GateKind::Control
+                        | GateKind::XControl
+                        | GateKind::YControl
+                        | GateKind::ZDetectControlReset => {
                             controls.add_control(bit);
                         }
-                        GateKind::AntiControl => controls.add_anti_control(bit),
+                        GateKind::AntiControl | GateKind::XAntiControl | GateKind::YAntiControl => {
+                            controls.add_anti_control(bit)
+                        }
                         _ => {}
                     }
                 }
@@ -115,6 +120,28 @@ impl<'a> SimulationColumnAnalysis<'a> {
     pub(crate) fn columns(&self) -> &[SimulationColumn<'a>] {
         &self.columns
     }
+}
+
+pub(crate) fn external_basis_controls<'a>(
+    gates: &[&'a PlacedGate],
+    qubits: QubitCount,
+) -> Vec<&'a PlacedGate> {
+    let mut basis_controls: Vec<&PlacedGate> = gates
+        .iter()
+        .copied()
+        .filter(|gate| {
+            matches!(
+                gate.kind,
+                GateKind::XControl
+                    | GateKind::XAntiControl
+                    | GateKind::YControl
+                    | GateKind::YAntiControl
+            )
+        })
+        .filter(|control| !resizable_span_covers(gates, control.wire.as_usize(), qubits))
+        .collect();
+    basis_controls.sort_by_key(|gate| gate.wire);
+    basis_controls
 }
 
 pub(crate) fn external_parity_controls<'a>(

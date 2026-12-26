@@ -9,6 +9,16 @@ from typing import Any, Callable
 
 CONTROL_TOKENS = {"•", "●", "control", "Control"}
 ANTI_CONTROL_TOKENS = {"◦", "○", "anti", "Anti"}
+X_CONTROL_TOKENS = {"•x", "⊖"}
+X_ANTI_CONTROL_TOKENS = {"◦x", "⊕"}
+Y_CONTROL_TOKENS = {"•y", "(/)"}
+Y_ANTI_CONTROL_TOKENS = {"◦y", "⊗"}
+BASIS_CONTROL_TOKENS = (
+    X_CONTROL_TOKENS
+    | X_ANTI_CONTROL_TOKENS
+    | Y_CONTROL_TOKENS
+    | Y_ANTI_CONTROL_TOKENS
+)
 EMPTY_TOKENS = {None, 1, "1", ""}
 AMPLITUDE_DISPLAY_RE = re.compile(r"^Amps(?:[1-9]|1[0-6])$")
 PROBABILITY_DISPLAY_RE = re.compile(r"^Probability(?:[1-9]|1[0-6])?$")
@@ -195,10 +205,14 @@ def apply_column_to_qiskit(
             continue
         if token in {"zpar", "xpar", "ypar"}:
             continue
-        if token in CONTROL_TOKENS:
+        if token in CONTROL_TOKENS or token in X_CONTROL_TOKENS or token in Y_CONTROL_TOKENS:
             controls.append(wire)
             continue
-        if token in ANTI_CONTROL_TOKENS:
+        if (
+            token in ANTI_CONTROL_TOKENS
+            or token in X_ANTI_CONTROL_TOKENS
+            or token in Y_ANTI_CONTROL_TOKENS
+        ):
             anti_controls.append(wire)
             continue
         if token == "Swap":
@@ -236,8 +250,18 @@ def apply_column_to_qiskit(
             raise CircuitBuildError(f"{name} span overlaps a ZDetectControlReset wire")
     for wire in detect_control_reset_wires:
         qc.measure(wire, wire)
+    basis_targets = column_basis_controls(column, qubits)
     parity_setup: list[tuple[str, int, int | None]] = []
     parity_uncompute: list[tuple[str, int, int | None]] = []
+    for wire, token in basis_targets:
+        if token in X_CONTROL_TOKENS or token in X_ANTI_CONTROL_TOKENS:
+            parity_setup.append(("h", wire, None))
+            parity_uncompute.append(("h", wire, None))
+        elif token in Y_CONTROL_TOKENS or token in Y_ANTI_CONTROL_TOKENS:
+            parity_setup.append(("sdg", wire, None))
+            parity_setup.append(("h", wire, None))
+            parity_uncompute.append(("s", wire, None))
+            parity_uncompute.append(("h", wire, None))
     for wire, token in parity_targets:
         if token == "xpar":
             parity_setup.append(("h", wire, None))
@@ -327,6 +351,29 @@ def apply_column_to_qiskit(
         basis[wire] = 0
     for operation, wire, target in reversed(parity_uncompute):
         apply_parity_step(qc, basis, operation, wire, target)
+
+def column_basis_controls(column: list[Any], qubits: int) -> list[tuple[int, str]]:
+    spans: list[tuple[int, int]] = []
+    basis_controls: list[tuple[int, str]] = []
+    for wire, raw in enumerate(column):
+        token = token_text(raw)
+        if token is None:
+            continue
+        if token in BASIS_CONTROL_TOKENS:
+            if wire >= qubits:
+                raise CircuitBuildError("basis control references a wire beyond qubits")
+            basis_controls.append((wire, token))
+        spec = parse_resizable_token(split_parametric(token)[0])
+        if spec is not None:
+            span = spec.span
+        elif is_readonly_display_token(token) and token != "Bloch":
+            suffix = re.search(r"\d+$", token)
+            span = int(suffix.group()) if suffix else 1
+        else:
+            continue
+        spans.append((wire, min(wire + span, qubits)))
+    return [(wire, token) for wire, token in basis_controls
+            if not any(start <= wire < end for start, end in spans)]
 
 def column_parity_targets(column: list[Any], qubits: int) -> list[tuple[int, str]]:
     spans: list[tuple[int, int]] = []

@@ -84,6 +84,10 @@ pub(crate) fn linearize_ops_with_params(
             match gate.kind {
                 GateKind::Control
                 | GateKind::AntiControl
+                | GateKind::XControl
+                | GateKind::XAntiControl
+                | GateKind::YControl
+                | GateKind::YAntiControl
                 | GateKind::ZDetectControlReset
                 | GateKind::ZParityControl
                 | GateKind::XParityControl
@@ -108,9 +112,30 @@ pub(crate) fn linearize_ops_with_params(
             }
         }
 
+        let basis_controls = super::column_analysis::external_basis_controls(column_gates, qubits);
         let parity_targets = super::column_analysis::external_parity_controls(column_gates, qubits);
         let mut parity_setup = Vec::new();
         let mut parity_uncompute = Vec::new();
+        for gate in &basis_controls {
+            let bit = gate
+                .wire
+                .to_qubit_bit(qubits)
+                .expect("column gates are within the register");
+            match gate.kind {
+                GateKind::XControl | GateKind::XAntiControl => {
+                    let h = gate_params(GateKind::H, bit, state_count);
+                    parity_setup.push(h);
+                    parity_uncompute.push(h);
+                }
+                GateKind::YControl | GateKind::YAntiControl => {
+                    parity_setup.push(gate_params(GateKind::SDagger, bit, state_count));
+                    parity_setup.push(gate_params(GateKind::H, bit, state_count));
+                    parity_uncompute.push(gate_params(GateKind::S, bit, state_count));
+                    parity_uncompute.push(gate_params(GateKind::H, bit, state_count));
+                }
+                _ => {}
+            }
+        }
         for gate in &parity_targets {
             let bit = gate
                 .wire
@@ -2515,5 +2540,42 @@ mod tests {
         let gates = flagged_gates(r#"{"cols":[["Rzz(π/2)","Rzz(π/2)","Rzz(π/2)"]]}"#);
         let ops = linearize_ops(&gates, qubit_count(3), 0);
         assert_eq!(ops.len(), 5);
+    }
+
+    #[test]
+    fn x_control_wraps_controlled_target_in_hadamard_basis_change() {
+        let gates = flagged_gates(r#"{"cols":[["•x","Z"]]}"#);
+        let ops = linearize_ops(&gates, qubit_count(2), 0);
+        assert!(matches!(
+            ops.as_slice(),
+            [
+                SimulationOp::ApplyGate(setup),
+                SimulationOp::ApplyGate(target),
+                SimulationOp::ApplyGate(uncompute),
+            ]
+            if setup.bit() == 0 && setup.control_mask() == 0
+                && target.bit() == 1 && target.control_mask() == 1 && target.control_value() == 1
+                && uncompute.bit() == 0 && uncompute.control_mask() == 0
+                && setup.matrix() == uncompute.matrix()
+        ));
+    }
+
+    #[test]
+    fn y_anti_control_wraps_controlled_target_in_y_basis_change() {
+        let gates = flagged_gates(r#"{"cols":[["◦y","X"]]}"#);
+        let ops = linearize_ops(&gates, qubit_count(2), 0);
+        assert!(matches!(
+            ops.as_slice(),
+            [
+                SimulationOp::ApplyGate(sdg),
+                SimulationOp::ApplyGate(h1),
+                SimulationOp::ApplyGate(target),
+                SimulationOp::ApplyGate(h2),
+                SimulationOp::ApplyGate(s),
+            ]
+            if sdg.bit() == 0 && h1.bit() == 0
+                && target.bit() == 1 && target.control_mask() == 1 && target.control_value() == 0
+                && h2.bit() == 0 && s.bit() == 0
+        ));
     }
 }

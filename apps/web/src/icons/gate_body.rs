@@ -138,6 +138,10 @@ fn is_frameless(kind: GateKind) -> bool {
         kind,
         GateKind::Control
             | GateKind::AntiControl
+            | GateKind::XControl
+            | GateKind::XAntiControl
+            | GateKind::YControl
+            | GateKind::YAntiControl
             | GateKind::Swap
             | GateKind::Spacer
             | GateKind::ZDetectControlReset
@@ -160,7 +164,16 @@ fn draw_gate_icon_colored(
         } else {
             colors.label
         }
-    } else if kind == GateKind::Control || kind == GateKind::AntiControl || kind == GateKind::Swap {
+    } else if matches!(
+        kind,
+        GateKind::Control
+            | GateKind::AntiControl
+            | GateKind::XControl
+            | GateKind::XAntiControl
+            | GateKind::YControl
+            | GateKind::YAntiControl
+            | GateKind::Swap
+    ) {
         fill
     } else if kind == GateKind::BlochDisplay {
         colors.bloch_sphere_lines

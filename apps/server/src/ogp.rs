@@ -332,6 +332,10 @@ fn parse_token(token: &str, wire: usize) -> ParsedCell {
     match head {
         "•" => make(CellKind::Control, 1, "", None, None, None, None),
         "◦" => make(CellKind::AntiControl, 1, "", None, None, None, None),
+        "•x" | "⊖" => make(CellKind::Control, 1, "X", None, None, None, None),
+        "◦x" | "⊕" => make(CellKind::AntiControl, 1, "X", None, None, None, None),
+        "•y" | "(/)" => make(CellKind::Control, 1, "Y", None, None, None, None),
+        "◦y" | "⊗" => make(CellKind::AntiControl, 1, "Y", None, None, None, None),
         "Swap" => make(CellKind::Swap, 1, "", None, None, None, None),
         "X" => make(CellKind::NotX, 1, "X", Some(ICON_PLUS), None, None, None),
         "H" => make(CellKind::Standard, 1, "H", Some(ICON_H), None, None, None),
@@ -1053,6 +1057,15 @@ fn draw_cell(
             s.push_str(&format!(
                 r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="{r:.1}" fill="{COLOR_CYAN_400}" />"##
             ));
+            if !cell.label.is_empty() {
+                let lx = gx + 35.5 * icon_scale;
+                let ly = gy + 12.5 * icon_scale;
+                let fs = 13.0 * icon_scale;
+                s.push_str(&format!(
+                    r##"<text x="{lx:.1}" y="{ly:.1}" text-anchor="middle" dominant-baseline="central" font-family="Geist, sans-serif" font-size="{fs:.1}" font-weight="600" fill="{COLOR_CYAN_400}">{}</text>"##,
+                    xml_escape(&cell.label)
+                ));
+            }
         }
         CellKind::AntiControl => {
             let r = 5.0 * icon_scale;
@@ -1060,6 +1073,15 @@ fn draw_cell(
             s.push_str(&format!(
                 r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="{r:.1}" fill="{COLOR_BG_2}" stroke="{COLOR_CYAN_400}" stroke-width="{sw:.1}" />"##
             ));
+            if !cell.label.is_empty() {
+                let lx = gx + 35.5 * icon_scale;
+                let ly = gy + 12.5 * icon_scale;
+                let fs = 13.0 * icon_scale;
+                s.push_str(&format!(
+                    r##"<text x="{lx:.1}" y="{ly:.1}" text-anchor="middle" dominant-baseline="central" font-family="Geist, sans-serif" font-size="{fs:.1}" font-weight="600" fill="{COLOR_CYAN_400}">{}</text>"##,
+                    xml_escape(&cell.label)
+                ));
+            }
         }
         CellKind::Swap => {
             let sw = 4.0 * icon_scale;
