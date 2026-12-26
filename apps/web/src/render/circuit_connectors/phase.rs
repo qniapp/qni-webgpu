@@ -601,6 +601,8 @@ fn control_connection_sides(column: &AnalyzedColumn<'_>, gate: &PlacedGate) -> C
                     | GateKind::YControl
                     | GateKind::YAntiControl
                     | GateKind::ZDetectControlReset
+                    | GateKind::XDetectControlReset
+                    | GateKind::YDetectControlReset
                     | GateKind::ZParityControl
                     | GateKind::XParityControl
                     | GateKind::YParityControl
@@ -623,6 +625,8 @@ fn control_connection_sides(column: &AnalyzedColumn<'_>, gate: &PlacedGate) -> C
                     | GateKind::YControl
                     | GateKind::YAntiControl
                     | GateKind::ZDetectControlReset
+                    | GateKind::XDetectControlReset
+                    | GateKind::YDetectControlReset
                     | GateKind::ZParityControl
                     | GateKind::XParityControl
                     | GateKind::YParityControl

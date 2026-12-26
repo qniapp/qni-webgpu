@@ -580,6 +580,24 @@ impl GateKind {
                 ],
                 transitions: &[],
             },
+            GateKind::XDetectControlReset => GateInfo {
+                name: "X Detect-Control-Reset",
+                paragraphs: &[
+                    "Samples X at the start of the column.",
+                    "Controls operations in this column when the result is |-⟩, then resets to |+⟩ at the end.",
+                    "Measurement gates ignore controls. Display blocks show conditional results.",
+                ],
+                transitions: &[],
+            },
+            GateKind::YDetectControlReset => GateInfo {
+                name: "Y Detect-Control-Reset",
+                paragraphs: &[
+                    "Samples Y at the start of the column.",
+                    "Controls operations in this column when the result is |-i⟩, then resets to |i⟩ at the end.",
+                    "Measurement gates ignore controls. Display blocks show conditional results.",
+                ],
+                transitions: &[],
+            },
             GateKind::PostSelectOff => GateInfo {
                 name: "Postselect |0⟩",
                 paragraphs: &["Keeps only the |0⟩ outcome and renormalizes the surviving state."],
@@ -932,6 +950,22 @@ impl GateKind {
                         "測定ゲートは制御を無視します。表示ブロックは条件付き結果を表示します。",
                     ],
                 ),
+                GateKind::XDetectControlReset => (
+                    "X 検出・制御・リセット",
+                    &[
+                        "列の先頭で X 基底を標本測定します。",
+                        "結果が |-⟩ のとき同じ列の操作を制御し、列の終端で |+⟩ にリセットします。",
+                        "測定ゲートは制御を無視します。表示ブロックは条件付き結果を表示します。",
+                    ],
+                ),
+                GateKind::YDetectControlReset => (
+                    "Y 検出・制御・リセット",
+                    &[
+                        "列の先頭で Y 基底を標本測定します。",
+                        "結果が |-i⟩ のとき同じ列の操作を制御し、列の終端で |i⟩ にリセットします。",
+                        "測定ゲートは制御を無視します。表示ブロックは条件付き結果を表示します。",
+                    ],
+                ),
                 GateKind::PostSelectOff => (
                     "|0⟩ 事後選択",
                     &["|0⟩ の結果だけを残し、生存状態を正規化します。"],
@@ -1175,6 +1209,22 @@ impl GateKind {
                     &[
                         "在该列开始时按 Z 基采样。",
                         "结果为 1 时控制同列操作，并在列末尾重置为 |0⟩。",
+                        "测量门会忽略控制。显示块会展示条件结果。",
+                    ],
+                ),
+                GateKind::XDetectControlReset => (
+                    "X 检测-控制-重置",
+                    &[
+                        "在该列开始时按 X 基采样。",
+                        "结果为 |-⟩ 时控制同列操作，并在列末尾重置为 |+⟩。",
+                        "测量门会忽略控制。显示块会展示条件结果。",
+                    ],
+                ),
+                GateKind::YDetectControlReset => (
+                    "Y 检测-控制-重置",
+                    &[
+                        "在该列开始时按 Y 基采样。",
+                        "结果为 |-i⟩ 时控制同列操作，并在列末尾重置为 |i⟩。",
                         "测量门会忽略控制。显示块会展示条件结果。",
                     ],
                 ),

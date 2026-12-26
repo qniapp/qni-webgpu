@@ -74,7 +74,12 @@ fn draw_gate_body_with_fill(
             fill,
         );
     }
-    if kind == GateKind::ZDetectControlReset {
+    if matches!(
+        kind,
+        GateKind::ZDetectControlReset
+            | GateKind::XDetectControlReset
+            | GateKind::YDetectControlReset
+    ) {
         let color = if grabbed { colors.label } else { fill };
         draw_gate_icon(painter, gate_rect, kind, color, colors, grabbed);
         return;
@@ -150,6 +155,8 @@ fn is_frameless(kind: GateKind) -> bool {
             | GateKind::Swap
             | GateKind::Spacer
             | GateKind::ZDetectControlReset
+            | GateKind::XDetectControlReset
+            | GateKind::YDetectControlReset
     ) || kind.is_write()
         || kind.is_sampled_measurement()
         || kind.is_postselection()

@@ -192,7 +192,7 @@ def apply_column_to_qiskit(
     rzz_targets: list[tuple[int, str, float]] = []
     measurement_wires: list[int] = []
     detector_targets: list[tuple[int, str]] = []
-    detect_control_reset_wires: list[int] = []
+    detect_control_reset_wires: list[tuple[int, str]] = []
     parity_targets = column_parity_targets(column, qubits)
     has_readonly_display = False
     deferred: list[tuple[int, str]] = []
@@ -205,10 +205,10 @@ def apply_column_to_qiskit(
             measurement_names[wire] = write_name
         if condition_name is not None:
             conditions[wire] = condition_name
-        if token == "ZDetectControlReset":
+        if token in {"ZDetectControlReset", "XDetectControlReset", "YDetectControlReset"}:
             if wire >= qubits:
-                raise CircuitBuildError("ZDetectControlReset references a wire beyond qubits")
-            detect_control_reset_wires.append(wire)
+                raise CircuitBuildError(f"{token} references a wire beyond qubits")
+            detect_control_reset_wires.append((wire, token))
             controls.append(wire)
             continue
         if token in {"zpar", "xpar", "ypar"}:
@@ -252,11 +252,16 @@ def apply_column_to_qiskit(
         spec = parse_resizable_token(split_parametric(token)[0])
         if spec is not None and any(
             wire <= detector < wire + spec.span
-            for detector in detect_control_reset_wires
+            for detector, _ in detect_control_reset_wires
         ):
             name = "QFT" if isinstance(spec, QftSpec) else "arithmetic"
             raise CircuitBuildError(f"{name} span overlaps a ZDetectControlReset wire")
-    for wire in detect_control_reset_wires:
+    for wire, dcr_token in detect_control_reset_wires:
+        if dcr_token == "XDetectControlReset":
+            qc.h(wire)
+        elif dcr_token == "YDetectControlReset":
+            qc.sdg(wire)
+            qc.h(wire)
         qc.measure(wire, wire)
     basis_targets = column_basis_controls(column, qubits)
     parity_setup: list[tuple[str, int, int | None]] = []
@@ -354,9 +359,17 @@ def apply_column_to_qiskit(
             qc.s(wire)
     if save_displays is not None:
         save_displays()
-    for wire in detect_control_reset_wires:
+    for wire, dcr_token in detect_control_reset_wires:
         qc.reset(wire)
-        basis[wire] = 0
+        if dcr_token == "XDetectControlReset":
+            qc.h(wire)
+            basis[wire] = None
+        elif dcr_token == "YDetectControlReset":
+            qc.h(wire)
+            qc.s(wire)
+            basis[wire] = None
+        else:
+            basis[wire] = 0
     for operation, wire, target in reversed(parity_uncompute):
         apply_parity_step(qc, basis, operation, wire, target)
 

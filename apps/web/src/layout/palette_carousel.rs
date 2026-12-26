@@ -275,12 +275,17 @@ mod tests {
     }
 
     #[test]
-    fn sixteenth_page_has_spacer_and_comment_block() {
+    fn sixteenth_page_is_amp_density_spacer_comment() {
         assert_eq!(
             (0..CAROUSEL_GATES_PER_PAGE)
                 .map(|slot| Palette::Full.carousel_entry(15 * CAROUSEL_GATES_PER_PAGE + slot))
                 .collect::<Vec<_>>(),
-            vec![Some(21), Some(PALETTE_CIRCUIT_BLOCK_INDEX), None, None]
+            vec![
+                Some(24),
+                Some(25),
+                Some(21),
+                Some(PALETTE_CIRCUIT_BLOCK_INDEX)
+            ]
         );
     }
 
@@ -418,7 +423,7 @@ mod tests {
         let carousel = carousel();
 
         assert_eq!(
-            carousel.hit_test(&Palette::Full, 15, carousel.slot_rect(1).center()),
+            carousel.hit_test(&Palette::Full, 15, carousel.slot_rect(3).center()),
             Some(CarouselHit::Gate(PALETTE_CIRCUIT_BLOCK_INDEX))
         );
     }

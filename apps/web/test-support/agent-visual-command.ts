@@ -198,6 +198,10 @@ const GATE_ALIASES = new Map([
   ['phasegradient', 60],
   ['phase-gradient', 60],
   ['grad', 60],
+  ['xdetectcontrolreset', 61],
+  ['x-dcr', 61],
+  ['ydetectcontrolreset', 62],
+  ['y-dcr', 62],
 ])
 
 const normalizeGateName = (gate: unknown): string => String(gate || '').trim().toLowerCase()
