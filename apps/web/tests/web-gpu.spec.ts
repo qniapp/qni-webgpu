@@ -323,6 +323,58 @@ test('GPU measurement digit follows snapped drag placement before drop', async (
   })
 })
 
+test('GPU Bell pair measurements resample correlated 00 and 11 outcomes while dragging across slots', async ({ page }) => {
+  await page.goto(
+    '/#' + encodeURIComponent(JSON.stringify({ cols: [['|0>', '|0>'], ['H'], ['•', 'X'], ['Measure'], [1, 'Measure']] })),
+  )
+  await waitForStartupReady(page, { waitForStateVector: true })
+
+  let initialReady = false
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    if ((await readMeasurementOutcomes(page)).length === 2) {
+      initialReady = true
+      break
+    }
+    await page.waitForTimeout(50)
+  }
+  if (!initialReady) throw new Error('Bell measurement outcomes did not initialize before drag')
+
+  const LINE_Y = await getCircuitOriginY(page)
+  const col4X = UI_CONSTANTS.LINE_LEFT_OFFSET + UI_CONSTANTS.GATE_SIZE + 4 * UI_CONSTANTS.SLOT_SPACING
+  const col3X = col4X - UI_CONSTANTS.SLOT_SPACING
+  const wire1Y = LINE_Y + UI_CONSTANTS.LINE_GAP
+
+  await page.mouse.move(col4X, wire1Y)
+  await page.mouse.down()
+
+  let correlated = true
+  let sawZero = false
+  let sawOne = false
+  for (let hop = 0; hop < 24 && !(sawZero && sawOne); hop += 1) {
+    const targetX = hop % 2 === 0 ? col3X : col4X
+    await page.mouse.move(targetX, wire1Y, { steps: 4 })
+    await page.waitForTimeout(80)
+    const outcomes = (await readMeasurementOutcomes(page)).map(({ outcome }) => outcome)
+    if (outcomes.length !== 2) {
+      correlated = false
+      break
+    }
+    if (outcomes[0] !== outcomes[1]) {
+      correlated = false
+      break
+    }
+    if (outcomes[0] === 0) sawZero = true
+    if (outcomes[0] === 1) sawOne = true
+  }
+  await page.mouse.up()
+
+  expect({ correlated, sawZero, sawOne }).toEqual({
+    correlated: true,
+    sawZero: true,
+    sawOne: true,
+  })
+})
+
 test('GPU display readouts and state vector follow snapped palette gate before drop', async ({ page }) => {
   await page.goto('/#' + encodeURIComponent(JSON.stringify({
     cols: [[], ['Bloch'], ['Probability'], ['Amps1'], ['Density']],

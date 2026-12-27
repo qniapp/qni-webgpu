@@ -119,6 +119,7 @@ impl DragController {
                 || state_count_changed)
         {
             app.dragging_live_gpu_plan_touched = true;
+            app.resample_measurements();
             app.gpu_plan.mark_live_drag_dirty();
         }
     }

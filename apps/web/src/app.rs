@@ -288,19 +288,10 @@ impl QniApp {
             exec_mode_keyboard_focus: false,
             external_gpu: external_gpu::ExternalGpuSession::default(),
             gpu_plan: GpuPlanState::default(),
-            measurement_seed: {
-                #[cfg(target_arch = "wasm32")]
-                {
-                    if matches!(mode, AppMode::Embed { .. }) {
-                        RunnerMeasurementSeed::new((js_sys::Math::random() * 4294967296.0) as u32)
-                    } else {
-                        RunnerMeasurementSeed::new(0)
-                    }
-                }
-                #[cfg(not(target_arch = "wasm32"))]
-                {
-                    RunnerMeasurementSeed::new(0)
-                }
+            measurement_seed: if matches!(mode, AppMode::Embed { .. }) {
+                RunnerMeasurementSeed::random()
+            } else {
+                RunnerMeasurementSeed::new(0)
             },
             last_content_rect: None,
             drag_cursor_pos: None,
@@ -318,6 +309,10 @@ impl QniApp {
         app.breakpoint_step = app.initial_breakpoint_step(app.step_count());
         app.maybe_load_japanese_font(&cc.egui_ctx);
         app
+    }
+
+    pub(crate) fn resample_measurements(&mut self) {
+        self.measurement_seed = self.measurement_seed.resample();
     }
 
     pub(crate) fn needs_japanese_font(&self) -> bool {

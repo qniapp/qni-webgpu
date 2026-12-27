@@ -19,6 +19,33 @@ impl RunnerMeasurementSeed {
         Self(seed)
     }
 
+    pub(crate) fn random() -> Self {
+        #[cfg(target_arch = "wasm32")]
+        {
+            Self((js_sys::Math::random() * 4294967296.0) as u32)
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            Self(0)
+        }
+    }
+
+    pub(crate) fn resample(self) -> Self {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let next = Self::random();
+            if next == self {
+                Self(self.0.wrapping_add(1))
+            } else {
+                next
+            }
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            Self(self.0.wrapping_add(1))
+        }
+    }
+
     const fn bits(self) -> u32 {
         self.0
     }
@@ -373,5 +400,11 @@ mod tests {
             bytemuck::cast_slice::<_, u32>(&packed.measure_collapse),
             &[2, 8, 3, 0, 3, 1, 0, 0]
         );
+    }
+
+    #[test]
+    fn resample_changes_runner_measurement_seed() {
+        let initial = RunnerMeasurementSeed::new(0);
+        assert_ne!(initial.resample(), initial);
     }
 }
