@@ -148,11 +148,7 @@ impl SpanResizeHandles {
             if !self.edge_available(edge) && !active {
                 continue;
             }
-            let bg = if hovered || active {
-                colors.span_resize_handle_bg_hover
-            } else {
-                colors.span_resize_handle_bg
-            };
+            let bg = span_resize_handle_color(colors, hovered, active);
             let scale = if active {
                 1.25
             } else if hovered {
@@ -169,6 +165,20 @@ impl SpanResizeHandles {
                 alpha,
             );
         }
+    }
+}
+
+pub(crate) fn span_resize_handle_color(
+    colors: &Colors,
+    hovered: bool,
+    active: bool,
+) -> egui::Color32 {
+    if active {
+        colors.drag_fill
+    } else if hovered {
+        colors.span_resize_handle_bg_hover
+    } else {
+        colors.span_resize_handle_bg
     }
 }
 
@@ -540,6 +550,33 @@ mod tests {
         assert_eq!(
             span_resize_handle_rect(rect, SpanResizeEdge::Bottom).width(),
             192.0
+        );
+    }
+
+    #[test]
+    fn active_span_resize_handle_uses_drag_fill() {
+        let colors = Colors::new();
+        assert_eq!(
+            span_resize_handle_color(&colors, true, true),
+            colors.drag_fill
+        );
+    }
+
+    #[test]
+    fn hovered_span_resize_handle_uses_hover_bg() {
+        let colors = Colors::new();
+        assert_eq!(
+            span_resize_handle_color(&colors, true, false),
+            colors.span_resize_handle_bg_hover
+        );
+    }
+
+    #[test]
+    fn idle_span_resize_handle_uses_default_bg() {
+        let colors = Colors::new();
+        assert_eq!(
+            span_resize_handle_color(&colors, false, false),
+            colors.span_resize_handle_bg
         );
     }
 
