@@ -141,12 +141,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn standalone_state_panel_hides_restart_button_for_deterministic_circuit() {
+    fn standalone_state_panel_shows_restart_button_for_deterministic_circuit() {
         let ctx = egui::Context::default();
         let app = QniApp::new(&eframe::CreationContext::_new_kittest(ctx));
         let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
         assert!(
-            !app.state_panel_layout(screen_rect, app.state_count())
+            app.state_panel_layout(screen_rect, app.state_count())
                 .show_restart_button
         );
     }
