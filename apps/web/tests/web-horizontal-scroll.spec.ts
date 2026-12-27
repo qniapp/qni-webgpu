@@ -52,6 +52,7 @@ test('wide circuit shows bottom scrollbar and chevron buttons that scroll cleanl
   expect(initial).not.toBeNull()
   expect(initial!.maxScroll).toBeGreaterThan(200)
   expect(initial!.scroll).toBeLessThan(1)
+  expect(initial!.track.bottom).toBeGreaterThan(600)
   expect(initial!.leftButton).toBeNull()
   expect(initial!.rightButton).not.toBeNull()
 
