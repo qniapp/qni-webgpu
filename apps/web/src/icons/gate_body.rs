@@ -51,7 +51,7 @@ pub(crate) fn draw_gate_body_rotated(
         local_rect,
         kind,
         colors,
-        colors.gate_fill(kind),
+        colors.box_fill,
         false,
     );
 }
@@ -86,7 +86,7 @@ pub(crate) fn draw_gate_glyph_rotated(
     rotated_cw: bool,
 ) {
     let (gate_painter, local_rect) = gate_painter_and_rect(painter, gate_rect, rotated_cw);
-    let fill = colors.gate_fill(kind);
+    let fill = colors.box_fill;
     draw_gate_icon_colored(&gate_painter, local_rect, kind, colors, fill, false);
     draw_gate_corner_badge(&gate_painter, local_rect, kind, fill, colors);
 }
