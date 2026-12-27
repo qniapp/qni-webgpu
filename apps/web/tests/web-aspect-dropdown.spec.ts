@@ -27,7 +27,7 @@ type AspectGeometry = {
 const FLEXOKI_BG: CanvasPixel = [255, 252, 240, 255]
 const FLEXOKI_BG_2: CanvasPixel = [242, 240, 229, 255]
 const FLEXOKI_UI_2: CanvasPixel = [218, 216, 206, 255]
-const ASPECT_TRIGGER = { x: 705, y: 552 }
+const ASPECT_TRIGGER = { x: 673, y: 552 }
 
 const readAspectGeometry = async (page: Page): Promise<AspectGeometry | null> =>
   page.evaluate(() => {

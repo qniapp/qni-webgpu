@@ -122,11 +122,92 @@ impl QniApp {
             && crate::render::restart_button::interact(
                 ui,
                 state_frame.layout.restart_rect(self.state_panel.offset),
+                self.locale,
             )
         {
             if let Some(callback) = &self.on_restart {
                 callback();
+            } else {
+                self.resample_measurements();
+                self.gpu_plan.mark_dirty();
+                ctx.request_repaint();
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn standalone_state_panel_shows_restart_button() {
+        let ctx = egui::Context::default();
+        let app = QniApp::new(&eframe::CreationContext::_new_kittest(ctx));
+        let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
+        assert!(
+            app.state_panel_layout(screen_rect, app.state_count())
+                .show_restart_button
+        );
+    }
+
+    #[test]
+    fn clicking_standalone_restart_button_resamples_measurements_and_marks_dirty() {
+        let ctx = egui::Context::default();
+        let mut app = QniApp::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+        let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
+        let initial_seed = app.measurement_seed();
+        app.gpu_plan.mark_clean_for(app.state_count());
+        let state_frame = app.prepare_state_panel_frame(screen_rect);
+        let center = state_frame
+            .layout
+            .restart_rect(app.state_panel.offset)
+            .center();
+        let run = |app: &mut QniApp, events: Vec<egui::Event>| {
+            let _ = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(screen_rect),
+                    events,
+                    ..Default::default()
+                },
+                |ui| {
+                    egui::CentralPanel::default().show(ui, |ui| {
+                        app.process_state_panel_interactions(&ctx, ui, screen_rect, &state_frame);
+                    });
+                },
+            );
+        };
+        run(&mut app, vec![]);
+        run(
+            &mut app,
+            vec![
+                egui::Event::PointerMoved(center),
+                egui::Event::PointerButton {
+                    pos: center,
+                    button: egui::PointerButton::Primary,
+                    pressed: true,
+                    modifiers: egui::Modifiers::NONE,
+                },
+            ],
+        );
+        run(
+            &mut app,
+            vec![
+                egui::Event::PointerMoved(center),
+                egui::Event::PointerButton {
+                    pos: center,
+                    button: egui::PointerButton::Primary,
+                    pressed: false,
+                    modifiers: egui::Modifiers::NONE,
+                },
+            ],
+        );
+        assert_eq!(
+            (
+                app.measurement_seed() != initial_seed,
+                app.gpu_plan.needs_recompute_for(app.state_count())
+            ),
+            (true, true)
+        );
     }
 }

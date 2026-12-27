@@ -1,17 +1,25 @@
 use crate::colors::Colors;
+use crate::locale::Locale;
 use eframe::egui;
 
 pub(crate) fn id() -> egui::Id {
     egui::Id::new("embed-restart")
 }
 
-pub(crate) fn interact(ui: &mut egui::Ui, rect: egui::Rect) -> bool {
+fn label(locale: Locale) -> &'static str {
+    match locale {
+        Locale::Ja => "量子回路を実行",
+        Locale::En => "Run quantum circuit",
+        Locale::Zh => "执行量子电路",
+    }
+}
+
+pub(crate) fn interact(ui: &mut egui::Ui, rect: egui::Rect, locale: Locale) -> bool {
+    let text = label(locale);
     let response = ui.interact(rect, id(), egui::Sense::click());
-    response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "量子回路を実行")
-    });
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, text));
     response
-        .on_hover_text("量子回路を実行")
+        .on_hover_text(text)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .clicked()
 }

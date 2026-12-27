@@ -311,6 +311,10 @@ impl QniApp {
         app
     }
 
+    pub(crate) fn measurement_seed(&self) -> RunnerMeasurementSeed {
+        self.measurement_seed
+    }
+
     pub(crate) fn resample_measurements(&mut self) {
         self.measurement_seed = self.measurement_seed.resample();
     }

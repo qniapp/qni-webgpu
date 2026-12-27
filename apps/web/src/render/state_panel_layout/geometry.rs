@@ -105,7 +105,8 @@ impl QniApp {
         );
 
         StatePanelLayout {
-            show_restart_button: self.on_restart.is_some(),
+            show_restart_button: matches!(self.mode, AppMode::Standalone)
+                || self.on_restart.is_some(),
             state_count,
             qubits,
             columns,
