@@ -1,6 +1,7 @@
 use eframe::egui;
 
 use super::{CircuitFrameState, StatePanelFrameState};
+use crate::app::entrance::{panel_slide_offsets, user_input_skips_entrance, ENTRANCE_EDGE_PAD};
 use crate::app::QniApp;
 use crate::colors::Colors;
 use crate::shared::now_seconds;
@@ -42,14 +43,38 @@ impl QniApp {
                 }),
             );
         }
-        self.draw_palette(&overlay_painter, screen_rect, colors);
+        let entrance_progress = self
+            .entrance
+            .advance(now_seconds(), user_input_skips_entrance(ctx));
+        if !self.entrance.is_finished() {
+            ctx.request_repaint();
+        }
+        let palette_travel = if self.orientation.is_vertical() {
+            crate::constants::CAROUSEL_PADDING_TOP
+                + crate::constants::CAROUSEL_GATE_SIZE
+                + crate::constants::CAROUSEL_DOT_TOP_GAP
+                + crate::constants::CAROUSEL_DOT_SIZE
+                + crate::constants::CAROUSEL_PADDING_BOTTOM
+                + ENTRANCE_EDGE_PAD
+        } else {
+            self.palette.panel_height(screen_rect.width()) + ENTRANCE_EDGE_PAD
+        };
+        let state_travel = state_frame.layout.state_rect.height() + ENTRANCE_EDGE_PAD;
+        let (palette_slide_y, state_slide_y) = panel_slide_offsets(
+            entrance_progress,
+            self.orientation.is_vertical(),
+            palette_travel,
+            state_travel,
+        );
+        let palette_screen_rect = screen_rect.translate(egui::vec2(0.0, palette_slide_y));
+        self.draw_palette(&overlay_painter, palette_screen_rect, colors);
         if self.state_panel_visible() {
             let svp_t0 = now_seconds();
             self.draw_state_vector(
                 &overlay_painter,
                 colors,
                 &state_frame.layout,
-                self.state_panel.offset,
+                self.state_panel.offset + egui::vec2(0.0, state_slide_y),
                 state_frame.layout.handle_height,
                 screen_rect,
                 target_format,

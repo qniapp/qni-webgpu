@@ -6,6 +6,7 @@ mod drag_controller;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod edit_toolbar_tests;
 mod embed;
+pub(crate) mod entrance;
 pub(crate) mod exec_mode;
 mod external_gpu;
 mod fps_hud;
@@ -119,6 +120,7 @@ pub(crate) struct QniApp {
     drag_repaint_deadline: Option<f64>,
     drag_repaint_pending: bool,
     startup_repaint_until: f64,
+    pub(crate) entrance: entrance::EntranceMotion,
     pointer_was_down: bool,
     fps_hud_visible: bool,
     fps_hud_history: VecDeque<f32>,
@@ -298,6 +300,9 @@ impl QniApp {
             drag_repaint_deadline: None,
             drag_repaint_pending: false,
             startup_repaint_until: now_seconds() + 0.5,
+            entrance: entrance::EntranceMotion::new(
+                matches!(mode, AppMode::Standalone) && !entrance::prefers_reduced_motion(),
+            ),
             pointer_was_down: false,
             fps_hud_visible: false,
             fps_hud_history: VecDeque::with_capacity(120),
