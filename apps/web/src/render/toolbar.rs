@@ -145,7 +145,7 @@ impl QniApp {
         self.toolbar_more_overlay_rect = None;
         let viewport = ctx.content_rect();
         let vertical = self.orientation.is_vertical();
-        let has_toggle = !cfg!(feature = "pages");
+        let has_toggle = !cfg!(feature = "pages") && !vertical;
         egui::Area::new(egui::Id::new("responsive_toolbar"))
             .order(egui::Order::Foreground)
             .fixed_pos(viewport.min)
@@ -197,7 +197,7 @@ impl QniApp {
                 left.spacing_mut().item_spacing = egui::vec2(spacing, 0.0);
                 self.show_circuit_picker(&mut left, colors, ctx, compact);
                 self.show_edit_utilities(&mut left, colors, ctx, compact);
-                if self.exec_mode == ExecMode::Gpu {
+                if self.exec_mode == ExecMode::Gpu && has_toggle {
                     paint_toolbar_divider(&mut left, colors);
                     self.show_gpu_execute_cluster(
                         &mut left,
@@ -1457,10 +1457,11 @@ mod tests {
         let json = r#"{"cols":[["H"]]}"#;
         app.load_circuit_json_into_editor(json, &ctx);
         app.library = crate::app::circuit_library::for_startup(json.to_owned(), true).0;
-        app.orientation = crate::layout::CircuitOrientation::Vertical;
+        app.orientation = crate::layout::CircuitOrientation::Horizontal;
         app.exec_mode = ExecMode::Gpu;
         app.toolbar_more.open = true;
         draw_toolbar(&mut app, &ctx, 280.0, vec![]);
+        app.orientation = crate::layout::CircuitOrientation::Vertical;
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(280.0, 800.0));
         let content = egui::Rect::from_min_max(egui::pos2(0.0, 44.0), egui::pos2(280.0, 680.0));
         let metrics = app.circuit_layout_metrics(content);
@@ -1828,6 +1829,16 @@ mod tests {
     #[test]
     fn pages_boundary_includes_exact_fit() {
         assert_eq!(select_stage(403.0, false, false, measured()), Stage::S0);
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(feature = "pages")))]
+    #[test]
+    fn vertical_toolbar_hides_exec_mode_toggle_even_when_focused() {
+        let (mut app, ctx) = toolbar_app();
+        app.orientation = crate::layout::CircuitOrientation::Vertical;
+        app.exec_mode_keyboard_focus = true;
+        draw_toolbar(&mut app, &ctx, 390.0, vec![]);
+        assert!(!app.exec_mode_keyboard_focus);
     }
 
     #[test]

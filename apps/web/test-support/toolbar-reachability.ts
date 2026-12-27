@@ -199,6 +199,21 @@ export function registerToolbarReachability({ pages }: { pages: boolean }) {
           })
         }
         if (pages) return
+        if (width < 640) {
+          if (checkGeometry) {
+            test('mobile portrait hides the Local/GPU toggle', async ({ page }) => {
+              const toggle = await Promise.all([
+                rectangle(page, 'ToolbarExecLocal'),
+                rectangle(page, 'ToolbarExecGpu'),
+              ])
+              expect(toggle).toEqual([null, null])
+            })
+            test('mobile portrait omits ExecMode from More overflow', async ({ page }) => {
+              expect((await overflow(page)).overflow).not.toContain('ExecMode')
+            })
+          }
+          return
+        }
         if (checkActions) {
           test('GPU selector writes mode URL', async ({ page }) => {
             await chooseMode(page, 'gpu')
@@ -298,7 +313,7 @@ const positions = async (page: Page) => {
 
 function registerToolbarEdgeCases(pages: boolean) {
   test('More popup paints above the Local state-panel header', async ({ page }) => {
-    await prepare(page, pages ? 390 : 320, false, { height: pages ? 300 : 800, title: LONG_NAME })
+    await prepare(page, pages ? 390 : 320, false, { height: pages ? 300 : 240, title: LONG_NAME })
     await clickTool(page, 'More')
     const menu = await waitForRectangle(page, 'ToolbarMoreMenu')
     const pixels = await sampleCanvasPixels(page, page.locator('#egui-canvas'), [{ name: 'menu', x: menu.left + 12, y: menu.top + 10 }])
@@ -339,7 +354,7 @@ function registerToolbarEdgeCases(pages: boolean) {
     expect(JSON.parse((await activeEntry(page)).circuit_json).cols).toEqual([['H']])
   })
   if (!pages) test('mode switching preserves circuit hash', async ({ page }) => {
-    await prepare(page, 320, false)
+    await prepare(page, 320, false, { height: 240 })
     const hash = new URL(page.url()).hash
     await chooseMode(page, 'gpu')
     await chooseMode(page, 'local')
@@ -347,7 +362,7 @@ function registerToolbarEdgeCases(pages: boolean) {
   })
 
   test.describe('overflow interactions', () => {
-    test.beforeEach(async ({ page }) => prepare(page, 320, false, { height: pages ? 240 : 800, title: LONG_NAME }))
+    test.beforeEach(async ({ page }) => prepare(page, 320, false, { height: 240, title: LONG_NAME }))
     for (const key of ['Enter', 'Space', 'ArrowDown']) {
       test(`Tab then ${key} opens More`, async ({ page }) => {
         await openByKey(page, key)
@@ -437,7 +452,7 @@ function registerToolbarEdgeCases(pages: boolean) {
     })
     test('outside click closes More', async ({ page }) => {
       await clickTool(page, 'More')
-      await page.locator('#egui-canvas').click({ position: { x: 20, y: pages ? 220 : 500 } })
+      await page.locator('#egui-canvas').click({ position: { x: 20, y: 220 } })
       await settleToolbar(page)
       expect(await menuOpen(page)).toBe(false)
     })
@@ -463,7 +478,7 @@ function registerToolbarEdgeCases(pages: boolean) {
       await clickTool(page, 'More')
       await page.setViewportSize({ width: 1440, height: 800 })
       await settleToolbar(page)
-      await page.setViewportSize({ width: 320, height: pages ? 240 : 800 })
+      await page.setViewportSize({ width: 320, height: 240 })
       await settleToolbar(page)
       expect(await positions(page)).toEqual(fresh)
     })
