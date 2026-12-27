@@ -642,7 +642,7 @@ test('SVG SDF gate labels keep palette and circuit glyph weight aligned', async 
     circuitY: { count: 38, width: 12, height: 16 },
     paletteZ: { count: 40, width: 12, height: 16 },
     circuitZ: { count: 40, width: 12, height: 16 },
-    paletteSqrtX: { count: 72, width: 22, height: 24 },
+    paletteSqrtX: { count: 71, width: 22, height: 24 },
     circuitSqrtX: { count: 72, width: 22, height: 24 },
     paletteS: { count: 58, width: 12, height: 18 },
     circuitS: { count: 58, width: 12, height: 18 },
@@ -687,18 +687,16 @@ test('palette panel keeps its corners and shadow while dragging', async ({ page 
   const PALETTE_GAP = UI_CONSTANTS.PALETTE_GAP
   const PALETTE_ROW_Y = UI_CONSTANTS.PALETTE_ROW_Y
   const PALETTE_ROW_GAP = UI_CONSTANTS.PALETTE_ROW_GAP
-  const PALETTE_SECTION_GAP = UI_CONSTANTS.PALETTE_SECTION_GAP
-  const PALETTE_SEPARATOR_WIDTH = UI_CONSTANTS.PALETTE_SEPARATOR_WIDTH
   const PALETTE_DISPLAY_COLUMNS = UI_CONSTANTS.PALETTE_DISPLAY_COLUMNS
   const PALETTE_PADDING_X = UI_CONSTANTS.PALETTE_PADDING_X
   const PALETTE_PADDING_Y = UI_CONSTANTS.PALETTE_PADDING_Y
-  const PALETTE_ROW1_COUNT = 18
-  const PALETTE_ROW2_COUNT = 18
+  const PALETTE_ROW1_COUNT = 19
+  const PALETTE_ROW2_COUNT = 19
   const row1Width = PALETTE_ROW1_COUNT * PALETTE_SIZE + (PALETTE_ROW1_COUNT - 1) * PALETTE_GAP
   const row2Width = PALETTE_ROW2_COUNT * PALETTE_SIZE + (PALETTE_ROW2_COUNT - 1) * PALETTE_GAP
   const gatesWidth = Math.max(row1Width, row2Width)
   const displayWidth = PALETTE_DISPLAY_COLUMNS * PALETTE_SIZE + (PALETTE_DISPLAY_COLUMNS - 1) * PALETTE_GAP
-  const paletteWidth = gatesWidth + PALETTE_SECTION_GAP + PALETTE_SEPARATOR_WIDTH + PALETTE_SECTION_GAP + displayWidth
+  const paletteWidth = gatesWidth + PALETTE_GAP + displayWidth
   const paletteHeight = 3 * PALETTE_SIZE + 2 * PALETTE_ROW_GAP
   const paletteStartX = Math.round(cssWidth / 2 - paletteWidth / 2)
   const paletteRect = {

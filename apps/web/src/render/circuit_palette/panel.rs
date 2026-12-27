@@ -46,13 +46,6 @@ impl QniApp {
         painter.rect_filled(palette_rect, palette_corner, colors.surface);
 
         let palette_origin = rect.min + egui::vec2(palette_start_x, PALETTE_ROW_Y);
-        if let Some(separator) = layout.separator {
-            painter.rect_filled(
-                separator.translate(palette_origin.to_vec2()),
-                egui::CornerRadius::ZERO,
-                colors.line,
-            );
-        }
         if let Some(tab_bar) = layout.tab_bar {
             let tab_font = egui::FontId::proportional(crate::tailwind::TEXT_XS);
             for (category, local_rect) in tab_bar.tabs {

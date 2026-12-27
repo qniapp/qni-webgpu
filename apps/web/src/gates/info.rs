@@ -66,6 +66,17 @@ impl GateKind {
             re: INV_SQRT2,
             im: -INV_SQRT2,
         };
+        const Q_C: f32 = 0.5 + 0.5 * INV_SQRT2;
+        const Q_D: f32 = 0.5 - 0.5 * INV_SQRT2;
+        const Q_S: f32 = 0.5 * INV_SQRT2;
+        const Q_CP_S: Amp = Amp { re: Q_C, im: Q_S };
+        const Q_CM_S: Amp = Amp { re: Q_C, im: -Q_S };
+        const Q_DP_S: Amp = Amp { re: Q_D, im: Q_S };
+        const Q_DM_S: Amp = Amp { re: Q_D, im: -Q_S };
+        const Q_SP_D: Amp = Amp { re: Q_S, im: Q_D };
+        const Q_SM_D: Amp = Amp { re: Q_S, im: -Q_D };
+        const Q_NSP_D: Amp = Amp { re: -Q_S, im: Q_D };
+        const Q_NSM_D: Amp = Amp { re: -Q_S, im: -Q_D };
         const KET0: [Amp; 2] = [ONE, Z];
         const KET1: [Amp; 2] = [Z, ONE];
 
@@ -185,22 +196,58 @@ impl GateKind {
             GateKind::QuarterX => GateInfo {
                 name: "X^¼ Gate",
                 paragraphs: &["Rotates around the X-axis by π/4."],
-                transitions: &[],
+                transitions: &[
+                    GateTransition {
+                        from: KET0,
+                        to: [Q_CP_S, Q_DM_S],
+                    },
+                    GateTransition {
+                        from: KET1,
+                        to: [Q_DM_S, Q_CP_S],
+                    },
+                ],
             },
             GateKind::QuarterXDagger => GateInfo {
                 name: "X^-¼ Gate",
                 paragraphs: &["Rotates around the X-axis by -π/4."],
-                transitions: &[],
+                transitions: &[
+                    GateTransition {
+                        from: KET0,
+                        to: [Q_CM_S, Q_DP_S],
+                    },
+                    GateTransition {
+                        from: KET1,
+                        to: [Q_DP_S, Q_CM_S],
+                    },
+                ],
             },
             GateKind::QuarterY => GateInfo {
                 name: "Y^¼ Gate",
                 paragraphs: &["Rotates around the Y-axis by π/4."],
-                transitions: &[],
+                transitions: &[
+                    GateTransition {
+                        from: KET0,
+                        to: [Q_CP_S, Q_SP_D],
+                    },
+                    GateTransition {
+                        from: KET1,
+                        to: [Q_NSM_D, Q_CP_S],
+                    },
+                ],
             },
             GateKind::QuarterYDagger => GateInfo {
                 name: "Y^-¼ Gate",
                 paragraphs: &["Rotates around the Y-axis by -π/4."],
-                transitions: &[],
+                transitions: &[
+                    GateTransition {
+                        from: KET0,
+                        to: [Q_CM_S, Q_NSP_D],
+                    },
+                    GateTransition {
+                        from: KET1,
+                        to: [Q_SM_D, Q_CM_S],
+                    },
+                ],
             },
             GateKind::S => GateInfo {
                 name: "S Gate",
@@ -1327,5 +1374,30 @@ mod tests {
             GateKind::H.localized_info(Locale::Ja).transitions.len(),
             GateKind::H.info().transitions.len()
         );
+    }
+
+    #[test]
+    fn quarter_turn_gate_transitions_match_gate_matrices() {
+        let mismatches: Vec<GateKind> = [
+            GateKind::QuarterX,
+            GateKind::QuarterXDagger,
+            GateKind::QuarterY,
+            GateKind::QuarterYDagger,
+        ]
+        .into_iter()
+        .filter(|&kind| {
+            let m = crate::gates::params::gate_matrix(kind);
+            let t = kind.info().transitions;
+            if t.len() != 2 {
+                return true;
+            }
+            let eq = |a: Amp, b: [f32; 2]| (a.re - b[0]).abs() < 1e-6 && (a.im - b[1]).abs() < 1e-6;
+            !(eq(t[0].to[0], m.m00)
+                && eq(t[0].to[1], m.m10)
+                && eq(t[1].to[0], m.m01)
+                && eq(t[1].to[1], m.m11))
+        })
+        .collect();
+        assert_eq!(mismatches, Vec::new());
     }
 }

@@ -4,14 +4,14 @@ use crate::gpu::{Measurement, SlotIndex};
 use crate::qubit_bit::QubitBit;
 
 #[derive(Clone, Copy, Debug)]
-struct GateMatrix {
-    m00: [f32; 2],
-    m01: [f32; 2],
-    m10: [f32; 2],
-    m11: [f32; 2],
+pub(super) struct GateMatrix {
+    pub(super) m00: [f32; 2],
+    pub(super) m01: [f32; 2],
+    pub(super) m10: [f32; 2],
+    pub(super) m11: [f32; 2],
 }
 
-fn gate_matrix(kind: GateKind) -> GateMatrix {
+pub(super) fn gate_matrix(kind: GateKind) -> GateMatrix {
     let inv_sqrt2 = std::f32::consts::FRAC_1_SQRT_2;
     let default_angle = std::f32::consts::FRAC_PI_2;
     let half_angle = default_angle * 0.5;

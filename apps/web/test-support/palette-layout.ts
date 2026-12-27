@@ -81,7 +81,7 @@ const columnHeight = (rows: number): number => (rows > 0 ? rows * PITCH_Y - UI_C
 
 const flatPaletteGrid = (): FlatPaletteGrid => {
   const displayColumns = UI_CONSTANTS.PALETTE_DISPLAY_COLUMNS
-  const displayX = rowWidth(FULL_LEFT_COLUMNS) + 2 * UI_CONSTANTS.PALETTE_SECTION_GAP + UI_CONSTANTS.PALETTE_SEPARATOR_WIDTH
+  const displayX = rowWidth(FULL_LEFT_COLUMNS) + UI_CONSTANTS.PALETTE_GAP
   return {
     kind: 'flat',
     displayColumns,

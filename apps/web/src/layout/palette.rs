@@ -2,8 +2,7 @@ use eframe::egui;
 
 use crate::constants::{
     PALETTE_DISPLAY_COLUMNS, PALETTE_DISPLAY_ROWS, PALETTE_GAP, PALETTE_MARGIN_X,
-    PALETTE_PADDING_X, PALETTE_PADDING_Y, PALETTE_ROW_GAP, PALETTE_SECTION_GAP,
-    PALETTE_SEPARATOR_WIDTH, PALETTE_SIZE,
+    PALETTE_PADDING_X, PALETTE_PADDING_Y, PALETTE_ROW_GAP, PALETTE_SIZE,
 };
 use crate::gates::{
     default_palette_angle, palette_gate_kind, GateKind, ParametricAngle, PALETTE_GATE_COUNT,
@@ -221,7 +220,6 @@ pub(crate) struct PaletteTabBar {
 pub(crate) struct PaletteLayout {
     pub(crate) total_width: f32,
     pub(crate) total_height: f32,
-    pub(crate) separator: Option<egui::Rect>,
     pub(crate) tab_bar: Option<PaletteTabBar>,
     grid: PaletteGrid,
 }
@@ -347,7 +345,6 @@ impl Palette {
                 PaletteLayout {
                     total_width: palette_row_width(columns),
                     total_height: palette_column_height(rows),
-                    separator: None,
                     tab_bar: None,
                     grid: PaletteGrid::Rows { columns },
                 }
@@ -461,7 +458,6 @@ impl TabbedPaletteGrid {
         PaletteLayout {
             total_width,
             total_height,
-            separator: None,
             tab_bar: Some(PaletteTabBar {
                 active: self.category,
                 tabs,
@@ -483,7 +479,7 @@ impl TabbedPaletteGrid {
 impl FullPaletteGrid {
     fn new() -> Self {
         let left_width = palette_row_width(FULL_LEFT_COLUMNS);
-        let right_x = left_width + 2.0 * PALETTE_SECTION_GAP + PALETTE_SEPARATOR_WIDTH;
+        let right_x = left_width + PALETTE_GAP;
         Self {
             right_columns: PALETTE_DISPLAY_COLUMNS,
             right_x,
@@ -504,13 +500,6 @@ impl FullPaletteGrid {
         PaletteLayout {
             total_width: self.right_x + palette_row_width(self.right_columns),
             total_height,
-            separator: Some(egui::Rect::from_min_size(
-                egui::pos2(
-                    self.right_x - PALETTE_SECTION_GAP - PALETTE_SEPARATOR_WIDTH,
-                    0.0,
-                ),
-                egui::vec2(PALETTE_SEPARATOR_WIDTH, total_height),
-            )),
             tab_bar: None,
             grid: PaletteGrid::Full(self),
         }
@@ -644,13 +633,6 @@ mod tests {
     }
 
     #[test]
-    fn restricted_palette_has_no_display_separator() {
-        let palette = Palette::restricted(&["H", "Bloch"]).unwrap();
-
-        assert_eq!(palette.layout(WIDE).separator, None);
-    }
-
-    #[test]
     fn restricted_hit_test_round_trips_entries() {
         let palette = Palette::restricted(&["|0>", "H", "•"]).unwrap();
         let layout = palette.layout(WIDE);
@@ -772,7 +754,7 @@ mod tests {
 
     #[test]
     fn desktop_full_palette_keeps_its_three_row_xyz_width() {
-        assert_eq!(Palette::Full.layout(DESKTOP).total_width, 1058.0);
+        assert_eq!(Palette::Full.layout(DESKTOP).total_width, 1048.0);
     }
 
     #[test]
@@ -785,7 +767,7 @@ mod tests {
                 layout.total_width + 2.0 * PALETTE_PADDING_X,
                 Palette::Full.panel_height(DESKTOP)
             ),
-            (1058.0, 136.0, 1090.0, 176.0)
+            (1048.0, 136.0, 1080.0, 176.0)
         );
     }
 
@@ -850,14 +832,12 @@ mod tests {
     fn nine_hundred_forty_pixel_canvas_switches_to_tabbed_palette() {
         let layout = Palette::Full.layout(940.0);
         assert!(layout.tab_bar.is_some());
-        assert_eq!(layout.separator, None);
     }
 
     #[test]
     fn six_hundred_twenty_four_pixel_canvas_switches_to_tabbed_palette() {
         let layout = Palette::Full.layout(624.0);
         assert!(layout.tab_bar.is_some());
-        assert_eq!(layout.separator, None);
     }
 
     #[test]
@@ -891,7 +871,6 @@ mod tests {
             layout.total_height,
             PALETTE_TAB_CONTENT_Y + palette_column_height(TABBED_ROWS)
         );
-        assert_eq!(layout.separator, None);
     }
 
     #[test]
@@ -947,12 +926,6 @@ mod tests {
             Palette::Full.local_pos(DENSITY_DISPLAY, &layout).unwrap().y,
             PALETTE_TAB_CONTENT_Y + PALETTE_SIZE + PALETTE_ROW_GAP
         );
-    }
-
-    #[test]
-    fn laptop_tabbed_palette_omits_separator() {
-        let layout = Palette::Full.layout(LAPTOP);
-        assert_eq!(layout.separator, None);
     }
 
     #[test]
@@ -1019,7 +992,6 @@ mod tests {
             let layout = Palette::Full.layout_with_category(SMALL, cat);
             assert_eq!(layout.total_width, base.total_width);
             assert_eq!(layout.total_height, base.total_height);
-            assert_eq!(layout.separator, None);
             let tab_rect = layout
                 .tab_bar
                 .unwrap()
@@ -1076,33 +1048,6 @@ mod tests {
     }
 
     #[test]
-    fn full_palette_entries_clear_the_separator() {
-        let overlapping = sweep()
-            .flat_map(|width| {
-                PaletteCategory::ALL
-                    .into_iter()
-                    .map(move |cat| (width, cat))
-            })
-            .flat_map(|(width, cat)| (0..Palette::Full.len()).map(move |index| (width, cat, index)))
-            .filter(|&(width, cat, index)| {
-                let layout = Palette::Full.layout_with_category(width, cat);
-                let Some(pos) = Palette::Full.local_pos(index, &layout) else {
-                    return false;
-                };
-                let Some(separator) = layout.separator else {
-                    return false;
-                };
-                separator.intersects(egui::Rect::from_min_size(
-                    pos,
-                    egui::vec2(PALETTE_SIZE, PALETTE_SIZE),
-                ))
-            })
-            .collect::<Vec<_>>();
-
-        assert_eq!(overlapping, Vec::<(f32, PaletteCategory, usize)>::new());
-    }
-
-    #[test]
     fn full_palette_hit_test_round_trips_every_entry() {
         let misses = sweep()
             .flat_map(|width| {
@@ -1122,15 +1067,6 @@ mod tests {
             .collect::<Vec<_>>();
 
         assert_eq!(misses, Vec::<(f32, PaletteCategory, usize)>::new());
-    }
-
-    #[test]
-    fn full_palette_hit_test_ignores_separator() {
-        let layout = Palette::Full.layout(DESKTOP);
-        assert_eq!(
-            Palette::Full.hit_test(layout.separator.unwrap().center(), &layout),
-            None
-        );
     }
 
     #[test]
@@ -1159,12 +1095,7 @@ mod tests {
 
         assert_eq!(
             Palette::Full.local_pos(PALETTE_CIRCUIT_BLOCK_INDEX, &layout),
-            Some(egui::pos2(
-                layout.separator.unwrap().max.x
-                    + PALETTE_SECTION_GAP
-                    + (PALETTE_SIZE + PALETTE_GAP),
-                2.0 * (PALETTE_SIZE + PALETTE_ROW_GAP),
-            ))
+            Some(cell_pos(FULL_LEFT_COLUMNS + 1, 2))
         );
     }
 
