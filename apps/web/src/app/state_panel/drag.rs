@@ -39,5 +39,86 @@ impl QniApp {
         if handle_response.drag_stopped() {
             self.state_panel.drag = None;
         }
+        if self.state_panel.drag.is_some() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+        } else if handle_response.hovered() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn run_header_pointer(pointer_pos: egui::Pos2, pressed: bool) -> egui::CursorIcon {
+        let ctx = egui::Context::default();
+        let mut app = QniApp::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+        let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
+        let layout = app.state_panel_layout(screen_rect, app.state_count());
+        let handle_rect = egui::Rect::from_min_size(
+            layout.state_rect.min,
+            egui::vec2(layout.state_rect.width(), layout.handle_height),
+        );
+        let run = |app: &mut QniApp, events: Vec<egui::Event>| {
+            ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(screen_rect),
+                    events,
+                    ..Default::default()
+                },
+                |ui| {
+                    egui::CentralPanel::default().show(ui, |ui| {
+                        app.process_state_panel_strip_drag(ui, &layout, screen_rect, handle_rect);
+                    });
+                },
+            )
+            .platform_output
+            .cursor_icon
+        };
+        let _ = run(&mut app, vec![]);
+        let mut events = vec![egui::Event::PointerMoved(pointer_pos)];
+        if pressed {
+            events.push(egui::Event::PointerButton {
+                pos: pointer_pos,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            });
+            let _ = run(&mut app, events);
+            return run(
+                &mut app,
+                vec![egui::Event::PointerMoved(
+                    pointer_pos + egui::vec2(12.0, 0.0),
+                )],
+            );
+        }
+        run(&mut app, events)
+    }
+
+    #[test]
+    fn hovering_state_panel_header_sets_grab_cursor() {
+        let ctx = egui::Context::default();
+        let app = QniApp::new(&eframe::CreationContext::_new_kittest(ctx));
+        let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
+        let layout = app.state_panel_layout(screen_rect, app.state_count());
+        let center = egui::pos2(
+            layout.state_rect.center().x,
+            layout.state_rect.min.y + layout.handle_height * 0.5,
+        );
+        assert_eq!(run_header_pointer(center, false), egui::CursorIcon::Grab);
+    }
+
+    #[test]
+    fn dragging_state_panel_header_sets_grabbing_cursor() {
+        let ctx = egui::Context::default();
+        let app = QniApp::new(&eframe::CreationContext::_new_kittest(ctx));
+        let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
+        let layout = app.state_panel_layout(screen_rect, app.state_count());
+        let center = egui::pos2(
+            layout.state_rect.center().x,
+            layout.state_rect.min.y + layout.handle_height * 0.5,
+        );
+        assert_eq!(run_header_pointer(center, true), egui::CursorIcon::Grabbing);
     }
 }
