@@ -250,19 +250,12 @@ impl QniApp {
             self.circuit_scroll_time,
             overlay_blocked || self.horizontal_scrollbar_drag.is_some(),
         );
-        let state_panel_rect = self.state_panel_visible().then(|| {
-            state_frame
-                .layout
-                .state_rect
-                .translate(self.state_panel.offset)
-        });
         self.show_horizontal_scroll_affordance(
             ctx,
             ui,
             rect,
             screen_rect,
             &metrics,
-            state_panel_rect,
             colors,
             overlay_blocked,
         );

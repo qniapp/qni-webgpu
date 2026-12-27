@@ -232,7 +232,6 @@ impl QniApp {
         content_rect: egui::Rect,
         screen_rect: egui::Rect,
         metrics: &LayoutMetrics,
-        state_panel_rect: Option<egui::Rect>,
         colors: &Colors,
         blocked: bool,
     ) {
@@ -269,10 +268,7 @@ impl QniApp {
         } else {
             viewport_rect.min.y
         };
-        let bar_bottom_edge = state_panel_rect
-            .filter(|sr| sr.min.y < viewport_rect.max.y && sr.min.y > base_top + 48.0)
-            .map(|sr| sr.min.y - 2.0)
-            .unwrap_or(viewport_rect.max.y);
+        let bar_bottom_edge = viewport_rect.max.y;
 
         let wires_top = metrics
             .line_ys
@@ -530,19 +526,19 @@ impl QniApp {
             colors
                 .line
                 .gamma_multiply(if track_hovered || dragging_bar {
-                    0.45
+                    0.55
                 } else {
-                    0.30
+                    0.40
                 }),
         );
         let thumb_color = if dragging_bar {
             colors.semantic_on
         } else if thumb_hovered {
-            colors.label.gamma_multiply(0.90)
+            colors.text.gamma_multiply(0.85)
         } else if track_hovered {
-            colors.label.gamma_multiply(0.75)
+            colors.text.gamma_multiply(0.65)
         } else {
-            colors.label.gamma_multiply(0.55)
+            colors.popover_outline.gamma_multiply(0.75)
         };
         painter.rect_filled(
             visual_thumb,
