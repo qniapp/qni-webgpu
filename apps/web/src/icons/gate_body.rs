@@ -209,30 +209,30 @@ fn draw_gate_body_with_fill(
 
 struct CornerBadge {
     label: &'static str,
-    inverse: bool,
+    dagger: bool,
 }
 
 fn corner_badge(kind: GateKind) -> Option<CornerBadge> {
     match kind {
         GateKind::SqrtX | GateKind::SqrtY => Some(CornerBadge {
             label: "½",
-            inverse: false,
+            dagger: false,
         }),
         GateKind::SqrtXDagger | GateKind::SqrtYDagger => Some(CornerBadge {
             label: "−½",
-            inverse: true,
+            dagger: false,
         }),
         GateKind::QuarterX | GateKind::QuarterY => Some(CornerBadge {
             label: "¼",
-            inverse: false,
+            dagger: false,
         }),
         GateKind::QuarterXDagger | GateKind::QuarterYDagger => Some(CornerBadge {
             label: "−¼",
-            inverse: true,
+            dagger: false,
         }),
         GateKind::SDagger | GateKind::TDagger | GateKind::QftDaggerGate => Some(CornerBadge {
             label: "†",
-            inverse: true,
+            dagger: true,
         }),
         _ => None,
     }
@@ -249,12 +249,12 @@ fn draw_gate_corner_badge(
         return;
     };
     let scale = gate_rect.width().min(gate_rect.height()) / GATE_SIZE;
-    let overhang = 2.0 * scale;
-    let height = 17.0 * scale;
+    let overhang = 3.0 * scale;
+    let height = 20.0 * scale;
     let width = if badge.label.chars().count() == 1 {
-        17.0 * scale
+        20.0 * scale
     } else {
-        23.0 * scale
+        26.0 * scale
     };
     let chip_rect = egui::Rect::from_min_max(
         egui::pos2(
@@ -266,26 +266,21 @@ fn draw_gate_corner_badge(
             gate_rect.min.y - overhang + height,
         ),
     );
-    let halo = 1.5 * scale;
+    let halo = 2.0 * scale;
     painter.rect_filled(
         chip_rect.expand(halo),
-        egui::CornerRadius::same((10.0 * scale).round() as u8),
+        egui::CornerRadius::same((12.0 * scale).round() as u8),
         colors.surface,
     );
-    let chip_bg = if badge.inverse {
-        colors.gate_inverse_badge_fill
-    } else {
-        fill
-    };
     painter.rect_filled(
         chip_rect,
-        egui::CornerRadius::same((8.5 * scale).round() as u8),
-        chip_bg,
+        egui::CornerRadius::same((10.0 * scale).round() as u8),
+        fill,
     );
-    let (font_size, y_nudge) = if badge.label == "†" {
-        (15.0 * scale, -1.5 * scale)
+    let (font_size, y_nudge) = if badge.dagger {
+        (18.0 * scale, -scale)
     } else {
-        (13.0 * scale, -0.5 * scale)
+        (16.0 * scale, -0.5 * scale)
     };
     painter.text(
         chip_rect.center() + egui::vec2(0.0, y_nudge),
