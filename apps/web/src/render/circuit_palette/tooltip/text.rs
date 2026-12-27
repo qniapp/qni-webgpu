@@ -8,6 +8,115 @@ use crate::gates::GateInfo;
 pub(super) const TITLE_GAP: f32 = crate::tailwind::SPACING_1;
 pub(super) const PARA_GAP: f32 = crate::tailwind::SPACING_0_5;
 pub(super) const DIAGRAM_GAP: f32 = crate::tailwind::SPACING_4;
+const SUPERSCRIPT_FONT_SCALE: f32 = 0.72;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct TooltipRun {
+    text: String,
+    superscript: bool,
+}
+
+fn parse_tooltip_runs(input: &str) -> Vec<TooltipRun> {
+    let mut runs = Vec::new();
+    let mut normal = String::new();
+    let mut chars = input.char_indices().peekable();
+
+    while let Some((_, ch)) = chars.next() {
+        if ch != '^' {
+            normal.push(ch);
+            continue;
+        }
+        let Some(&(next_idx, next_ch)) = chars.peek() else {
+            normal.push(ch);
+            continue;
+        };
+        let sup = if next_ch == '(' {
+            let content_start = next_idx + next_ch.len_utf8();
+            if let Some(rel_end) = input[content_start..].find(')') {
+                let end_idx = content_start + rel_end;
+                while let Some(&(idx, _)) = chars.peek() {
+                    chars.next();
+                    if idx == end_idx {
+                        break;
+                    }
+                }
+                input[content_start..end_idx].replace('-', "−")
+            } else {
+                normal.push(ch);
+                continue;
+            }
+        } else {
+            chars.next();
+            if next_ch == '-' || next_ch == '−' {
+                if let Some((_, exp_ch)) = chars.next() {
+                    format!("−{exp_ch}")
+                } else {
+                    normal.push(ch);
+                    normal.push(next_ch);
+                    continue;
+                }
+            } else {
+                next_ch.to_string()
+            }
+        };
+        if !normal.is_empty() {
+            runs.push(TooltipRun {
+                text: std::mem::take(&mut normal),
+                superscript: false,
+            });
+        }
+        runs.push(TooltipRun {
+            text: sup,
+            superscript: true,
+        });
+    }
+
+    if !normal.is_empty() {
+        runs.push(TooltipRun {
+            text: normal,
+            superscript: false,
+        });
+    }
+    runs
+}
+
+fn layout_tooltip_line(
+    painter: &egui::Painter,
+    text: &str,
+    font_size: f32,
+    color: egui::Color32,
+) -> Arc<egui::Galley> {
+    if !text.contains('^') {
+        return painter.layout_no_wrap(
+            text.to_owned(),
+            egui::FontId::proportional(font_size),
+            color,
+        );
+    }
+    let mut job = egui::text::LayoutJob::default();
+    job.wrap.max_width = f32::INFINITY;
+    let normal_format = egui::TextFormat {
+        font_id: egui::FontId::proportional(font_size),
+        color,
+        valign: egui::Align::Max,
+        ..Default::default()
+    };
+    let superscript_format = egui::TextFormat {
+        font_id: egui::FontId::proportional((font_size * SUPERSCRIPT_FONT_SCALE).round()),
+        color,
+        valign: egui::Align::Min,
+        ..Default::default()
+    };
+    for run in parse_tooltip_runs(text) {
+        let format = if run.superscript {
+            superscript_format.clone()
+        } else {
+            normal_format.clone()
+        };
+        job.append(&run.text, 0.0, format);
+    }
+    painter.layout_job(job)
+}
 
 pub(super) struct TooltipText {
     title: Arc<egui::Galley>,
@@ -51,21 +160,16 @@ pub(super) fn layout_tooltip_text(
     info: &GateInfo,
     colors: &Colors,
 ) -> TooltipText {
-    let title = painter.layout_no_wrap(
-        info.name.to_owned(),
-        egui::FontId::proportional(crate::tailwind::TEXT_LG),
+    let title = layout_tooltip_line(
+        painter,
+        info.name,
+        crate::tailwind::TEXT_LG,
         colors.text_strong,
     );
     let paragraphs = info
         .paragraphs
         .iter()
-        .map(|line| {
-            painter.layout_no_wrap(
-                (*line).to_owned(),
-                egui::FontId::proportional(crate::tailwind::TEXT_SM),
-                colors.text,
-            )
-        })
+        .map(|line| layout_tooltip_line(painter, line, crate::tailwind::TEXT_SM, colors.text))
         .collect();
 
     TooltipText { title, paragraphs }
@@ -96,4 +200,52 @@ pub(super) fn paint_tooltip_text(
     }
 
     cursor_y
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn run(text: &str, superscript: bool) -> TooltipRun {
+        TooltipRun {
+            text: text.to_owned(),
+            superscript,
+        }
+    }
+
+    #[test]
+    fn parses_positive_quarter_exponent() {
+        assert_eq!(
+            parse_tooltip_runs("X^¼ Gate"),
+            vec![run("X", false), run("¼", true), run(" Gate", false)]
+        );
+    }
+
+    #[test]
+    fn parses_negative_quarter_exponent_with_minus_sign() {
+        assert_eq!(
+            parse_tooltip_runs("X^-¼ ゲート"),
+            vec![run("X", false), run("−¼", true), run(" ゲート", false)]
+        );
+    }
+
+    #[test]
+    fn parses_parenthesized_phase_exponent() {
+        assert_eq!(
+            parse_tooltip_runs("Applies e^(-iπ/4) to |1⟩."),
+            vec![
+                run("Applies e", false),
+                run("−iπ/4", true),
+                run(" to |1⟩.", false),
+            ]
+        );
+    }
+
+    #[test]
+    fn parses_single_letter_exponent() {
+        assert_eq!(
+            parse_tooltip_runs("modulo 2^n."),
+            vec![run("modulo 2", false), run("n", true), run(".", false)]
+        );
+    }
 }
