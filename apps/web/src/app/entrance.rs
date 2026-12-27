@@ -6,6 +6,7 @@ pub(crate) const ENTRANCE_EDGE_PAD: f32 = 24.0;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct EntranceMotion {
+    primed: bool,
     started_at: Option<f64>,
     finished: bool,
 }
@@ -13,6 +14,7 @@ pub(crate) struct EntranceMotion {
 impl EntranceMotion {
     pub(crate) fn new(enabled: bool) -> Self {
         Self {
+            primed: false,
             started_at: None,
             finished: !enabled,
         }
@@ -29,6 +31,10 @@ impl EntranceMotion {
         if skip {
             self.finished = true;
             return 1.0;
+        }
+        if !self.primed {
+            self.primed = true;
+            return 0.0;
         }
         let start = *self.started_at.get_or_insert(now);
         let elapsed = (now - start).max(0.0);
@@ -128,10 +134,18 @@ mod tests {
     }
 
     #[test]
+    fn second_frame_starts_clock_after_initial_warmup_frame() {
+        let mut motion = EntranceMotion::new(true);
+        let _ = motion.advance(10.0, false);
+        assert_eq!(motion.advance(12.0, false), 0.0);
+    }
+
+    #[test]
     fn entrance_finishes_at_duration_boundary() {
         let mut motion = EntranceMotion::new(true);
         let _ = motion.advance(10.0, false);
-        assert_eq!(motion.advance(10.0 + ENTRANCE_DURATION_SECS, false), 1.0);
+        let _ = motion.advance(11.0, false);
+        assert_eq!(motion.advance(11.0 + ENTRANCE_DURATION_SECS, false), 1.0);
     }
 
     #[test]
