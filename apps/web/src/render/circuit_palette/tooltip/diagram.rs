@@ -9,7 +9,7 @@ use crate::icons::draw_gate_body;
 const SECTION_GAP: f32 = crate::tailwind::SPACING_2;
 const WIRE: f32 = 12.0;
 const ARROWHEAD: f32 = 6.0;
-const GATE_BODY: f32 = 24.0;
+const GATE_BODY: f32 = CIRCLE;
 const ROW_GAP: f32 = 8.0;
 const ROW_LABEL_ROOM: f32 = 4.0;
 
@@ -134,4 +134,19 @@ fn draw_tooltip_mini_gate(
     colors: &Colors,
 ) {
     draw_gate_body(painter, gate_rect, kind, colors);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tooltip_gate_body_matches_amplitude_circle_diameter() {
+        assert_eq!(GATE_BODY, CIRCLE);
+    }
+
+    #[test]
+    fn diagram_width_reflects_32px_mini_gate() {
+        assert_eq!(DiagramMetrics::for_transition_count(2).size().x, 216.0);
+    }
 }
