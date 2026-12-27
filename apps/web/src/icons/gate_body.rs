@@ -272,15 +272,10 @@ fn draw_gate_corner_badge(
         egui::CornerRadius::same((12.0 * scale).round() as u8),
         colors.surface,
     );
-    let chip_bg = if badge.dagger {
-        colors.gate_inverse_badge_fill
-    } else {
-        fill
-    };
     painter.rect_filled(
         chip_rect,
         egui::CornerRadius::same((10.0 * scale).round() as u8),
-        chip_bg,
+        fill,
     );
     let (font_size, y_nudge) = if badge.dagger {
         (18.0 * scale, -scale)
