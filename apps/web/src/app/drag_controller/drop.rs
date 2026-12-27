@@ -61,9 +61,23 @@ impl DragController {
                         gate.column = column;
                         gate.wire = wire;
                         gate.clamp_span_to_qubit_capacity(capacity);
+                        if !crate::app::entrance::prefers_reduced_motion() {
+                            app.gate_drop_bounce =
+                                Some(crate::app::drop_bounce::GateDropBounce::start(
+                                    gate_id,
+                                    crate::shared::now_seconds(),
+                                ));
+                        }
                     }
                     Some(LiveDragSnap::Insert { column, wire }) => {
                         app.insert_gate_at_column(gate_id, wire, column, drag.original_column);
+                        if !crate::app::entrance::prefers_reduced_motion() {
+                            app.gate_drop_bounce =
+                                Some(crate::app::drop_bounce::GateDropBounce::start(
+                                    gate_id,
+                                    crate::shared::now_seconds(),
+                                ));
+                        }
                     }
                 }
                 app.compact_empty_steps();
