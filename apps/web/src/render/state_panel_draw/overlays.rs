@@ -19,7 +19,16 @@ pub(super) fn paint_state_panel_overlays(
 ) {
     state_panel_chrome::draw_state_minimap(painter, colors, layout, viewport_rect, grid_origin);
     if layout.show_restart_button {
-        super::super::restart_button::paint(painter, layout.restart_rect(offset), colors);
+        let spin = super::super::restart_button::spin_angle(
+            app.restart_spin_started_at,
+            crate::shared::now_seconds(),
+        );
+        if spin.is_some() {
+            painter.ctx().request_repaint();
+        } else {
+            app.restart_spin_started_at = None;
+        }
+        super::super::restart_button::paint(painter, layout.restart_rect(offset), colors, spin);
     }
     paint_aspect_popover(app, painter, colors, layout, offset, state_rect);
     if !app.orientation.is_vertical() {

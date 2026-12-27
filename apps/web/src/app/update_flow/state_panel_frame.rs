@@ -125,6 +125,9 @@ impl QniApp {
                 self.locale,
             )
         {
+            if !crate::app::entrance::prefers_reduced_motion() {
+                self.restart_spin_started_at = Some(crate::shared::now_seconds());
+            }
             if let Some(callback) = &self.on_restart {
                 callback();
             } else {
