@@ -249,12 +249,12 @@ fn draw_gate_corner_badge(
         return;
     };
     let scale = gate_rect.width().min(gate_rect.height()) / GATE_SIZE;
-    let overhang = 3.5 * scale;
+    let overhang = 3.0 * scale;
     let height = 20.0 * scale;
     let width = if badge.label.chars().count() == 1 {
         20.0 * scale
     } else {
-        27.0 * scale
+        26.0 * scale
     };
     let chip_rect = egui::Rect::from_min_max(
         egui::pos2(
@@ -266,10 +266,10 @@ fn draw_gate_corner_badge(
             gate_rect.min.y - overhang + height,
         ),
     );
-    let halo = 1.25 * scale;
+    let halo = 2.0 * scale;
     painter.rect_filled(
         chip_rect.expand(halo),
-        egui::CornerRadius::same((11.25 * scale).round() as u8),
+        egui::CornerRadius::same((12.0 * scale).round() as u8),
         colors.surface,
     );
     let chip_bg = if badge.dagger {
@@ -283,9 +283,9 @@ fn draw_gate_corner_badge(
         chip_bg,
     );
     let (font_size, y_nudge) = if badge.dagger {
-        (18.0 * scale, -1.5 * scale)
+        (18.0 * scale, -scale)
     } else {
-        (17.0 * scale, -0.5 * scale)
+        (16.0 * scale, -0.5 * scale)
     };
     painter.text(
         chip_rect.center() + egui::vec2(0.0, y_nudge),
