@@ -73,6 +73,18 @@ impl QniApp {
             self.state_panel.aspect_popover_open = false;
             return;
         }
+        let pointer_over_scrollbar = self.horizontal_scrollbar_drag.is_some()
+            || ctx
+                .input(|i| i.pointer.latest_pos())
+                .is_some_and(|pos| self.horizontal_scrollbar_contains(pos));
+        if pointer_over_scrollbar
+            && self.state_panel.drag.is_none()
+            && self.state_panel.resize_drag.is_none()
+        {
+            self.state_panel.hovered_resize_corner = None;
+            self.state_panel.hovered_cell = None;
+            return;
+        }
         let state_rect = state_frame
             .layout
             .state_rect
