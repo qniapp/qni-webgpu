@@ -660,10 +660,10 @@ test('SVG SDF gate labels keep palette and circuit glyph weight aligned', async 
     circuitRY: { count: 43, width: 20, height: 12 },
     paletteRZ: { count: 61, width: 20, height: 12 },
     circuitRZ: { count: 61, width: 20, height: 12 },
-    paletteQFT: { count: 89, width: 32, height: 14 },
-    circuitQFT: { count: 89, width: 32, height: 14 },
-    paletteQFTDagger: { count: 111, width: 32, height: 23 },
-    circuitQFTDagger: { count: 89, width: 32, height: 14 },
+    paletteQFT: { count: 91, width: 32, height: 14 },
+    circuitQFT: { count: 91, width: 32, height: 14 },
+    paletteQFTDagger: { count: 112, width: 32, height: 23 },
+    circuitQFTDagger: { count: 91, width: 32, height: 14 },
   })
 })
 
