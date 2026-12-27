@@ -23,7 +23,9 @@ impl QniApp {
         self.publish_circuit_library_snapshot();
         if self.mode.uses_browser_state() {
             self.publish_hover_snapshot();
-            crate::test_hooks::mark_egui_ready();
+            if self.entrance.is_finished() {
+                crate::test_hooks::mark_egui_ready();
+            }
         }
     }
 

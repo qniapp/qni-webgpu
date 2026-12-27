@@ -1,6 +1,7 @@
 use eframe::egui;
 
 use super::{CircuitFrameState, StatePanelFrameState};
+use crate::app::entrance::{panel_slide_offsets, user_input_skips_entrance, ENTRANCE_EDGE_PAD};
 use crate::app::QniApp;
 use crate::colors::Colors;
 use crate::shared::now_seconds;
@@ -42,14 +43,58 @@ impl QniApp {
                 }),
             );
         }
-        self.draw_palette(&overlay_painter, screen_rect, colors);
+        let entrance_progress = self
+            .entrance
+            .advance(now_seconds(), user_input_skips_entrance(ctx));
+        let entrance_active = !self.entrance.is_finished();
+        if entrance_active {
+            ctx.request_repaint();
+        }
+        let vertical = self.orientation.is_vertical();
+        let toolbar_bottom = screen_rect.min.y + crate::constants::TOOLBAR_HEIGHT;
+        let palette_travel = if vertical {
+            crate::constants::CAROUSEL_PADDING_TOP
+                + crate::constants::CAROUSEL_GATE_SIZE
+                + crate::constants::CAROUSEL_DOT_TOP_GAP
+                + crate::constants::CAROUSEL_DOT_SIZE
+                + crate::constants::CAROUSEL_PADDING_BOTTOM
+                + crate::tailwind::SPACING_6
+                + ENTRANCE_EDGE_PAD
+        } else {
+            crate::constants::PALETTE_ROW_Y
+                + self.palette.panel_height(screen_rect.width())
+                + ENTRANCE_EDGE_PAD
+        };
+        let state_travel = if vertical {
+            (state_frame.layout.state_rect.max.y - toolbar_bottom).max(0.0) + ENTRANCE_EDGE_PAD
+        } else {
+            (screen_rect.max.y - state_frame.layout.state_rect.min.y).max(0.0) + ENTRANCE_EDGE_PAD
+        };
+        let (palette_slide_y, state_slide_y) =
+            panel_slide_offsets(entrance_progress, vertical, palette_travel, state_travel);
+        let below_toolbar_clip = egui::Rect::from_min_max(
+            egui::pos2(screen_rect.min.x, toolbar_bottom),
+            screen_rect.max,
+        );
+        let palette_painter = if entrance_active && !vertical {
+            overlay_painter.with_clip_rect(below_toolbar_clip)
+        } else {
+            overlay_painter.clone()
+        };
+        let palette_screen_rect = screen_rect.translate(egui::vec2(0.0, palette_slide_y));
+        self.draw_palette(&palette_painter, palette_screen_rect, colors);
         if self.state_panel_visible() {
             let svp_t0 = now_seconds();
+            let state_painter = if entrance_active && vertical {
+                overlay_painter.with_clip_rect(below_toolbar_clip)
+            } else {
+                overlay_painter.clone()
+            };
             self.draw_state_vector(
-                &overlay_painter,
+                &state_painter,
                 colors,
                 &state_frame.layout,
-                self.state_panel.offset,
+                self.state_panel.offset + egui::vec2(0.0, state_slide_y),
                 state_frame.layout.handle_height,
                 screen_rect,
                 target_format,
