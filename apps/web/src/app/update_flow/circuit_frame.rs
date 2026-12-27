@@ -401,7 +401,7 @@ mod tests {
         let json = r#"{"cols":[["Rx"]]}"#;
         app.load_circuit_json_into_editor(json, &ctx);
         app.library = crate::app::circuit_library::for_startup(json.to_owned(), true).0;
-        app.orientation = crate::layout::CircuitOrientation::Vertical;
+        app.orientation = crate::layout::CircuitOrientation::Horizontal;
         app.exec_mode = crate::app::ExecMode::Gpu;
         app.toolbar_more.open = true;
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(280.0, 800.0));
@@ -414,6 +414,7 @@ mod tests {
                 app.show_exec_mode_toolbar(&ctx, &app.colors());
             },
         );
+        app.orientation = crate::layout::CircuitOrientation::Vertical;
         let popup = app.toolbar_more_overlay_rect.expect("More is open");
         let content = app.vertical_circuit_rect(screen);
         let metrics = app.circuit_layout_metrics(content);
