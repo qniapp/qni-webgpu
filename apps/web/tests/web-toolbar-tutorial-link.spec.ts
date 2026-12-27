@@ -46,16 +46,14 @@ for (const mode of ['local', 'gpu']) {
     await page.goto(mode === 'gpu' ? '/?mode=gpu' : '/')
     await waitForStartupReady(page)
     const tutorial = await tutorialGeometry(page)
-    const tools = await page.evaluate((gpu) => JSON.parse(gpu
-      ? (window as any).__qniToolbarRunGeometryJson
-      : (window as any).__qniToolbarLockGeometryJson), mode === 'gpu')
+    const tools = await waitForRectangle(page, 'ToolbarLock')
     expect(tutorial.left).toBeGreaterThanOrEqual(tools.right)
   })
 }
 
 for (const status of ['running', 'completed', 'failed']) {
-  test(`portrait GPU ${status} indicator keeps right controls horizontally separated`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
+  test(`narrow horizontal GPU ${status} indicator keeps right controls horizontally separated`, async ({ page }) => {
+    await page.setViewportSize({ width: 500, height: 320 })
     await page.goto('/?mode=gpu#' + encodeURIComponent(JSON.stringify({ title: 'Test', cols: [] })))
     await waitForStartupReady(page)
     await page.evaluate((status) => {
