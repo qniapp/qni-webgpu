@@ -209,6 +209,7 @@ fn draw_gate_body_with_fill(
 
 struct CornerBadge {
     label: &'static str,
+    negative: bool,
     dagger: bool,
 }
 
@@ -216,22 +217,27 @@ fn corner_badge(kind: GateKind) -> Option<CornerBadge> {
     match kind {
         GateKind::SqrtX | GateKind::SqrtY => Some(CornerBadge {
             label: "½",
+            negative: false,
             dagger: false,
         }),
         GateKind::SqrtXDagger | GateKind::SqrtYDagger => Some(CornerBadge {
-            label: "−½",
+            label: "½",
+            negative: true,
             dagger: false,
         }),
         GateKind::QuarterX | GateKind::QuarterY => Some(CornerBadge {
             label: "¼",
+            negative: false,
             dagger: false,
         }),
         GateKind::QuarterXDagger | GateKind::QuarterYDagger => Some(CornerBadge {
-            label: "−¼",
+            label: "¼",
+            negative: true,
             dagger: false,
         }),
         GateKind::SDagger | GateKind::TDagger | GateKind::QftDaggerGate => Some(CornerBadge {
             label: "†",
+            negative: false,
             dagger: true,
         }),
         _ => None,
@@ -251,10 +257,10 @@ fn draw_gate_corner_badge(
     let scale = gate_rect.width().min(gate_rect.height()) / GATE_SIZE;
     let overhang = 3.0 * scale;
     let height = 20.0 * scale;
-    let width = if badge.label.chars().count() == 1 {
-        20.0 * scale
+    let width = if badge.negative {
+        22.0 * scale
     } else {
-        26.0 * scale
+        20.0 * scale
     };
     let chip_rect = egui::Rect::from_min_max(
         egui::pos2(
@@ -282,13 +288,31 @@ fn draw_gate_corner_badge(
     } else {
         (16.0 * scale, -0.5 * scale)
     };
-    painter.text(
-        chip_rect.center() + egui::vec2(0.0, y_nudge),
-        egui::Align2::CENTER_CENTER,
-        badge.label,
-        egui::FontId::new(font_size, egui::FontFamily::Name("geist-medium".into())),
-        colors.label,
-    );
+    if badge.negative {
+        let minus_y = chip_rect.center().y;
+        painter.line_segment(
+            [
+                egui::pos2(chip_rect.min.x + 2.5 * scale, minus_y),
+                egui::pos2(chip_rect.min.x + 6.5 * scale, minus_y),
+            ],
+            egui::Stroke::new(1.6 * scale, colors.label),
+        );
+        painter.text(
+            chip_rect.center() + egui::vec2(3.0 * scale, y_nudge),
+            egui::Align2::CENTER_CENTER,
+            badge.label,
+            egui::FontId::new(font_size, egui::FontFamily::Name("geist-medium".into())),
+            colors.label,
+        );
+    } else {
+        painter.text(
+            chip_rect.center() + egui::vec2(0.0, y_nudge),
+            egui::Align2::CENTER_CENTER,
+            badge.label,
+            egui::FontId::new(font_size, egui::FontFamily::Name("geist-medium".into())),
+            colors.label,
+        );
+    }
 }
 
 fn is_frameless(kind: GateKind) -> bool {
