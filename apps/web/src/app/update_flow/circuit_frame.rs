@@ -250,6 +250,14 @@ impl QniApp {
             self.circuit_scroll_time,
             overlay_blocked || self.horizontal_scrollbar_drag.is_some(),
         );
+        let scrollbar_blocked = pointer_over_picker
+            || pointer_over_vertical_panels
+            || self.angle_editor.is_some()
+            || self.param_popover.is_some()
+            || self.flag_editor.is_some()
+            || self.dragging.is_some()
+            || self.state_panel.drag.is_some()
+            || self.state_panel.resize_drag.is_some();
         self.show_horizontal_scroll_affordance(
             ctx,
             ui,
@@ -258,6 +266,7 @@ impl QniApp {
             &metrics,
             colors,
             overlay_blocked,
+            scrollbar_blocked,
         );
         self.publish_layout_json(rect, screen_rect, &metrics);
     }

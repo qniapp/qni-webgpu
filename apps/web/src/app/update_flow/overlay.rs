@@ -62,6 +62,7 @@ impl QniApp {
                 }
             }
         }
+        self.draw_horizontal_scrollbar_overlay(ctx, &overlay_painter, colors);
         if !self.state_panel_visible() && self.local_state_vector_active() {
             if let Some(target_format) = target_format {
                 let callback = crate::gpu::StateVectorComputeCallback {

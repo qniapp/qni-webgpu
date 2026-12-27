@@ -224,6 +224,13 @@ impl QniApp {
                 .any(|rect| rect.contains(pos))
     }
 
+    pub(crate) fn horizontal_scrollbar_contains(&self, pos: egui::Pos2) -> bool {
+        self.horizontal_scrollbar_drag.is_some()
+            || self
+                .horizontal_scroll_debug_geometry
+                .is_some_and(|geom| geom.track_rect.contains(pos))
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn show_horizontal_scroll_affordance(
         &mut self,
@@ -233,7 +240,8 @@ impl QniApp {
         screen_rect: egui::Rect,
         metrics: &LayoutMetrics,
         colors: &Colors,
-        blocked: bool,
+        chevron_blocked: bool,
+        scrollbar_blocked: bool,
     ) {
         self.horizontal_scroll_ui_rects.clear();
         self.horizontal_scroll_debug_geometry = None;
@@ -333,7 +341,7 @@ impl QniApp {
         }
 
         let mut scroll_changed = false;
-        if !blocked {
+        if !scrollbar_blocked {
             if let Some(drag) = self.horizontal_scrollbar_drag {
                 if let Some(pos) = pointer_pos {
                     let desired_thumb_left = pos.x - drag.grab_offset_x;
@@ -379,35 +387,36 @@ impl QniApp {
                         ctx.request_repaint();
                     }
                 }
-            } else if primary_clicked {
-                if let Some(pos) = pointer_pos {
-                    if geom.left_button.is_some_and(|r| r.contains(pos)) {
-                        let base = self
-                            .circuit_scroll_time_target
-                            .unwrap_or(self.circuit_scroll_time);
-                        self.circuit_scroll_time_target = Some(chevron_step_target(
-                            base,
-                            -1.0,
-                            viewport_rect.width(),
-                            max_scroll,
-                        ));
-                        ctx.request_repaint();
-                    } else if geom.right_button.is_some_and(|r| r.contains(pos)) {
-                        let base = self
-                            .circuit_scroll_time_target
-                            .unwrap_or(self.circuit_scroll_time);
-                        self.circuit_scroll_time_target = Some(chevron_step_target(
-                            base,
-                            1.0,
-                            viewport_rect.width(),
-                            max_scroll,
-                        ));
-                        ctx.request_repaint();
-                    }
-                }
             }
         } else {
             self.horizontal_scrollbar_drag = None;
+        }
+        if !chevron_blocked && self.horizontal_scrollbar_drag.is_none() && primary_clicked {
+            if let Some(pos) = pointer_pos {
+                if geom.left_button.is_some_and(|r| r.contains(pos)) {
+                    let base = self
+                        .circuit_scroll_time_target
+                        .unwrap_or(self.circuit_scroll_time);
+                    self.circuit_scroll_time_target = Some(chevron_step_target(
+                        base,
+                        -1.0,
+                        viewport_rect.width(),
+                        max_scroll,
+                    ));
+                    ctx.request_repaint();
+                } else if geom.right_button.is_some_and(|r| r.contains(pos)) {
+                    let base = self
+                        .circuit_scroll_time_target
+                        .unwrap_or(self.circuit_scroll_time);
+                    self.circuit_scroll_time_target = Some(chevron_step_target(
+                        base,
+                        1.0,
+                        viewport_rect.width(),
+                        max_scroll,
+                    ));
+                    ctx.request_repaint();
+                }
+            }
         }
 
         if scroll_changed {
@@ -466,12 +475,12 @@ impl QniApp {
             );
         }
 
-        let left_hovered = !blocked
+        let left_hovered = !chevron_blocked
             && self.horizontal_scrollbar_drag.is_none()
             && geom
                 .left_button
                 .is_some_and(|r| pointer_pos.is_some_and(|p| r.contains(p)));
-        let right_hovered = !blocked
+        let right_hovered = !chevron_blocked
             && self.horizontal_scrollbar_drag.is_none()
             && geom
                 .right_button
@@ -491,7 +500,7 @@ impl QniApp {
         }
 
         let dragging_bar = self.horizontal_scrollbar_drag.is_some();
-        let track_hovered = !blocked
+        let track_hovered = !scrollbar_blocked
             && !left_hovered
             && !right_hovered
             && pointer_pos.is_some_and(|p| geom.track_rect.contains(p));
@@ -505,6 +514,22 @@ impl QniApp {
                 ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
             }
         }
+    }
+
+    pub(crate) fn draw_horizontal_scrollbar_overlay(
+        &self,
+        ctx: &egui::Context,
+        painter: &egui::Painter,
+        colors: &Colors,
+    ) {
+        let Some(geom) = self.horizontal_scroll_debug_geometry else {
+            return;
+        };
+        let pointer_pos = ctx.input(|i| i.pointer.latest_pos());
+        let dragging_bar = self.horizontal_scrollbar_drag.is_some();
+        let track_hovered = pointer_pos.is_some_and(|p| geom.track_rect.contains(p));
+        let thumb_hovered =
+            track_hovered && pointer_pos.is_some_and(|p| geom.thumb_rect.contains(p));
 
         let bar_height = if dragging_bar || track_hovered {
             SCROLLBAR_TRACK_HEIGHT_ACTIVE
