@@ -252,6 +252,28 @@ impl QniApp {
                 crate::render::circuit::gate_draw_pos(gate, self.dragging),
             );
             let body_rect = span_resize_body_rect(gate.kind, gate.span.get(), gate_rect);
+            let is_display_gate = matches!(
+                gate.kind,
+                GateKind::BlochDisplay
+                    | GateKind::ProbabilityDisplay
+                    | GateKind::AmplitudeDisplay
+                    | GateKind::DensityMatrixDisplay
+                    | GateKind::SampleDisplay
+            );
+            let drop_scale = if !is_display_gate {
+                self.gate_drop_bounce
+                    .and_then(|bounce| bounce.scale_for(gate.id, crate::shared::now_seconds()))
+                    .unwrap_or(1.0)
+            } else {
+                1.0
+            };
+            if (drop_scale - 1.0).abs() > 1e-4 {
+                painter.ctx().request_repaint();
+            }
+            let gate_rect =
+                egui::Rect::from_center_size(gate_rect.center(), gate_rect.size() * drop_scale);
+            let body_rect =
+                egui::Rect::from_center_size(body_rect.center(), body_rect.size() * drop_scale);
             let measurement_has_slot =
                 gate.kind.is_sampled_measurement() && self.gpu_plan.has_measurement_slot(gate.id);
             let edit_hover_visible = !self.library.active_locked();

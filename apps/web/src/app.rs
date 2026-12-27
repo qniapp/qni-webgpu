@@ -3,6 +3,7 @@ pub(crate) mod circuit_library;
 mod circuit_model;
 pub(crate) mod circuit_picker_state;
 mod drag_controller;
+pub(crate) mod drop_bounce;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod edit_toolbar_tests;
 mod embed;
@@ -121,6 +122,7 @@ pub(crate) struct QniApp {
     drag_repaint_pending: bool,
     startup_repaint_until: f64,
     pub(crate) entrance: entrance::EntranceMotion,
+    pub(crate) gate_drop_bounce: Option<drop_bounce::GateDropBounce>,
     pointer_was_down: bool,
     fps_hud_visible: bool,
     fps_hud_history: VecDeque<f32>,
@@ -303,6 +305,7 @@ impl QniApp {
             entrance: entrance::EntranceMotion::new(
                 matches!(mode, AppMode::Standalone) && !entrance::prefers_reduced_motion(),
             ),
+            gate_drop_bounce: None,
             pointer_was_down: false,
             fps_hud_visible: false,
             fps_hud_history: VecDeque::with_capacity(120),
