@@ -105,7 +105,8 @@ impl QniApp {
         );
 
         StatePanelLayout {
-            show_restart_button: self.on_restart.is_some(),
+            show_restart_button: self.on_restart.is_some()
+                || (matches!(self.mode, AppMode::Standalone) && self.has_probabilistic_gates()),
             state_count,
             qubits,
             columns,
@@ -119,6 +120,12 @@ impl QniApp {
             state_rect,
             handle_height,
         }
+    }
+
+    fn has_probabilistic_gates(&self) -> bool {
+        self.placed_gates.iter().any(|gate| {
+            gate.kind.is_sampled_measurement() || gate.kind == crate::gates::GateKind::SampleDisplay
+        })
     }
 
     pub(crate) fn grid_origin(

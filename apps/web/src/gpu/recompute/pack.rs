@@ -46,7 +46,7 @@ impl RunnerMeasurementSeed {
         }
     }
 
-    const fn bits(self) -> u32 {
+    pub(crate) const fn bits(self) -> u32 {
         self.0
     }
 }

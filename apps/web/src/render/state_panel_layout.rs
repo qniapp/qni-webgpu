@@ -24,23 +24,16 @@ pub(crate) struct StatePanelLayout {
 }
 
 impl StatePanelLayout {
-    pub(crate) fn restart_space(&self) -> f32 {
-        if self.show_restart_button {
-            crate::tailwind::SPACING_8
-        } else {
-            0.0
-        }
-    }
-
     pub(crate) fn restart_rect(&self, offset: egui::Vec2) -> egui::Rect {
-        let state_rect = self.state_rect.translate(offset);
-        let padding = crate::constants::STATE_PANEL_CORNER_RADIUS + 6.0;
-        egui::Rect::from_center_size(
+        const BUTTON_SIZE: f32 = 28.0;
+        let inset = crate::tailwind::SPACING_4;
+        let viewport = self.viewport_rect.translate(offset);
+        egui::Rect::from_min_size(
             egui::pos2(
-                state_rect.right() - padding - 12.0,
-                state_rect.top() + self.handle_height / 2.0,
+                viewport.left() + inset,
+                viewport.bottom() - inset - BUTTON_SIZE,
             ),
-            egui::vec2(crate::tailwind::SPACING_6, crate::tailwind::SPACING_6),
+            egui::vec2(BUTTON_SIZE, BUTTON_SIZE),
         )
     }
 

@@ -561,7 +561,7 @@ impl QniApp {
                         hovered_outcome
                     },
                     render_mode,
-                    seed: gate.id.as_u32(),
+                    seed: gate.id.as_u32() ^ self.measurement_seed().bits(),
                     _pad: 0,
                 })
             })
