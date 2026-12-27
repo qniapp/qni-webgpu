@@ -44,7 +44,7 @@ test('agent visual command builds drag coordinates from semantic gate placement'
     gateIndex: 1,
     wire: 1,
     slot: 2,
-    from: { x: 131, y: 100 },
+    from: { x: 136, y: 100 },
     to: { x: 274, y: 360 },
   })
 })
@@ -57,12 +57,12 @@ test('agent visual command builds QFT coordinates on row two', () => {
     slot: 0,
   })
 
-  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 22, from: { x: 947, y: 148 } })
+  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 22, from: { x: 952, y: 148 } })
 })
 
 test('agent visual command builds detector row-three coordinates', () => {
   const operation = buildDragOperation({ gate: 'ZDetectControlReset', wire: 'q0', slot: 0, cssWidth: 1280 })
-  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 26, from: { x: 803, y: 196 } })
+  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 26, from: { x: 808, y: 196 } })
 })
 
 test('agent visual command builds probability coordinates in the right section', () => {
@@ -73,23 +73,23 @@ test('agent visual command builds probability coordinates in the right section',
     slot: 0,
   })
 
-  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 20, from: { x: 1101, y: 100 } })
+  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 20, from: { x: 1096, y: 100 } })
 })
 
 
 test('agent visual command builds sample coordinates in the right section', () => {
   const operation = buildDragOperation({ gate: 'sample', wire: 'q0', slot: 0, cssWidth: 1280 })
-  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 33, from: { x: 1149, y: 100 } })
+  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 33, from: { x: 1144, y: 100 } })
 })
 
 test('agent visual command builds zpar row-three coordinates', () => {
   const operation = buildDragOperation({ gate: 'zpar', wire: 'q0', slot: 0, cssWidth: 1280 })
-  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 31, from: { x: 515, y: 196 } })
+  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 31, from: { x: 520, y: 196 } })
 })
 
 test('agent visual command builds xpar row-one coordinates', () => {
   const operation = buildDragOperation({ gate: 'xpar', wire: 'q0', slot: 0, cssWidth: 1280 })
-  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 32, from: { x: 515, y: 100 } })
+  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 32, from: { x: 520, y: 100 } })
 })
 
 test('agent visual command builds density coordinates in the right section', () => {
@@ -100,7 +100,7 @@ test('agent visual command builds density coordinates in the right section', () 
     slot: 0,
   })
 
-  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 25, from: { x: 1101, y: 148 } })
+  assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex: 25, from: { x: 1096, y: 148 } })
 })
 
 test('agent visual command supports egui content vertical offset', () => {
@@ -153,7 +153,7 @@ test('agent visual CLI uses a generic name without a compatibility wrapper', asy
 
 export {}
 
-for (const [gate, gateIndex, x, y, row] of [['ZDetectControlReset', 26, 803, 196, 3], ['XDetector', 34, 755, 100, 1], ['YDetector', 35, 755, 148, 2], ['|+>', 39, 659, 100, 1], ['|->', 40, 707, 100, 1], ['|i>', 41, 659, 148, 2], ['|-i>', 42, 707, 148, 2]] as const) {
+for (const [gate, gateIndex, x, y, row] of [['ZDetectControlReset', 26, 808, 196, 3], ['XDetector', 34, 760, 100, 1], ['YDetector', 35, 760, 148, 2], ['|+>', 39, 664, 100, 1], ['|->', 40, 712, 100, 1], ['|i>', 41, 664, 148, 2], ['|-i>', 42, 712, 148, 2]] as const) {
   test(`agent visual command builds ${gate} coordinates on row ${row}`, () => {
     const operation = buildDragOperation({ cssWidth: 1280, gate, wire: 'q0', slot: 0 })
     assert.deepEqual({ gateIndex: operation.gateIndex, from: operation.from }, { gateIndex, from: { x, y } })
