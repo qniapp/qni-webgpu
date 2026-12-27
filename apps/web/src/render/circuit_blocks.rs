@@ -367,16 +367,13 @@ impl QniApp {
                 let active = resizing == Some((index, edge));
                 let hot =
                     hovered.is_some_and(|hover| hover.index == index && hover.handle == Some(edge));
-                let (bg, scale, alpha) = if active {
-                    (colors.span_resize_handle_bg_hover, 1.25, 1.0)
+                let bg = crate::span_resize::span_resize_handle_color(colors, hot, active);
+                let (scale, alpha) = if active {
+                    (1.25, 1.0)
                 } else if hot {
-                    (colors.span_resize_handle_bg_hover, 1.15, 1.0)
+                    (1.15, 1.0)
                 } else {
-                    (
-                        colors.span_resize_handle_bg,
-                        0.7 + 0.3 * visible_t,
-                        visible_t,
-                    )
+                    (0.7 + 0.3 * visible_t, visible_t)
                 };
                 draw_span_resize_handle(
                     painter,
