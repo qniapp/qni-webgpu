@@ -2349,3 +2349,16 @@ fn snapped_arithmetic_shift_copy_paints_a_light_glyph_on_drag_fill() {
         grabbed_arithmetic_roles()
     );
 }
+
+#[test]
+fn moving_dragged_measure_to_another_slot_resamples_measurement_seed() {
+    let (mut app, ctx, geometry) = fixture(r#"{"cols":[["Measure"],["H"]]}"#);
+    let initial_seed = app.state_vector_update().measurement_seed;
+    start(&mut app, &ctx, &geometry, false);
+    let target = egui::pos2(
+        geometry.metrics.slot_centers[1],
+        geometry.metrics.line_ys[1],
+    );
+    DragController::update_gate_drag_preview(&mut app, pointer(target, false), &geometry.metrics);
+    assert_ne!(app.state_vector_update().measurement_seed, initial_seed);
+}
