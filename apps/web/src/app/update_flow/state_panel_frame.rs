@@ -141,9 +141,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn standalone_state_panel_shows_restart_button() {
+    fn standalone_state_panel_hides_restart_button_for_deterministic_circuit() {
         let ctx = egui::Context::default();
         let app = QniApp::new(&eframe::CreationContext::_new_kittest(ctx));
+        let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
+        assert!(
+            !app.state_panel_layout(screen_rect, app.state_count())
+                .show_restart_button
+        );
+    }
+
+    #[test]
+    fn standalone_state_panel_shows_restart_button_for_measurement_circuit() {
+        let ctx = egui::Context::default();
+        let mut app = QniApp::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+        app.load_circuit_json_into_editor(r#"{"cols":[["H"],["Measure"]]}"#, &ctx);
+        let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
+        assert!(
+            app.state_panel_layout(screen_rect, app.state_count())
+                .show_restart_button
+        );
+    }
+
+    #[test]
+    fn standalone_state_panel_shows_restart_button_for_sample_display_circuit() {
+        let ctx = egui::Context::default();
+        let mut app = QniApp::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+        app.load_circuit_json_into_editor(r#"{"cols":[["H"],["Sample1"]]}"#, &ctx);
         let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
         assert!(
             app.state_panel_layout(screen_rect, app.state_count())
@@ -155,6 +179,7 @@ mod tests {
     fn clicking_standalone_restart_button_resamples_measurements_and_marks_dirty() {
         let ctx = egui::Context::default();
         let mut app = QniApp::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+        app.load_circuit_json_into_editor(r#"{"cols":[["H"],["Measure"]]}"#, &ctx);
         let screen_rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
         let initial_seed = app.measurement_seed();
         app.gpu_plan.mark_clean_for(app.state_count());

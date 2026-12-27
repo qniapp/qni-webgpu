@@ -41,9 +41,16 @@ impl QniApp {
         viewport_response: &egui::Response,
         state_layout: &StatePanelLayout,
     ) {
+        let pointer_over_restart = state_layout.show_restart_button
+            && ctx.input(|i| i.pointer.hover_pos()).is_some_and(|pos| {
+                state_layout
+                    .restart_rect(self.state_panel.offset)
+                    .contains(pos)
+            });
         let suppress_hover = self.dragging.is_some()
             || self.state_panel.drag.is_some()
             || self.state_panel.resize_drag.is_some()
+            || pointer_over_restart
             || ctx.input(|i| i.pointer.primary_down());
         let new_hovered_cell = if !suppress_hover && viewport_response.hovered() {
             ctx.input(|i| i.pointer.hover_pos()).and_then(|pos| {

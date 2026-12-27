@@ -5,7 +5,6 @@ pub(crate) const TEXT_LG: f32 = 18.0;
 pub(crate) const LEADING_4: f32 = 16.0;
 pub(crate) const LEADING_5: f32 = 20.0;
 pub(crate) const LEADING_7: f32 = 28.0;
-pub(crate) const ROUNDED: u8 = 4;
 pub(crate) const ROUNDED_MD: u8 = 6;
 pub(crate) const ROUNDED_XL: u8 = 12;
 pub(crate) const SPACING_0: f32 = 0.0;

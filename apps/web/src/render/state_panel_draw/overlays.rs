@@ -11,14 +11,17 @@ pub(super) fn paint_state_panel_overlays(
     painter: &egui::Painter,
     colors: &Colors,
     layout: &StatePanelLayout,
-    _offset: egui::Vec2,
+    offset: egui::Vec2,
     state_rect: egui::Rect,
     viewport_rect: egui::Rect,
     grid_origin: egui::Pos2,
     screen_rect: egui::Rect,
 ) {
     state_panel_chrome::draw_state_minimap(painter, colors, layout, viewport_rect, grid_origin);
-    paint_aspect_popover(app, painter, colors, layout, _offset, state_rect);
+    if layout.show_restart_button {
+        super::super::restart_button::paint(painter, layout.restart_rect(offset), colors);
+    }
+    paint_aspect_popover(app, painter, colors, layout, offset, state_rect);
     if !app.orientation.is_vertical() {
         paint_resize_handles(app, painter, colors, state_rect);
     }

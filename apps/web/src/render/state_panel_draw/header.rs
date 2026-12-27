@@ -24,13 +24,6 @@ pub(super) fn paint_header_strip(
     painter.rect_filled(handle_rect, handle_corner, colors.state_handle_bg);
 
     paint_header_text(painter, colors, layout, handle_rect);
-    if layout.show_restart_button {
-        super::super::restart_button::paint(
-            painter,
-            layout.restart_rect(state_rect.min - layout.state_rect.min),
-            colors,
-        );
-    }
     handle_rect
 }
 
@@ -68,9 +61,7 @@ fn paint_header_text(
                 .size()
                 .x
     });
-    if labels_width + strip_padding_x * 2.0 + layout.restart_space() + crate::tailwind::SPACING_4
-        <= handle_rect.width()
-    {
+    if labels_width + strip_padding_x * 2.0 + crate::tailwind::SPACING_4 <= handle_rect.width() {
         painter.text(
             handle_rect.left_center() + egui::vec2(strip_padding_x, 0.0),
             egui::Align2::LEFT_CENTER,
@@ -82,10 +73,10 @@ fn paint_header_text(
     let text_painter =
         painter.with_clip_rect(painter.clip_rect().intersect(egui::Rect::from_min_max(
             handle_rect.min,
-            handle_rect.max - egui::vec2(strip_padding_x + layout.restart_space(), 0.0),
+            handle_rect.max - egui::vec2(strip_padding_x, 0.0),
         )));
     text_painter.text(
-        handle_rect.right_center() - egui::vec2(strip_padding_x + layout.restart_space(), 0.0),
+        handle_rect.right_center() - egui::vec2(strip_padding_x, 0.0),
         egui::Align2::RIGHT_CENTER,
         states_text,
         strip_font,
