@@ -1,13 +1,16 @@
 use eframe::egui;
+use std::time::Duration;
 
 mod amplitude_display;
 mod diagram;
+mod hadamard;
 mod layout;
 mod text;
 
 use crate::app::QniApp;
 use crate::colors::Colors;
 use crate::constants::{PALETTE_ROW_Y, PALETTE_SIZE};
+use crate::gates::GateKind;
 use crate::layout::{palette_start_x, PaletteItem};
 
 impl QniApp {
@@ -47,7 +50,41 @@ impl QniApp {
             PaletteItem::Gate(entry) => (entry.kind.localized_info(self.locale), Some(entry.kind)),
             PaletteItem::CircuitBlock => (self.locale.comment_block_info(), None),
         };
-        let text = text::layout_tooltip_text(painter, &info, colors);
+        let chip_label = gate.and_then(|kind| kind.category_chip_label(self.locale));
+        let text = text::layout_tooltip_text(painter, &info, chip_label, colors);
+        if gate == Some(GateKind::H) {
+            let reduced_motion = crate::app::entrance::prefers_reduced_motion();
+            let elapsed = self
+                .hovered_palette_started_at
+                .map_or(0.0, |start| (crate::shared::now_seconds() - start).max(0.0));
+            let stage_metrics = hadamard::HadamardStageMetrics::new();
+            let card = layout::place_tooltip_card(
+                rect,
+                gate_rect,
+                text.content_size(stage_metrics.size()),
+            );
+
+            layout::paint_tooltip_card(painter, card, colors);
+            let card_rect = card.placement.rect;
+            let text_end_y = text::paint_tooltip_text(painter, card_rect, &text, colors);
+            hadamard::paint_hadamard_stage(
+                painter,
+                card_rect,
+                text_end_y,
+                &info,
+                colors,
+                stage_metrics,
+                elapsed,
+                reduced_motion,
+            );
+            if !reduced_motion {
+                painter
+                    .ctx()
+                    .request_repaint_after(Duration::from_millis(16));
+            }
+            return;
+        }
+
         let diagram_metrics = diagram::DiagramMetrics::for_transition_count(info.transitions.len());
         let card =
             layout::place_tooltip_card(rect, gate_rect, text.content_size(diagram_metrics.size()));

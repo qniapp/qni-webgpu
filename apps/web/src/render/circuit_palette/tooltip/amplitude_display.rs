@@ -6,6 +6,12 @@ use crate::gates::Amp;
 pub(super) const CIRCLE: f32 = crate::tailwind::SPACING_8;
 pub(super) const CIRCLE_GAP: f32 = 8.0;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum CircleTone {
+    Settled,
+    InFlight,
+}
+
 fn needle_tip(center: egui::Pos2, phase: f32, radius: f32) -> egui::Pos2 {
     egui::pos2(
         center.x - phase.sin() * radius,
@@ -20,6 +26,21 @@ pub(super) fn draw_tooltip_amps(
     amps: &[Amp; 2],
     colors: &Colors,
 ) {
+    draw_tooltip_amps_with_tone(painter, left_x, top_y, amps, colors, CircleTone::Settled);
+}
+
+pub(super) fn draw_tooltip_amps_with_tone(
+    painter: &egui::Painter,
+    left_x: f32,
+    top_y: f32,
+    amps: &[Amp; 2],
+    colors: &Colors,
+    tone: CircleTone,
+) {
+    let (active_outline, active_fill) = match tone {
+        CircleTone::Settled => (colors.state_outline, colors.state_fill),
+        CircleTone::InFlight => (colors.drag_fill, colors.drag_accent),
+    };
     for (basis, amp) in amps.iter().enumerate() {
         let center = egui::pos2(
             left_x + CIRCLE / 2.0 + basis as f32 * (CIRCLE + CIRCLE_GAP),
@@ -30,12 +51,12 @@ pub(super) fn draw_tooltip_amps(
         let outline = if is_zero {
             colors.state_outline_zero
         } else {
-            colors.state_outline
+            active_outline
         };
         painter.circle_stroke(center, CIRCLE / 2.0, egui::Stroke::new(1.5_f32, outline));
         if !is_zero {
             let inner_r = (CIRCLE / 2.0) * prob.sqrt();
-            painter.circle_filled(center, inner_r, colors.state_fill);
+            painter.circle_filled(center, inner_r, active_fill);
             let tip = needle_tip(center, amp.phase(), CIRCLE / 2.0);
             painter.line_segment(
                 [center, tip],

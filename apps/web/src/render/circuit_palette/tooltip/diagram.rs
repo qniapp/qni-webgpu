@@ -6,12 +6,12 @@ use crate::colors::Colors;
 use crate::gates::{GateInfo, GateKind};
 use crate::icons::draw_gate_body;
 
-const SECTION_GAP: f32 = crate::tailwind::SPACING_2;
-const WIRE: f32 = 12.0;
+pub(super) const SECTION_GAP: f32 = crate::tailwind::SPACING_2;
+pub(super) const WIRE: f32 = 12.0;
 const ARROWHEAD: f32 = 6.0;
-const GATE_BODY: f32 = CIRCLE;
-const ROW_GAP: f32 = 8.0;
-const ROW_LABEL_ROOM: f32 = 4.0;
+pub(super) const GATE_BODY: f32 = CIRCLE;
+pub(super) const ROW_GAP: f32 = 8.0;
+pub(super) const ROW_LABEL_ROOM: f32 = 4.0;
 
 #[derive(Clone, Copy)]
 pub(super) struct DiagramMetrics {
@@ -82,7 +82,7 @@ pub(super) fn paint_tooltip_diagram(
     }
 }
 
-fn draw_connector_and_gate(
+pub(super) fn draw_connector_and_gate(
     painter: &egui::Painter,
     x: f32,
     row_center_y: f32,

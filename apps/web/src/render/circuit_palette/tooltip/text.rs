@@ -118,17 +118,36 @@ fn layout_tooltip_line(
     painter.layout_job(job)
 }
 
+const CHIP_PAD_X: f32 = 7.0;
+const CHIP_PAD_Y: f32 = 2.0;
+const CHIP_TITLE_GAP: f32 = 12.0;
+const CHIP_FONT_SIZE: f32 = 10.5;
+
 pub(super) struct TooltipText {
     title: Arc<egui::Galley>,
+    chip: Option<Arc<egui::Galley>>,
     paragraphs: Vec<Arc<egui::Galley>>,
 }
 
 impl TooltipText {
+    fn chip_size(&self) -> egui::Vec2 {
+        self.chip.as_ref().map_or(egui::Vec2::ZERO, |g| {
+            egui::vec2(g.size().x + CHIP_PAD_X * 2.0, g.size().y + CHIP_PAD_Y * 2.0)
+        })
+    }
+
     pub(super) fn content_size(&self, diagram_size: egui::Vec2) -> egui::Vec2 {
         let desc_block_h = self.description_height();
         let desc_w = self.description_width();
-        let content_w = self.title.size().x.max(desc_w).max(diagram_size.x);
-        let mut content_h = self.title.size().y;
+        let chip_size = self.chip_size();
+        let header_w = if self.chip.is_some() {
+            self.title.size().x + CHIP_TITLE_GAP + chip_size.x
+        } else {
+            self.title.size().x
+        };
+        let header_h = self.title.size().y.max(chip_size.y);
+        let content_w = header_w.max(desc_w).max(diagram_size.x);
+        let mut content_h = header_h;
         if desc_block_h > 0.0 {
             content_h += TITLE_GAP + desc_block_h;
         }
@@ -158,6 +177,7 @@ impl TooltipText {
 pub(super) fn layout_tooltip_text(
     painter: &egui::Painter,
     info: &GateInfo,
+    chip_label: Option<&str>,
     colors: &Colors,
 ) -> TooltipText {
     let title = layout_tooltip_line(
@@ -166,13 +186,24 @@ pub(super) fn layout_tooltip_text(
         crate::tailwind::TEXT_LG,
         colors.text_strong,
     );
+    let chip = chip_label.map(|label| {
+        painter.layout_no_wrap(
+            label.to_owned(),
+            egui::FontId::proportional(CHIP_FONT_SIZE),
+            colors.text,
+        )
+    });
     let paragraphs = info
         .paragraphs
         .iter()
         .map(|line| layout_tooltip_line(painter, line, crate::tailwind::TEXT_SM, colors.text))
         .collect();
 
-    TooltipText { title, paragraphs }
+    TooltipText {
+        title,
+        chip,
+        paragraphs,
+    }
 }
 
 pub(super) fn paint_tooltip_text(
@@ -182,10 +213,39 @@ pub(super) fn paint_tooltip_text(
     colors: &Colors,
 ) -> f32 {
     let title_pos = card_rect.min + egui::vec2(PAD_X, PAD_Y);
-    let title_h = text.title.size().y;
-    painter.galley(title_pos, text.title.clone(), colors.text_strong);
+    let chip_size = text.chip_size();
+    let header_h = text.title.size().y.max(chip_size.y);
+    let title_y = title_pos.y + (header_h - text.title.size().y) * 0.5;
+    painter.galley(
+        egui::pos2(title_pos.x, title_y),
+        text.title.clone(),
+        colors.text_strong,
+    );
 
-    let mut cursor_y = title_pos.y + title_h;
+    if let Some(chip) = &text.chip {
+        let chip_rect = egui::Rect::from_min_size(
+            egui::pos2(
+                card_rect.right() - PAD_X - chip_size.x,
+                title_pos.y + (header_h - chip_size.y) * 0.5,
+            ),
+            chip_size,
+        );
+        let pill_radius = egui::CornerRadius::same((chip_size.y * 0.5).ceil() as u8);
+        painter.rect_filled(chip_rect, pill_radius, colors.bloch_sphere_bg);
+        painter.rect_stroke(
+            chip_rect,
+            pill_radius,
+            egui::Stroke::new(1.0, colors.state_outline_zero),
+            egui::StrokeKind::Inside,
+        );
+        painter.galley(
+            chip_rect.min + egui::vec2(CHIP_PAD_X, CHIP_PAD_Y),
+            chip.clone(),
+            colors.text,
+        );
+    }
+
+    let mut cursor_y = title_pos.y + header_h;
     if !text.paragraphs.is_empty() {
         cursor_y += TITLE_GAP;
     }
