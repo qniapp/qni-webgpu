@@ -2,8 +2,21 @@ use crate::colors::Colors;
 use crate::locale::Locale;
 use eframe::egui;
 
+pub(crate) const RESTART_SPIN_DURATION_SECS: f64 = 0.30;
+
 pub(crate) fn id() -> egui::Id {
     egui::Id::new("embed-restart")
+}
+
+pub(crate) fn spin_angle(started_at: Option<f64>, now: f64) -> Option<f32> {
+    let start = started_at?;
+    let elapsed = (now - start).max(0.0);
+    if elapsed >= RESTART_SPIN_DURATION_SECS {
+        return None;
+    }
+    let t = (elapsed / RESTART_SPIN_DURATION_SECS) as f32;
+    let eased = 1.0 - (1.0 - t).powi(3);
+    Some(eased * std::f32::consts::TAU)
 }
 
 fn label(locale: Locale) -> &'static str {
@@ -24,13 +37,19 @@ pub(crate) fn interact(ui: &mut egui::Ui, rect: egui::Rect, locale: Locale) -> b
         .clicked()
 }
 
-pub(crate) fn paint(painter: &egui::Painter, rect: egui::Rect, colors: &Colors) {
+pub(crate) fn paint(
+    painter: &egui::Painter,
+    rect: egui::Rect,
+    colors: &Colors,
+    spin_angle: Option<f32>,
+) {
     let hovered = painter
         .ctx()
         .pointer_hover_pos()
         .is_some_and(|p| rect.contains(p));
     let focused = painter.ctx().memory(|memory| memory.has_focus(id()));
-    let active = hovered || focused;
+    let spinning = spin_angle.is_some();
+    let active = hovered || focused || spinning;
     let rounding = egui::CornerRadius::same((rect.width() * 0.5).round() as u8);
     painter.rect_filled(
         rect.translate(egui::vec2(0.0, 1.0)),
@@ -53,15 +72,41 @@ pub(crate) fn paint(painter: &egui::Painter, rect: egui::Rect, colors: &Colors) 
     } else {
         colors.text
     };
-    paint_icon(painter, rect.center(), icon_color);
+    paint_icon_rotated(
+        painter,
+        rect.center(),
+        icon_color,
+        spin_angle.unwrap_or(0.0),
+    );
 }
 
+#[cfg(test)]
 fn paint_icon(painter: &egui::Painter, center: egui::Pos2, color: egui::Color32) {
+    paint_icon_rotated(painter, center, color, 0.0);
+}
+
+fn rotate_offset(offset: egui::Vec2, angle: f32) -> egui::Vec2 {
+    if angle == 0.0 {
+        return offset;
+    }
+    let (sin, cos) = angle.sin_cos();
+    egui::vec2(
+        offset.x * cos - offset.y * sin,
+        offset.x * sin + offset.y * cos,
+    )
+}
+
+fn paint_icon_rotated(
+    painter: &egui::Painter,
+    center: egui::Pos2,
+    color: egui::Color32,
+    spin_angle: f32,
+) {
     const ICON_RADIUS: f32 = 6.5;
     const ICON_STROKE: f32 = 1.8;
     let points = (0..=40)
         .map(|i| {
-            let angle = 0.1 + i as f32 / 40.0 * (std::f32::consts::TAU - 0.6);
+            let angle = 0.1 + i as f32 / 40.0 * (std::f32::consts::TAU - 0.6) + spin_angle;
             center + egui::vec2(angle.cos(), angle.sin()) * ICON_RADIUS
         })
         .collect();
@@ -69,9 +114,9 @@ fn paint_icon(painter: &egui::Painter, center: egui::Pos2, color: egui::Color32)
     painter.add(egui::Shape::line(points, stroke));
     painter.add(egui::Shape::line(
         vec![
-            center + egui::vec2(2.5, -5.7),
-            center + egui::vec2(5.7, -3.2),
-            center + egui::vec2(6.5, -7.3),
+            center + rotate_offset(egui::vec2(2.5, -5.7), spin_angle),
+            center + rotate_offset(egui::vec2(5.7, -3.2), spin_angle),
+            center + rotate_offset(egui::vec2(6.5, -7.3), spin_angle),
         ],
         stroke,
     ));
@@ -88,5 +133,21 @@ mod tests {
             paint_icon(ui.painter(), egui::pos2(12.0, 12.0), Colors::new().surface);
         });
         insta::assert_debug_snapshot!(output.shapes);
+    }
+
+    #[test]
+    fn spin_angle_starts_at_zero() {
+        assert_eq!(spin_angle(Some(0.0), 0.0), Some(0.0));
+    }
+
+    #[test]
+    fn spin_angle_advances_clockwise_midway() {
+        let angle = spin_angle(Some(0.0), RESTART_SPIN_DURATION_SECS * 0.5).unwrap();
+        assert!(angle > std::f32::consts::PI && angle < std::f32::consts::TAU);
+    }
+
+    #[test]
+    fn spin_angle_finishes_at_duration() {
+        assert_eq!(spin_angle(Some(0.0), RESTART_SPIN_DURATION_SECS), None);
     }
 }
