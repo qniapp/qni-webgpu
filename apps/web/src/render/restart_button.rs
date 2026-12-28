@@ -3,6 +3,21 @@ use crate::locale::Locale;
 use eframe::egui;
 
 pub(crate) const RESTART_SPIN_DURATION_SECS: f64 = 0.30;
+pub(crate) const RESTART_TAB_HEIGHT: f32 = 24.0;
+pub(crate) const RESTART_TAB_INSET_X: f32 = 22.0;
+const TAB_CORNER_RADIUS: u8 = 10;
+const TAB_PADDING_LEFT: f32 = 10.0;
+const TAB_ICON_GAP: f32 = 5.0;
+const ICON_RADIUS: f32 = 5.0;
+const ICON_STROKE: f32 = 1.6;
+
+pub(crate) fn tab_width(locale: Locale) -> f32 {
+    match locale {
+        Locale::En => 78.0,
+        Locale::Ja => 76.0,
+        Locale::Zh => 88.0,
+    }
+}
 
 pub(crate) fn id() -> egui::Id {
     egui::Id::new("embed-restart")
@@ -19,11 +34,19 @@ pub(crate) fn spin_angle(started_at: Option<f64>, now: f64) -> Option<f32> {
     Some(eased * std::f32::consts::TAU)
 }
 
+fn button_text(locale: Locale) -> &'static str {
+    match locale {
+        Locale::Ja => "再実行",
+        Locale::En => "Re-run",
+        Locale::Zh => "重新运行",
+    }
+}
+
 fn label(locale: Locale) -> &'static str {
     match locale {
-        Locale::Ja => "量子回路を実行",
-        Locale::En => "Run quantum circuit",
-        Locale::Zh => "执行量子电路",
+        Locale::Ja => "量子回路を再実行",
+        Locale::En => "Re-run quantum circuit",
+        Locale::Zh => "重新运行量子电路",
     }
 }
 
@@ -41,6 +64,7 @@ pub(crate) fn paint(
     painter: &egui::Painter,
     rect: egui::Rect,
     colors: &Colors,
+    locale: Locale,
     spin_angle: Option<f32>,
 ) {
     let hovered = painter
@@ -50,33 +74,52 @@ pub(crate) fn paint(
     let focused = painter.ctx().memory(|memory| memory.has_focus(id()));
     let spinning = spin_angle.is_some();
     let active = hovered || focused || spinning;
-    let rounding = egui::CornerRadius::same((rect.width() * 0.5).round() as u8);
+    let rounding = egui::CornerRadius {
+        nw: 0,
+        ne: 0,
+        sw: TAB_CORNER_RADIUS,
+        se: TAB_CORNER_RADIUS,
+    };
+    let visual_rect = egui::Rect::from_min_max(rect.min - egui::vec2(0.0, 1.0), rect.max);
     painter.rect_filled(
         rect.translate(egui::vec2(0.0, 1.0)),
         rounding,
         colors.palette_shadow,
     );
     let fill = if active {
-        colors.surface
+        colors.state_restart_tab_hover
     } else {
-        colors.surface.gamma_multiply(0.92)
+        colors.state_handle_bg
     };
-    let border = if active {
-        egui::Stroke::new(1.4, colors.semantic_on)
+    let border = if focused {
+        egui::Stroke::new(1.5, colors.surface)
     } else {
-        egui::Stroke::new(1.0, colors.line)
+        egui::Stroke::NONE
     };
-    painter.rect(rect, rounding, fill, border, egui::StrokeKind::Inside);
-    let icon_color = if active {
-        colors.semantic_on
-    } else {
-        colors.text
-    };
+    painter.rect(
+        visual_rect,
+        rounding,
+        fill,
+        border,
+        egui::StrokeKind::Inside,
+    );
+    let icon_center = egui::pos2(
+        rect.left() + TAB_PADDING_LEFT + ICON_RADIUS,
+        rect.center().y,
+    );
     paint_icon_rotated(
         painter,
-        rect.center(),
-        icon_color,
+        icon_center,
+        colors.surface,
         spin_angle.unwrap_or(0.0),
+    );
+    let text_pos = egui::pos2(icon_center.x + ICON_RADIUS + TAB_ICON_GAP, rect.center().y);
+    painter.text(
+        text_pos,
+        egui::Align2::LEFT_CENTER,
+        button_text(locale),
+        egui::FontId::proportional(crate::tailwind::TEXT_XS),
+        colors.surface,
     );
 }
 
@@ -102,8 +145,6 @@ fn paint_icon_rotated(
     color: egui::Color32,
     spin_angle: f32,
 ) {
-    const ICON_RADIUS: f32 = 6.5;
-    const ICON_STROKE: f32 = 1.8;
     let points = (0..=40)
         .map(|i| {
             let angle = 0.1 + i as f32 / 40.0 * (std::f32::consts::TAU - 0.6) + spin_angle;
@@ -114,9 +155,9 @@ fn paint_icon_rotated(
     painter.add(egui::Shape::line(points, stroke));
     painter.add(egui::Shape::line(
         vec![
-            center + rotate_offset(egui::vec2(2.5, -5.7), spin_angle),
-            center + rotate_offset(egui::vec2(5.7, -3.2), spin_angle),
-            center + rotate_offset(egui::vec2(6.5, -7.3), spin_angle),
+            center + rotate_offset(egui::vec2(1.9, -4.4), spin_angle),
+            center + rotate_offset(egui::vec2(4.4, -2.5), spin_angle),
+            center + rotate_offset(egui::vec2(5.0, -5.6), spin_angle),
         ],
         stroke,
     ));

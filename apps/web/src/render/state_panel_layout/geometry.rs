@@ -58,6 +58,8 @@ impl QniApp {
         } else {
             viewport_width.max(strip_min_width)
         };
+        let show_restart_button =
+            matches!(self.mode, AppMode::Standalone) || self.on_restart.is_some();
         let (panel_min_y, viewport_height) = if vertical {
             (
                 TOOLBAR_HEIGHT + VERTICAL_SCREEN_INSET - rect.min.y,
@@ -70,6 +72,7 @@ impl QniApp {
                 rect.height(),
                 self.circuit_bottom_y(rect) - rect.min.y,
                 self.state_panel.viewport_size.y,
+                show_restart_button,
             )
         } else {
             let viewport_height = self.state_panel.viewport_size.y;
@@ -78,10 +81,14 @@ impl QniApp {
                 viewport_height,
             )
         };
+        const STATE_GRID_HORIZONTAL_PADDING: f32 = crate::tailwind::SPACING_2;
+        let fit_width = (panel_width - 2.0 * STATE_GRID_HORIZONTAL_PADDING).max(1.0);
         let fit = if embed || vertical {
-            (panel_width.max(1.0) / natural_width)
+            (fit_width / natural_width)
                 .min(viewport_height / natural_height)
                 .min(1.0)
+        } else if natural_width <= panel_width {
+            (fit_width / natural_width).min(1.0)
         } else {
             1.0
         };
@@ -105,8 +112,8 @@ impl QniApp {
         );
 
         StatePanelLayout {
-            show_restart_button: matches!(self.mode, AppMode::Standalone)
-                || self.on_restart.is_some(),
+            show_restart_button,
+            restart_tab_width: crate::render::restart_button::tab_width(self.locale),
             state_count,
             qubits,
             columns,
@@ -176,6 +183,7 @@ pub(crate) fn embed_panel_vertical(
     canvas_height: f32,
     circuit_bottom: f32,
     viewport_height: f32,
+    show_restart_button: bool,
 ) -> (f32, f32) {
     let top_limit = circuit_bottom + EMBED_STATE_PANEL_CIRCUIT_GAP;
     let anchored_min_y =
@@ -183,8 +191,16 @@ pub(crate) fn embed_panel_vertical(
     if anchored_min_y >= top_limit {
         return (anchored_min_y, viewport_height);
     }
-    let available =
-        canvas_height - EMBED_STATE_PANEL_TIGHT_BOTTOM_MARGIN - STATE_HANDLE_HEIGHT - top_limit;
+    let tab_margin = if show_restart_button {
+        crate::render::restart_button::RESTART_TAB_HEIGHT
+    } else {
+        0.0
+    };
+    let available = canvas_height
+        - EMBED_STATE_PANEL_TIGHT_BOTTOM_MARGIN
+        - tab_margin
+        - STATE_HANDLE_HEIGHT
+        - top_limit;
     (
         top_limit,
         available.clamp(
@@ -294,7 +310,7 @@ mod tests {
 
     #[test]
     fn embed_panel_keeps_bottom_anchor_when_clear_of_circuit() {
-        let (min_y, _) = embed_panel_vertical(CANVAS_HEIGHT, 100.0, 160.0);
+        let (min_y, _) = embed_panel_vertical(CANVAS_HEIGHT, 100.0, 160.0, false);
         assert_eq!(
             min_y,
             CANVAS_HEIGHT - STATE_CIRCLE_BOTTOM_MARGIN - STATE_HANDLE_HEIGHT - 160.0
@@ -303,13 +319,13 @@ mod tests {
 
     #[test]
     fn embed_panel_moves_below_circuit_when_anchor_would_cover_it() {
-        let (min_y, _) = embed_panel_vertical(CANVAS_HEIGHT, 348.0, 160.0);
+        let (min_y, _) = embed_panel_vertical(CANVAS_HEIGHT, 348.0, 160.0, false);
         assert_eq!(min_y, 348.0 + EMBED_STATE_PANEL_CIRCUIT_GAP);
     }
 
     #[test]
     fn embed_panel_viewport_shrinks_to_fit_below_circuit() {
-        let (_, viewport) = embed_panel_vertical(CANVAS_HEIGHT, 348.0, 160.0);
+        let (_, viewport) = embed_panel_vertical(CANVAS_HEIGHT, 348.0, 160.0, false);
         assert_eq!(
             viewport,
             CANVAS_HEIGHT
@@ -320,9 +336,34 @@ mod tests {
     }
 
     #[test]
+    fn embed_panel_reserves_space_for_external_restart_tab_when_tight() {
+        let (_, viewport) = embed_panel_vertical(CANVAS_HEIGHT, 348.0, 160.0, true);
+        assert_eq!(
+            viewport,
+            CANVAS_HEIGHT
+                - EMBED_STATE_PANEL_TIGHT_BOTTOM_MARGIN
+                - crate::render::restart_button::RESTART_TAB_HEIGHT
+                - STATE_HANDLE_HEIGHT
+                - (348.0 + EMBED_STATE_PANEL_CIRCUIT_GAP)
+        );
+    }
+
+    #[test]
     fn embed_panel_viewport_never_shrinks_below_minimum() {
-        let (_, viewport) = embed_panel_vertical(CANVAS_HEIGHT, 520.0, 160.0);
+        let (_, viewport) = embed_panel_vertical(CANVAS_HEIGHT, 520.0, 160.0, false);
         assert_eq!(viewport, STATE_VIEWPORT_MIN_HEIGHT);
+    }
+
+    #[test]
+    fn six_qubit_standalone_grid_keeps_horizontal_inner_padding() {
+        let ctx = egui::Context::default();
+        let app = QniApp::new(&eframe::CreationContext::_new_kittest(ctx));
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
+        let layout = app.state_panel_layout(screen, 64);
+        assert!(
+            layout.viewport_rect.width() - layout.grid_size.x
+                >= 2.0 * crate::tailwind::SPACING_2 - 0.5
+        );
     }
 
     fn embed_app(json: &str, palette: Option<&[&str]>) -> QniApp {

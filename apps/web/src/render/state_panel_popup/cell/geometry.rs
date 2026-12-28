@@ -123,6 +123,7 @@ mod tests {
     fn test_layout() -> StatePanelLayout {
         StatePanelLayout {
             show_restart_button: false,
+            restart_tab_width: crate::render::restart_button::tab_width(crate::locale::Locale::En),
             state_count: 1,
             qubits: 1,
             columns: 1,

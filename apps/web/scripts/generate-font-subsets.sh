@@ -63,16 +63,16 @@ def extract_cjk(text):
 ja = set()
 zh = set()
 
-# Built-in Japanese-only UI copy (placeholder, restart tooltip)
-for rel in ("src/render/circuit_blocks.rs", "src/render/restart_button.rs"):
+# Built-in Japanese-only UI copy (placeholder)
+for rel in ("src/render/circuit_blocks.rs",):
     ja |= extract_cjk(open(os.path.join(web_dir, rel), encoding="utf-8").read())
 
-# Locale::Ja vs Locale::Zh arms in info.rs and locale.rs
-for rel in ("src/gates/info.rs", "src/locale.rs"):
+# Locale::Ja vs Locale::Zh arms in info.rs, locale.rs, and restart_button.rs
+for rel in ("src/gates/info.rs", "src/locale.rs", "src/render/restart_button.rs"):
     text = open(os.path.join(web_dir, rel), encoding="utf-8").read()
     # Split out #[cfg(test)] so test fixtures do not pollute production subsets.
     prod = text.split("#[cfg(test)]")[0]
-    for m in re.finditer(r'(Locale::Ja|Self::Ja)\s*=>([\s\S]*?)(?=(?:Locale::Zh|Self::Zh)\s*=>|\Z)', prod):
+    for m in re.finditer(r'(Locale::Ja|Self::Ja)\s*=>([\s\S]*?)(?=(?:Locale::Zh|Self::Zh|Locale::En|Self::En)\s*=>|\Z)', prod):
         ja |= extract_cjk(m.group(2))
     for m in re.finditer(r'(Locale::Zh|Self::Zh)\s*=>([\s\S]*?)(?=\n\s*\}\n|\n\s*pub\(crate\)|\Z)', prod):
         zh |= extract_cjk(m.group(2))

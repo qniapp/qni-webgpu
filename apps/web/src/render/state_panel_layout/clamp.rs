@@ -13,6 +13,11 @@ impl QniApp {
         }
 
         if matches!(self.mode, crate::app::AppMode::Embed { .. }) {
+            let tab_height = if layout.show_restart_button {
+                crate::render::restart_button::RESTART_TAB_HEIGHT
+            } else {
+                0.0
+            };
             let min = egui::vec2(
                 rect.left() - layout.state_rect.left(),
                 self.circuit_bottom_y(rect) + crate::constants::EMBED_STATE_PANEL_CIRCUIT_GAP
@@ -20,7 +25,7 @@ impl QniApp {
             );
             let max = egui::vec2(
                 rect.right() - layout.state_rect.right(),
-                rect.bottom() - layout.state_rect.bottom(),
+                rect.bottom() - (layout.state_rect.bottom() + tab_height),
             );
             self.state_panel.offset.x = self.state_panel.offset.x.clamp(min.x.min(max.x), max.x);
             self.state_panel.offset.y = self.state_panel.offset.y.clamp(min.y, max.y.max(min.y));

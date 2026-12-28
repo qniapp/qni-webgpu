@@ -21,19 +21,18 @@ pub(crate) struct StatePanelLayout {
     pub(crate) state_rect: egui::Rect,
     pub(crate) handle_height: f32,
     pub(crate) show_restart_button: bool,
+    pub(crate) restart_tab_width: f32,
 }
 
 impl StatePanelLayout {
     pub(crate) fn restart_rect(&self, offset: egui::Vec2) -> egui::Rect {
-        const BUTTON_SIZE: f32 = 28.0;
-        let inset = crate::tailwind::SPACING_4;
         let viewport = self.viewport_rect.translate(offset);
+        let inset_x = crate::render::restart_button::RESTART_TAB_INSET_X;
+        let max_width = (viewport.width() - 2.0 * inset_x).max(48.0);
+        let width = self.restart_tab_width.min(max_width);
         egui::Rect::from_min_size(
-            egui::pos2(
-                viewport.left() + inset,
-                viewport.bottom() - inset - BUTTON_SIZE,
-            ),
-            egui::vec2(BUTTON_SIZE, BUTTON_SIZE),
+            egui::pos2(viewport.left() + inset_x, viewport.bottom()),
+            egui::vec2(width, crate::render::restart_button::RESTART_TAB_HEIGHT),
         )
     }
 
