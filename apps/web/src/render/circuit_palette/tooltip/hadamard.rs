@@ -66,7 +66,6 @@ impl HadamardStageMetrics {
     }
 }
 
-/// Returns `(t, in_flight)` where `t ∈ [0, 1]` drives `H^t`.
 pub(super) fn hadamard_animation_state(elapsed_secs: f64, reduced_motion: bool) -> (f32, bool) {
     if reduced_motion {
         return (1.0, false);
@@ -97,8 +96,6 @@ fn cmul(a: Amp, b: Amp) -> Amp {
     }
 }
 
-/// Exact continuous Hadamard power `H^{+t} = exp(i π t / 2) * (cos(π t / 2) I - i sin(π t / 2) H)`.
-/// Uses Qni's standard right-hand rotation around `+(X+Z)/√2` and positive CCW phase convention.
 pub(super) fn hadamard_power_rows(t: f32) -> ([Amp; 2], [Amp; 2]) {
     let half_angle = PI * 0.5 * t.clamp(0.0, 1.0);
     let c = half_angle.cos();
@@ -131,7 +128,6 @@ pub(super) fn hadamard_power_rows(t: f32) -> ([Amp; 2], [Amp; 2]) {
     ([h00, h01], [h01, h11])
 }
 
-/// Converts a normalized 1-qubit state `[α, β]` to its Bloch vector `(bx, by, bz)`.
 pub(super) fn amps_to_bloch(amps: [Amp; 2]) -> [f32; 3] {
     let a = amps[0];
     let b = amps[1];
@@ -141,7 +137,6 @@ pub(super) fn amps_to_bloch(amps: [Amp; 2]) -> [f32; 3] {
     [bx, by, bz]
 }
 
-/// Matches `apps/web/src/gpu/shaders/bloch_overlay.wgsl::bloch_project` + radius clamp.
 pub(super) fn bloch_project_clamped(b: [f32; 3], center: egui::Pos2, radius: f32) -> egui::Pos2 {
     let p = 4.0_f32;
     let px = 1.0_f32;
@@ -250,7 +245,6 @@ fn paint_dual_bloch_sphere(
     painter.circle_filled(center, radius, colors.surface);
     painter.circle_stroke(center, radius, line_stroke);
 
-    // Equator and meridian matching apps/web/src/icons/bloch_display.rs
     let thin = radius * 0.36;
     let ellipse = |rx: f32, ry: f32| -> Vec<egui::Pos2> {
         (0..=48)
@@ -263,7 +257,6 @@ fn paint_dual_bloch_sphere(
     painter.add(egui::Shape::line(ellipse(radius, thin), line_stroke));
     painter.add(egui::Shape::line(ellipse(thin, radius), line_stroke));
 
-    // Axes: Z vertical, Y horizontal (unlabeled for H), X symmetric 45° reaching equator (±0.339r)
     painter.line_segment(
         [
             egui::pos2(center.x, center.y - radius),
@@ -287,7 +280,6 @@ fn paint_dual_bloch_sphere(
         line_stroke,
     );
 
-    // Extended dashed teal Hadamard rotation axis (X+Z)/√2 piercing the sphere
     let h_pos = bloch_project_clamped([FRAC_1_SQRT_2, 0.0, FRAC_1_SQRT_2], center, radius);
     let h_dir = (h_pos - center).normalized();
     let axis_half_len = radius * 1.24;
@@ -300,7 +292,6 @@ fn paint_dual_bloch_sphere(
         egui::Stroke::new(1.25, colors.span_resize_handle_bg_hover),
     );
 
-    // Axis labels: |0⟩, |1⟩, X (no Y label on Hadamard)
     let label_font = egui::FontId::monospace(10.0);
     painter.text(
         egui::pos2(center.x, center.y - radius - 9.0),
@@ -324,7 +315,6 @@ fn paint_dual_bloch_sphere(
         colors.text,
     );
 
-    // Rotation trails (right-hand CCW along H^{+u}, u ∈ [0, t])
     if t > 0.01 {
         let steps = ((t * 36.0).ceil() as usize).clamp(4, 36);
         let mut trail_a = Vec::with_capacity(steps + 1);
@@ -347,7 +337,6 @@ fn paint_dual_bloch_sphere(
         ));
     }
 
-    // Current Bloch vectors A (|0⟩, full opacity) and B (|1⟩, 0.55 opacity)
     let (row0, row1) = hadamard_power_rows(t);
     let tip_a = bloch_project_clamped(amps_to_bloch(row0), center, radius);
     let tip_b = bloch_project_clamped(amps_to_bloch(row1), center, radius);
@@ -429,7 +418,6 @@ mod tests {
     fn hadamard_midpoint_row1_ket1_phase_is_positive_counter_clockwise() {
         let (_r0, r1) = hadamard_power_rows(0.5);
         let phase = r1[1].phase();
-        // ~+80.26 deg (+1.40 rad): rotates counter-clockwise in Qni's Circle Notation.
         assert!(
             phase > 1.3 && phase < 1.5,
             "unexpected midpoint phase: {phase}"
@@ -442,7 +430,6 @@ mod tests {
         let (r0, r1) = hadamard_power_rows(0.5);
         let b0 = amps_to_bloch(r0);
         let b1 = amps_to_bloch(r1);
-        // Right-hand rotation around +(X+Z)/√2 sends |0⟩ through -Y (left) and |1⟩ through +Y (right).
         assert!((b0[0] - 0.5).abs() < 1e-5);
         assert!((b0[1] + FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((b0[2] - 0.5).abs() < 1e-5);
