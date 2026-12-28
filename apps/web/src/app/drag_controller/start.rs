@@ -89,6 +89,7 @@ impl DragController {
                 app.hovered_amplitude_outcome = None;
                 app.hovered_density_cell = None;
                 app.hovered_palette_index = None;
+                app.hovered_palette_started_at = None;
                 ctx.request_repaint();
                 true
             }
@@ -142,6 +143,7 @@ impl DragController {
                 app.hovered_amplitude_outcome = None;
                 app.hovered_density_cell = None;
                 app.hovered_palette_index = None;
+                app.hovered_palette_started_at = None;
                 if drag.click_copy.is_some() {
                     Self::update_gate_drag_preview(app, pointer, &geometry.metrics);
                 }
@@ -190,6 +192,7 @@ impl DragController {
                 app.drag_state_count = Some(app.state_count());
                 app.drag_cursor_pos = pointer.local_pos;
                 app.hovered_palette_index = None;
+                app.hovered_palette_started_at = None;
                 app.hovered_gate_id = None;
                 app.hovered_probability_outcome = None;
                 app.hovered_amplitude_outcome = None;
@@ -207,6 +210,7 @@ impl DragController {
                 if app.palette_page != page {
                     app.palette_page = page;
                     app.hovered_palette_index = None;
+                    app.hovered_palette_started_at = None;
                     ctx.request_repaint();
                 }
                 true
@@ -215,6 +219,7 @@ impl DragController {
                 if app.palette_category != category {
                     app.palette_category = category;
                     app.hovered_palette_index = None;
+                    app.hovered_palette_started_at = None;
                     ctx.request_repaint();
                 }
                 true

@@ -196,6 +196,7 @@ impl QniApp {
         self.hovered_amplitude_outcome = None;
         self.hovered_density_cell = None;
         self.hovered_palette_index = None;
+        self.hovered_palette_started_at = None;
         self.hovered_span_resize_handle = None;
         self.hovered_step = None;
         self.angle_affordance = None;

@@ -83,7 +83,10 @@ impl GateKind {
         match self {
             GateKind::H => GateInfo {
                 name: "Hadamard Gate",
-                paragraphs: &["Creates simple superpositions."],
+                paragraphs: &[
+                    "Creates an equal superposition.",
+                    "Rotates 180° around the (X+Z)/√2 axis.",
+                ],
                 transitions: &[
                     GateTransition {
                         from: KET0,
@@ -737,7 +740,10 @@ impl GateKind {
             Locale::Ja => match self {
                 GateKind::H => (
                     "アダマールゲート",
-                    &["シンプルな重ね合わせ状態を作ります。"],
+                    &[
+                        "等しい重ね合わせ状態を作ります。",
+                        "(X+Z)/√2 軸まわりに 180° 回転します。",
+                    ],
                 ),
                 GateKind::X => (
                     "NOT ゲート (パウリ X ゲート)",
@@ -1084,7 +1090,10 @@ impl GateKind {
                 ),
             },
             Locale::Zh => match self {
-                GateKind::H => ("阿达玛门", &["创建简单的叠加态。"]),
+                GateKind::H => (
+                    "阿达玛门",
+                    &["创建等幅叠加态。", "绕 (X+Z)/√2 轴旋转 180°。"],
+                ),
                 GateKind::X => (
                     "非门 (泡利 X 门)",
                     &["交换量子比特的 |0⟩ 和 |1⟩ 分量。"],
@@ -1344,6 +1353,17 @@ impl GateKind {
             name,
             paragraphs,
             transitions: base.transitions,
+        }
+    }
+
+    pub(crate) fn category_chip_label(self, locale: Locale) -> Option<&'static str> {
+        match self {
+            GateKind::H => Some(match locale {
+                Locale::En => "1q Gate",
+                Locale::Ja => "1q ゲート",
+                Locale::Zh => "单比特门",
+            }),
+            _ => None,
         }
     }
 }

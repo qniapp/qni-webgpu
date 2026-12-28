@@ -14,6 +14,7 @@ impl DragController {
         app.hovered_amplitude_outcome = None;
         app.hovered_density_cell = None;
         app.hovered_palette_index = None;
+        app.hovered_palette_started_at = None;
         app.hovered_palette_category = None;
         let step_cleared = app.hovered_step.take().is_some();
         let block_cleared = app.hovered_circuit_block.take().is_some();
@@ -133,6 +134,10 @@ impl DragController {
                 }
             }
             app.hovered_palette_index = hovered_palette;
+            if hovered_palette != previous_palette {
+                app.hovered_palette_started_at =
+                    hovered_palette.map(|_| crate::shared::now_seconds());
+            }
             app.hovered_palette_category = hovered_category;
             if hovered_palette != previous_palette || hovered_category != previous_category {
                 ctx.request_repaint();
