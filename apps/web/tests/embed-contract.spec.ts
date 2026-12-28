@@ -283,7 +283,7 @@ for (const action of ['pointer', 'Enter', 'Space'] as const) {
     await Host.frames(page)
     const canvas = Host.canvas(page)
     if (action === 'pointer') {
-      await canvas.click({ position: { x: 480 - 280 + 30, y: 640 - 64 - 8 - 30 } })
+      await canvas.click({ position: { x: 480 - 280 + 61, y: 640 - 64 - 8 + 12 } })
     } else {
       await canvas.focus()
       await page.keyboard.press('Shift+Tab')

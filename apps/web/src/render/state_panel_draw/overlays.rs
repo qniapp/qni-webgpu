@@ -28,7 +28,13 @@ pub(super) fn paint_state_panel_overlays(
         } else {
             app.restart_spin_started_at = None;
         }
-        super::super::restart_button::paint(painter, layout.restart_rect(offset), colors, spin);
+        super::super::restart_button::paint(
+            painter,
+            layout.restart_rect(offset),
+            colors,
+            app.locale,
+            spin,
+        );
     }
     paint_aspect_popover(app, painter, colors, layout, offset, state_rect);
     if !app.orientation.is_vertical() {

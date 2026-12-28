@@ -234,7 +234,7 @@ test('embed renders without library or external execution controls', async ({ pa
   await expect(page.locator('qni-webgpu-test canvas')).toHaveScreenshot('embed-h.png')
 })
 
-test('opt-in restart button floats at the bottom-left of the state viewport', async ({ page }) => {
+test('opt-in restart tab docks below the bottom-left of the state panel', async ({ page }) => {
   await hostEmbed(page, CNOT, { settings: { showRestartButton: true, palette: [] } })
   await waitForStepZero(page, 2)
   await expect(page.locator('qni-webgpu-test canvas')).toHaveScreenshot('embed-restart.png')
@@ -255,8 +255,8 @@ for (const action of ['pointer', 'Enter', 'Space'] as const) {
     await waitForStepZero(page, 2)
     const canvas = page.locator('qni-webgpu-test canvas')
     const box = (await canvas.boundingBox())!
-    const x = box.x + box.width / 2 - 280 + 30
-    const y = box.y + box.height - 64 - 8 - 30
+    const x = box.x + box.width / 2 - 280 + 61
+    const y = box.y + box.height - 64 - 8 + 12
     if (action === 'pointer') await page.mouse.click(x, y)
     else {
       await canvas.focus()

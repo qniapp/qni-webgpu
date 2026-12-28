@@ -55,8 +55,15 @@ impl QniApp {
         } else {
             None
         };
+        let pre_restart_rect = pre_state_layout
+            .show_restart_button
+            .then(|| pre_state_layout.restart_rect(self.state_panel.offset));
         ctx.input(|i| i.pointer.hover_pos())
-            .map(|p| pre_state_rect.contains(p) || pre_popover_rect.is_some_and(|r| r.contains(p)))
+            .map(|p| {
+                pre_state_rect.contains(p)
+                    || pre_popover_rect.is_some_and(|r| r.contains(p))
+                    || pre_restart_rect.is_some_and(|r| r.contains(p))
+            })
             .unwrap_or(false)
     }
 }
