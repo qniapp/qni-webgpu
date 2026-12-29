@@ -52,6 +52,19 @@ impl ControlStageSpec {
                     "q0=|1⟩ :  q1  |0⟩ → |1⟩  (applies X)",
                 ],
             }),
+            GateKind::AntiControl => Some(Self {
+                gate,
+                off_header: "q0 = |1⟩  (no-op)",
+                on_header: "q0 = |0⟩  (applies X)",
+                off_ket: "|1⟩",
+                on_ket: "|0⟩",
+                off_amps: KET1,
+                on_amps: KET0,
+                equations: &[
+                    "q0=|1⟩ :  q1  |0⟩ → |0⟩  (no-op)",
+                    "q0=|0⟩ :  q1  |0⟩ → |1⟩  (applies X)",
+                ],
+            }),
             _ => None,
         }
     }
@@ -268,6 +281,13 @@ fn draw_case(
         egui::pos2(gate_center_x, q0_y),
         egui::vec2(MINI_GATE, MINI_GATE),
     );
+    if matches!(gate, GateKind::AntiControl) {
+        painter.circle_filled(
+            egui::pos2(gate_center_x, q0_y),
+            MINI_GATE * 0.22,
+            colors.bloch_sphere_bg,
+        );
+    }
     draw_gate_body(painter, q0_gate_rect, gate, colors);
 
     let q1_gate_rect = egui::Rect::from_center_size(
@@ -436,5 +456,14 @@ mod tests {
         assert!(end[0].probability() < 1e-6);
         assert!((end[1].probability() - 1.0).abs() < 1e-5);
         assert!(end[1].phase().abs() < 1e-5);
+    }
+
+    #[test]
+    fn anti_control_gate_spec_fires_on_ket0_and_noops_on_ket1() {
+        let spec = ControlStageSpec::for_gate(GateKind::AntiControl).expect("AntiControl");
+        assert!(spec.off_amps[0].probability() < 1e-6);
+        assert!((spec.off_amps[1].probability() - 1.0).abs() < 1e-5);
+        assert!((spec.on_amps[0].probability() - 1.0).abs() < 1e-5);
+        assert!(spec.on_amps[1].probability() < 1e-6);
     }
 }
