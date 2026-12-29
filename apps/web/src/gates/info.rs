@@ -339,8 +339,8 @@ impl GateKind {
             GateKind::TDagger => GateInfo {
                 name: "T† Gate",
                 paragraphs: &[
-                    "A shortcut for -π/4 Phase gate.",
-                    "Applies a phase of e^(-iπ/4) to the |1⟩ state.",
+                    "Applies a phase of e^(-iπ/4) to |1⟩.",
+                    "Rotates −45° (−π/4) around the Z axis.",
                 ],
                 transitions: &[
                     GateTransition {
@@ -879,8 +879,8 @@ impl GateKind {
                 GateKind::TDagger => (
                     "T† ゲート",
                     &[
-                        "-π/4 の位相ゲートの省略形です。",
-                        "|1⟩ 状態に e^(-iπ/4) の位相を掛けます。",
+                        "|1⟩ に e^(-iπ/4) の位相を掛けます。",
+                        "Z 軸まわりに −45° (−π/4) 回転します。",
                     ],
                 ),
                 GateKind::Phase => (
@@ -1239,7 +1239,10 @@ impl GateKind {
                 ),
                 GateKind::TDagger => (
                     "T† 门",
-                    &["-π/4 相位门的简写。", "对 |1⟩ 态施加 e^(-iπ/4) 的相位。"],
+                    &[
+                        "对 |1⟩ 态施加 e^(-iπ/4) 的相位。",
+                        "绕 Z 轴旋转 −45° (−π/4)。",
+                    ],
                 ),
                 GateKind::Phase => (
                     "相位门",
@@ -1489,7 +1492,8 @@ impl GateKind {
             | GateKind::QuarterYDagger
             | GateKind::S
             | GateKind::SDagger
-            | GateKind::T => Some(match locale {
+            | GateKind::T
+            | GateKind::TDagger => Some(match locale {
                 Locale::En => "1q Gate",
                 Locale::Ja => "1q ゲート",
                 Locale::Zh => "单比特门",
