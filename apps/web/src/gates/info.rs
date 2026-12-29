@@ -733,7 +733,10 @@ impl GateKind {
             },
             GateKind::PostSelectAntiY => GateInfo {
                 name: "Postselect |i⟩",
-                paragraphs: &["Keeps only the |i⟩ outcome and renormalizes the surviving state."],
+                paragraphs: &[
+                    "Keeps only |i⟩ and renormalizes.",
+                    "Non-unitary: rejects |−i⟩ (0%).",
+                ],
                 transitions: &[],
             },
             GateKind::PostSelectY => GateInfo {
@@ -1175,7 +1178,10 @@ impl GateKind {
                 ),
                 GateKind::PostSelectAntiY => (
                     "|i⟩ 事後選択",
-                    &["|i⟩ の結果だけを残し、生存状態を正規化します。"],
+                    &[
+                        "|i⟩ の結果だけを残して再正規化します。",
+                        "非ユニタリ操作で、|−i⟩ は棄却されます。",
+                    ],
                 ),
                 GateKind::PostSelectY => (
                     "|−i⟩ 事後選択",
@@ -1503,7 +1509,7 @@ impl GateKind {
                 ),
                 GateKind::PostSelectAntiY => (
                     "|i⟩ 后选择",
-                    &["仅保留 |i⟩ 结果并对存活态重新归一化。"],
+                    &["仅保留 |i⟩ 结果并重新归一化。", "非幺正操作，会丢弃 |−i⟩ 态。"],
                 ),
                 GateKind::PostSelectY => (
                     "|−i⟩ 后选择",
@@ -1596,7 +1602,8 @@ impl GateKind {
             GateKind::PostSelectOff
             | GateKind::PostSelectOn
             | GateKind::PostSelectAntiX
-            | GateKind::PostSelectX => Some(match locale {
+            | GateKind::PostSelectX
+            | GateKind::PostSelectAntiY => Some(match locale {
                 Locale::En => "Measure",
                 Locale::Ja => "測定",
                 Locale::Zh => "测量",
