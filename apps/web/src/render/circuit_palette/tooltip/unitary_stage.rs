@@ -28,6 +28,30 @@ const CYCLE_SECS: f64 = HOLD_START_SECS + FORWARD_SECS + HOLD_END_SECS + RETURN_
 
 const KET0: [Amp; 2] = [Amp { re: 1.0, im: 0.0 }, Amp { re: 0.0, im: 0.0 }];
 const KET1: [Amp; 2] = [Amp { re: 0.0, im: 0.0 }, Amp { re: 1.0, im: 0.0 }];
+const KET_PLUS: [Amp; 2] = [
+    Amp {
+        re: FRAC_1_SQRT_2,
+        im: 0.0,
+    },
+    Amp {
+        re: FRAC_1_SQRT_2,
+        im: 0.0,
+    },
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum BlochAxisLabel {
+    Hadamard,
+    XOnly,
+    YOnly,
+    ZOnly,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum BlochWitness {
+    DualZ,
+    EquatorialPlus,
+}
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct UnitaryStageSpec {
@@ -35,7 +59,8 @@ pub(super) struct UnitaryStageSpec {
     pub(super) axis: [f32; 3],
     pub(super) angle: f32,
     pub(super) global_phase: f32,
-    pub(super) show_y_label: bool,
+    pub(super) axis_label: BlochAxisLabel,
+    pub(super) witness: BlochWitness,
     pub(super) equations: &'static [&'static str],
 }
 
@@ -47,7 +72,8 @@ impl UnitaryStageSpec {
                 axis: [FRAC_1_SQRT_2, 0.0, FRAC_1_SQRT_2],
                 angle: PI,
                 global_phase: PI * 0.5,
-                show_y_label: false,
+                axis_label: BlochAxisLabel::Hadamard,
+                witness: BlochWitness::DualZ,
                 equations: &["|0⟩ → (|0⟩ + |1⟩)/√2", "|1⟩ → (|0⟩ − |1⟩)/√2"],
             }),
             GateKind::X => Some(Self {
@@ -55,11 +81,37 @@ impl UnitaryStageSpec {
                 axis: [1.0, 0.0, 0.0],
                 angle: PI,
                 global_phase: PI * 0.5,
-                show_y_label: false,
+                axis_label: BlochAxisLabel::XOnly,
+                witness: BlochWitness::DualZ,
                 equations: &["|0⟩ → |1⟩", "|1⟩ → |0⟩"],
+            }),
+            GateKind::Y => Some(Self {
+                gate,
+                axis: [0.0, 1.0, 0.0],
+                angle: PI,
+                global_phase: PI * 0.5,
+                axis_label: BlochAxisLabel::YOnly,
+                witness: BlochWitness::DualZ,
+                equations: &["|0⟩ → i|1⟩", "|1⟩ → −i|0⟩"],
+            }),
+            GateKind::Z => Some(Self {
+                gate,
+                axis: [0.0, 0.0, 1.0],
+                angle: PI,
+                global_phase: PI * 0.5,
+                axis_label: BlochAxisLabel::ZOnly,
+                witness: BlochWitness::EquatorialPlus,
+                equations: &["|0⟩ → |0⟩", "|1⟩ → −|1⟩"],
             }),
             _ => None,
         }
+    }
+
+    pub(super) fn apply_at(self, input: [Amp; 2], t: f32) -> [Amp; 2] {
+        let (col0, col1) = self.rows_at(t);
+        let a0 = cadd(cmul(col0[0], input[0]), cmul(col1[0], input[1]));
+        let a1 = cadd(cmul(col0[1], input[0]), cmul(col1[1], input[1]));
+        [a0, a1]
     }
 
     pub(super) fn rows_at(self, t: f32) -> ([Amp; 2], [Amp; 2]) {
@@ -163,6 +215,13 @@ pub(super) fn animation_state(elapsed_secs: f64, reduced_motion: bool) -> (f32, 
 fn smoothstep(u: f32) -> f32 {
     let u = u.clamp(0.0, 1.0);
     u * u * (3.0 - 2.0 * u)
+}
+
+fn cadd(a: Amp, b: Amp) -> Amp {
+    Amp {
+        re: a.re + b.re,
+        im: a.im + b.im,
+    }
 }
 
 fn cmul(a: Amp, b: Amp) -> Amp {
@@ -350,7 +409,11 @@ fn paint_dual_bloch_sphere(
 
     let axis_pos = bloch_project_clamped(spec.axis, center, radius);
     let axis_dir = (axis_pos - center).normalized();
-    let axis_half_len = radius * 1.24;
+    let axis_half_len = if spec.axis_label == BlochAxisLabel::ZOnly {
+        radius * 1.08
+    } else {
+        radius * 1.24
+    };
     paint_dashed_line(
         painter,
         center - axis_dir * axis_half_len,
@@ -375,66 +438,102 @@ fn paint_dual_bloch_sphere(
         label_font.clone(),
         colors.text,
     );
-    let (x_label_pos, x_label_color) = if spec.axis[0].abs() > 0.9 {
-        (
-            egui::pos2(center.x - x_diag - 14.0, center.y + x_diag + 2.0),
-            colors.span_resize_handle_bg_hover,
-        )
-    } else {
-        (
-            egui::pos2(center.x - x_diag - 9.0, center.y + x_diag + 7.0),
-            colors.text,
-        )
-    };
-    painter.text(
-        x_label_pos,
-        egui::Align2::CENTER_CENTER,
-        "X",
-        label_font.clone(),
-        x_label_color,
-    );
-    if spec.show_y_label {
-        painter.text(
-            egui::pos2(center.x + radius + 9.0, center.y),
-            egui::Align2::CENTER_CENTER,
-            "Y",
-            label_font,
-            colors.text,
-        );
+    match spec.axis_label {
+        BlochAxisLabel::Hadamard => {
+            painter.text(
+                egui::pos2(center.x - x_diag - 9.0, center.y + x_diag + 7.0),
+                egui::Align2::CENTER_CENTER,
+                "X",
+                label_font,
+                colors.text,
+            );
+        }
+        BlochAxisLabel::XOnly => {
+            painter.text(
+                egui::pos2(center.x - x_diag - 14.0, center.y + x_diag + 2.0),
+                egui::Align2::CENTER_CENTER,
+                "X",
+                label_font,
+                colors.span_resize_handle_bg_hover,
+            );
+        }
+        BlochAxisLabel::YOnly => {
+            painter.text(
+                egui::pos2(center.x + radius + 12.0, center.y - 8.0),
+                egui::Align2::CENTER_CENTER,
+                "Y",
+                label_font,
+                colors.span_resize_handle_bg_hover,
+            );
+        }
+        BlochAxisLabel::ZOnly => {
+            painter.text(
+                egui::pos2(center.x + 15.0, center.y - radius - 8.0),
+                egui::Align2::CENTER_CENTER,
+                "Z",
+                label_font,
+                colors.span_resize_handle_bg_hover,
+            );
+        }
     }
 
     if t > 0.01 {
         let steps = ((t * 36.0).ceil() as usize).clamp(4, 36);
-        let mut trail_a = Vec::with_capacity(steps + 1);
-        let mut trail_b = Vec::with_capacity(steps + 1);
-        for i in 0..=steps {
-            let u = t * (i as f32 / steps as f32);
-            let (r0, r1) = spec.rows_at(u);
-            trail_a.push(bloch_project_clamped(amps_to_bloch(r0), center, radius));
-            trail_b.push(bloch_project_clamped(amps_to_bloch(r1), center, radius));
-        }
         let alpha_a = if in_flight { 0.85 } else { 0.45 };
         let alpha_b = if in_flight { 0.45 } else { 0.25 };
-        painter.add(egui::Shape::line(
-            trail_b,
-            egui::Stroke::new(1.5, colors.drag_fill.linear_multiply(alpha_b)),
-        ));
-        painter.add(egui::Shape::line(
-            trail_a,
-            egui::Stroke::new(1.75, colors.drag_fill.linear_multiply(alpha_a)),
-        ));
+        match spec.witness {
+            BlochWitness::DualZ => {
+                let mut trail_a = Vec::with_capacity(steps + 1);
+                let mut trail_b = Vec::with_capacity(steps + 1);
+                for i in 0..=steps {
+                    let u = t * (i as f32 / steps as f32);
+                    let (r0, r1) = spec.rows_at(u);
+                    trail_a.push(bloch_project_clamped(amps_to_bloch(r0), center, radius));
+                    trail_b.push(bloch_project_clamped(amps_to_bloch(r1), center, radius));
+                }
+                painter.add(egui::Shape::line(
+                    trail_b,
+                    egui::Stroke::new(1.5, colors.drag_fill.linear_multiply(alpha_b)),
+                ));
+                painter.add(egui::Shape::line(
+                    trail_a,
+                    egui::Stroke::new(1.75, colors.drag_fill.linear_multiply(alpha_a)),
+                ));
+            }
+            BlochWitness::EquatorialPlus => {
+                let mut trail = Vec::with_capacity(steps + 1);
+                for i in 0..=steps {
+                    let u = t * (i as f32 / steps as f32);
+                    let state = spec.apply_at(KET_PLUS, u);
+                    trail.push(bloch_project_clamped(amps_to_bloch(state), center, radius));
+                }
+                painter.add(egui::Shape::line(
+                    trail,
+                    egui::Stroke::new(1.75, colors.drag_fill.linear_multiply(alpha_a)),
+                ));
+            }
+        }
     }
 
-    let (row0, row1) = spec.rows_at(t);
-    let tip_a = bloch_project_clamped(amps_to_bloch(row0), center, radius);
-    let tip_b = bloch_project_clamped(amps_to_bloch(row1), center, radius);
     let base_vec_color = if in_flight {
         colors.drag_fill
     } else {
         colors.bloch_vector_line
     };
-    paint_bloch_arrow(painter, center, tip_b, base_vec_color.linear_multiply(0.55));
-    paint_bloch_arrow(painter, center, tip_a, base_vec_color);
+    match spec.witness {
+        BlochWitness::DualZ => {
+            let (row0, row1) = spec.rows_at(t);
+            let tip_a = bloch_project_clamped(amps_to_bloch(row0), center, radius);
+            let tip_b = bloch_project_clamped(amps_to_bloch(row1), center, radius);
+            paint_bloch_arrow(painter, center, tip_b, base_vec_color.linear_multiply(0.55));
+            paint_bloch_arrow(painter, center, tip_a, base_vec_color);
+        }
+        BlochWitness::EquatorialPlus => {
+            let state = spec.apply_at(KET_PLUS, t);
+            let tip = bloch_project_clamped(amps_to_bloch(state), center, radius);
+            paint_bloch_arrow(painter, center, tip, base_vec_color);
+        }
+    }
     painter.circle_filled(center, 2.2, base_vec_color);
 }
 
@@ -553,6 +652,34 @@ mod tests {
         let (r0_end, r1_end) = spec.rows_at(1.0);
         assert!(r0_end[0].probability() < 1e-6 && (r0_end[1].re - 1.0).abs() < 1e-5);
         assert!((r1_end[0].re - 1.0).abs() < 1e-5 && r1_end[1].probability() < 1e-6);
+    }
+
+    #[test]
+    fn pauli_y_power_boundaries_and_midpoint_follow_right_hand_rule() {
+        let spec = UnitaryStageSpec::for_gate(GateKind::Y).unwrap();
+        let (r0_mid, r1_mid) = spec.rows_at(0.5);
+        let b0 = amps_to_bloch(r0_mid);
+        let b1 = amps_to_bloch(r1_mid);
+        assert!((b0[0] - 1.0).abs() < 1e-5 && b0[1].abs() < 1e-5 && b0[2].abs() < 1e-5);
+        assert!((b1[0] + 1.0).abs() < 1e-5 && b1[1].abs() < 1e-5 && b1[2].abs() < 1e-5);
+
+        let (r0_end, r1_end) = spec.rows_at(1.0);
+        assert!(r0_end[0].probability() < 1e-6 && (r0_end[1].im - 1.0).abs() < 1e-5);
+        assert!((r1_end[0].im + 1.0).abs() < 1e-5 && r1_end[1].probability() < 1e-6);
+    }
+
+    #[test]
+    fn pauli_z_power_boundaries_and_equatorial_witness_follow_right_hand_rule() {
+        let spec = UnitaryStageSpec::for_gate(GateKind::Z).unwrap();
+        let (r0_mid, r1_mid) = spec.rows_at(0.5);
+        assert!((r0_mid[0].re - 1.0).abs() < 1e-5);
+        assert!((r1_mid[1].im - 1.0).abs() < 1e-5);
+
+        let b_mid = amps_to_bloch(spec.apply_at(KET_PLUS, 0.5));
+        assert!(b_mid[0].abs() < 1e-5 && (b_mid[1] - 1.0).abs() < 1e-5 && b_mid[2].abs() < 1e-5);
+
+        let b_end = amps_to_bloch(spec.apply_at(KET_PLUS, 1.0));
+        assert!((b_end[0] + 1.0).abs() < 1e-5 && b_end[1].abs() < 1e-5 && b_end[2].abs() < 1e-5);
     }
 
     #[test]
