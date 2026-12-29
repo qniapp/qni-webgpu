@@ -640,7 +640,10 @@ impl GateKind {
             },
             GateKind::WriteI => GateInfo {
                 name: "|i⟩ Operation",
-                paragraphs: &["(Re)sets a qubit to state |i⟩."],
+                paragraphs: &[
+                    "(Re)sets a qubit to state |i⟩.",
+                    "Non-unitary: discards the prior state.",
+                ],
                 transitions: &[
                     GateTransition {
                         from: KET0,
@@ -1091,7 +1094,10 @@ impl GateKind {
                 ),
                 GateKind::WriteI => (
                     "|i⟩ 初期化操作",
-                    &["量子ビットを |i⟩ 状態に初期化します。"],
+                    &[
+                        "量子ビットを |i⟩ 状態に初期化します。",
+                        "非ユニタリ操作で、元の状態を破棄します。",
+                    ],
                 ),
                 GateKind::WriteMinusI => (
                     "|−i⟩ 初期化操作",
@@ -1417,7 +1423,10 @@ impl GateKind {
                     "|−⟩ 初始化操作",
                     &["将量子比特(重新)置为 |−⟩ 态。", "非幺正操作，会丢弃原有状态。"],
                 ),
-                GateKind::WriteI => ("|i⟩ 初始化操作", &["将量子比特(重新)置为 |i⟩ 态。"]),
+                GateKind::WriteI => (
+                    "|i⟩ 初始化操作",
+                    &["将量子比特(重新)置为 |i⟩ 态。", "非幺正操作，会丢弃原有状态。"],
+                ),
                 GateKind::WriteMinusI => ("|−i⟩ 初始化操作", &["将量子比特(重新)置为 |−i⟩ 态。"]),
                 GateKind::ZDetectControlReset => (
                     "Z 检测-控制-重置",
@@ -1541,13 +1550,15 @@ impl GateKind {
                 Locale::Ja => "1q ゲート",
                 Locale::Zh => "单比特门",
             }),
-            GateKind::Write0 | GateKind::Write1 | GateKind::WritePlus | GateKind::WriteMinus => {
-                Some(match locale {
-                    Locale::En => "Write",
-                    Locale::Ja => "初期化",
-                    Locale::Zh => "写入",
-                })
-            }
+            GateKind::Write0
+            | GateKind::Write1
+            | GateKind::WritePlus
+            | GateKind::WriteMinus
+            | GateKind::WriteI => Some(match locale {
+                Locale::En => "Write",
+                Locale::Ja => "初期化",
+                Locale::Zh => "写入",
+            }),
             _ => None,
         }
     }
