@@ -160,7 +160,11 @@ pub(super) fn paint_write_stage(
         egui::vec2(metrics.width(), metrics.stage_height()),
     );
 
-    painter.rect_filled(stage_rect, egui::CornerRadius::same(8), colors.surface);
+    painter.rect_filled(
+        stage_rect,
+        egui::CornerRadius::same(8),
+        colors.bloch_sphere_bg,
+    );
     painter.rect_stroke(
         stage_rect,
         egui::CornerRadius::same(8),
