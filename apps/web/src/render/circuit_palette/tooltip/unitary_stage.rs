@@ -229,6 +229,15 @@ impl UnitaryStageSpec {
                 witness: BlochWitness::EquatorialPlus,
                 equations: &["|0⟩ → |0⟩", "|1⟩ → e^(−iπ/4)|1⟩"],
             }),
+            GateKind::Phase => Some(Self {
+                gate,
+                axis: [0.0, 0.0, 1.0],
+                angle: PI * 0.5,
+                global_phase: PI * 0.25,
+                axis_label: BlochAxisLabel::ZOnly,
+                witness: BlochWitness::EquatorialPlus,
+                equations: &["|0⟩ → |0⟩", "|1⟩ → e^(iφ)|1⟩  (φ = π/2)"],
+            }),
             _ => None,
         }
     }
@@ -1048,6 +1057,17 @@ mod tests {
         assert!((b_end[0] - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((b_end[1] + FRAC_1_SQRT_2).abs() < 1e-5);
         assert!(b_end[2].abs() < 1e-5);
+    }
+
+    #[test]
+    fn phase_gate_default_angle_matches_params_and_equatorial_witness() {
+        let spec = UnitaryStageSpec::for_gate(GateKind::Phase).unwrap();
+        let (r0_end, r1_end) = spec.rows_at(1.0);
+        assert!((r0_end[0].re - 1.0).abs() < 1e-5 && r0_end[1].probability() < 1e-6);
+        assert!(r1_end[0].probability() < 1e-6 && (r1_end[1].im - 1.0).abs() < 1e-5);
+
+        let b_end = amps_to_bloch(spec.apply_at(KET_PLUS, 1.0));
+        assert!(b_end[0].abs() < 1e-5 && (b_end[1] - 1.0).abs() < 1e-5 && b_end[2].abs() < 1e-5);
     }
 
     #[test]
