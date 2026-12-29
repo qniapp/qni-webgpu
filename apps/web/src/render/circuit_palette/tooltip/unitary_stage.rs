@@ -115,6 +115,18 @@ impl UnitaryStageSpec {
                     "|1⟩ → ((1−i)|0⟩ + (1+i)|1⟩)/2",
                 ],
             }),
+            GateKind::SqrtXDagger => Some(Self {
+                gate,
+                axis: [1.0, 0.0, 0.0],
+                angle: -PI * 0.5,
+                global_phase: -PI * 0.25,
+                axis_label: BlochAxisLabel::XOnly,
+                witness: BlochWitness::DualZ,
+                equations: &[
+                    "|0⟩ → ((1−i)|0⟩ + (1+i)|1⟩)/2",
+                    "|1⟩ → ((1+i)|0⟩ + (1−i)|1⟩)/2",
+                ],
+            }),
             _ => None,
         }
     }
@@ -718,6 +730,31 @@ mod tests {
         let b1_end = amps_to_bloch(r1_end);
         assert!(b0_end[0].abs() < 1e-5 && (b0_end[1] + 1.0).abs() < 1e-5 && b0_end[2].abs() < 1e-5);
         assert!(b1_end[0].abs() < 1e-5 && (b1_end[1] - 1.0).abs() < 1e-5 && b1_end[2].abs() < 1e-5);
+    }
+
+    #[test]
+    fn sqrt_x_dagger_power_boundaries_and_midpoint_follow_right_hand_rule() {
+        let spec = UnitaryStageSpec::for_gate(GateKind::SqrtXDagger).unwrap();
+        let (r0_mid, r1_mid) = spec.rows_at(0.5);
+        let b0_mid = amps_to_bloch(r0_mid);
+        let b1_mid = amps_to_bloch(r1_mid);
+        assert!(b0_mid[0].abs() < 1e-5);
+        assert!((b0_mid[1] - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((b0_mid[2] - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!(b1_mid[0].abs() < 1e-5);
+        assert!((b1_mid[1] + FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((b1_mid[2] + FRAC_1_SQRT_2).abs() < 1e-5);
+
+        let (r0_end, r1_end) = spec.rows_at(1.0);
+        assert!((r0_end[0].re - 0.5).abs() < 1e-5 && (r0_end[0].im + 0.5).abs() < 1e-5);
+        assert!((r0_end[1].re - 0.5).abs() < 1e-5 && (r0_end[1].im - 0.5).abs() < 1e-5);
+        assert!((r1_end[0].re - 0.5).abs() < 1e-5 && (r1_end[0].im - 0.5).abs() < 1e-5);
+        assert!((r1_end[1].re - 0.5).abs() < 1e-5 && (r1_end[1].im + 0.5).abs() < 1e-5);
+
+        let b0_end = amps_to_bloch(r0_end);
+        let b1_end = amps_to_bloch(r1_end);
+        assert!(b0_end[0].abs() < 1e-5 && (b0_end[1] - 1.0).abs() < 1e-5 && b0_end[2].abs() < 1e-5);
+        assert!(b1_end[0].abs() < 1e-5 && (b1_end[1] + 1.0).abs() < 1e-5 && b1_end[2].abs() < 1e-5);
     }
 
     #[test]
