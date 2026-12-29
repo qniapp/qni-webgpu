@@ -150,7 +150,7 @@ impl GateKind {
                 ],
             },
             GateKind::SqrtX => GateInfo {
-                name: "Square Root of NOT Gate",
+                name: "X^½ Gate (Square Root of NOT)",
                 paragraphs: &[
                     "Applies half of a NOT (X) gate.",
                     "Rotates 90° (π/2) around the X axis.",
@@ -167,9 +167,9 @@ impl GateKind {
                 ],
             },
             GateKind::SqrtXDagger => GateInfo {
-                name: "Adjoint Square Root of NOT Gate",
+                name: "X^-½ Gate (Inverse of X^½)",
                 paragraphs: &[
-                    "Inverse of the √X gate.",
+                    "Inverse of the X^½ gate.",
                     "Rotates −90° (−π/2) around the X axis.",
                 ],
                 transitions: &[
@@ -184,7 +184,7 @@ impl GateKind {
                 ],
             },
             GateKind::SqrtY => GateInfo {
-                name: "Square Root of Y Gate",
+                name: "Y^½ Gate (Square Root of Y)",
                 paragraphs: &[
                     "Applies half of a Pauli Y gate.",
                     "Rotates 90° (π/2) around the Y axis.",
@@ -201,9 +201,9 @@ impl GateKind {
                 ],
             },
             GateKind::SqrtYDagger => GateInfo {
-                name: "Adjoint Square Root of Y Gate",
+                name: "Y^-½ Gate (Inverse of Y^½)",
                 paragraphs: &[
-                    "Inverse of the √Y gate.",
+                    "Inverse of the Y^½ gate.",
                     "Rotates −90° (−π/2) around the Y axis.",
                 ],
                 transitions: &[
@@ -788,30 +788,30 @@ impl GateKind {
                     ],
                 ),
                 GateKind::SqrtX => (
-                    "√X ゲート (NOT の平方根)",
+                    "X^½ ゲート (NOT の平方根)",
                     &[
                         "NOT (X) ゲートの半分の操作を行います。",
                         "X 軸まわりに 90° (π/2) 回転します。",
                     ],
                 ),
                 GateKind::SqrtXDagger => (
-                    "√X† ゲート (√X の逆)",
+                    "X^-½ ゲート (X^½ の逆)",
                     &[
-                        "√X ゲートの逆操作を行います。",
+                        "X^½ ゲートの逆操作を行います。",
                         "X 軸まわりに −90° (−π/2) 回転します。",
                     ],
                 ),
                 GateKind::SqrtY => (
-                    "√Y ゲート (Y の平方根)",
+                    "Y^½ ゲート (Y の平方根)",
                     &[
                         "パウリ Y ゲートの半分の操作を行います。",
                         "Y 軸まわりに 90° (π/2) 回転します。",
                     ],
                 ),
                 GateKind::SqrtYDagger => (
-                    "√Y† ゲート (√Y の逆)",
+                    "Y^-½ ゲート (Y^½ の逆)",
                     &[
-                        "√Y ゲートの逆操作を行います。",
+                        "Y^½ ゲートの逆操作を行います。",
                         "Y 軸まわりに −90° (−π/2) 回転します。",
                     ],
                 ),
@@ -1149,20 +1149,20 @@ impl GateKind {
                     &["翻转 |1⟩ 的相位。", "绕 Z 轴旋转 180°。"],
                 ),
                 GateKind::SqrtX => (
-                    "√X 门 (非门平方根)",
+                    "X^½ 门 (非门平方根)",
                     &["执行一半的非门 (X) 操作。", "绕 X 轴旋转 90° (π/2)。"],
                 ),
                 GateKind::SqrtXDagger => (
-                    "√X† 门 (√X 逆门)",
-                    &["√X 门的逆操作。", "绕 X 轴旋转 −90° (−π/2)。"],
+                    "X^-½ 门 (X^½ 逆门)",
+                    &["X^½ 门的逆操作。", "绕 X 轴旋转 −90° (−π/2)。"],
                 ),
                 GateKind::SqrtY => (
-                    "√Y 门 (Y 门平方根)",
+                    "Y^½ 门 (Y 门平方根)",
                     &["执行一半的泡利 Y 门操作。", "绕 Y 轴旋转 90° (π/2)。"],
                 ),
                 GateKind::SqrtYDagger => (
-                    "√Y† 门 (√Y 逆门)",
-                    &["√Y 门的逆操作。", "绕 Y 轴旋转 −90° (−π/2)。"],
+                    "Y^-½ 门 (Y^½ 逆门)",
+                    &["Y^½ 门的逆操作。", "绕 Y 轴旋转 −90° (−π/2)。"],
                 ),
                 GateKind::QuarterX => ("X^¼ 门", &["绕 X 轴旋转 π/4。"]),
                 GateKind::QuarterXDagger => ("X^-¼ 门", &["绕 X 轴旋转 -π/4。"]),
