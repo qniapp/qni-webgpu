@@ -657,7 +657,10 @@ impl GateKind {
             },
             GateKind::WriteMinusI => GateInfo {
                 name: "|−i⟩ Operation",
-                paragraphs: &["(Re)sets a qubit to state |−i⟩."],
+                paragraphs: &[
+                    "(Re)sets a qubit to state |−i⟩.",
+                    "Non-unitary: discards the prior state.",
+                ],
                 transitions: &[
                     GateTransition {
                         from: KET0,
@@ -1101,7 +1104,10 @@ impl GateKind {
                 ),
                 GateKind::WriteMinusI => (
                     "|−i⟩ 初期化操作",
-                    &["量子ビットを |−i⟩ 状態に初期化します。"],
+                    &[
+                        "量子ビットを |−i⟩ 状態に初期化します。",
+                        "非ユニタリ操作で、元の状態を破棄します。",
+                    ],
                 ),
                 GateKind::ZDetectControlReset => (
                     "Z 検出・制御・リセット",
@@ -1427,7 +1433,10 @@ impl GateKind {
                     "|i⟩ 初始化操作",
                     &["将量子比特(重新)置为 |i⟩ 态。", "非幺正操作，会丢弃原有状态。"],
                 ),
-                GateKind::WriteMinusI => ("|−i⟩ 初始化操作", &["将量子比特(重新)置为 |−i⟩ 态。"]),
+                GateKind::WriteMinusI => (
+                    "|−i⟩ 初始化操作",
+                    &["将量子比特(重新)置为 |−i⟩ 态。", "非幺正操作，会丢弃原有状态。"],
+                ),
                 GateKind::ZDetectControlReset => (
                     "Z 检测-控制-重置",
                     &[
@@ -1554,7 +1563,8 @@ impl GateKind {
             | GateKind::Write1
             | GateKind::WritePlus
             | GateKind::WriteMinus
-            | GateKind::WriteI => Some(match locale {
+            | GateKind::WriteI
+            | GateKind::WriteMinusI => Some(match locale {
                 Locale::En => "Write",
                 Locale::Ja => "初期化",
                 Locale::Zh => "写入",

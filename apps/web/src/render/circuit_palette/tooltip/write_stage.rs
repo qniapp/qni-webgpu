@@ -95,6 +95,21 @@ impl WriteStageSpec {
                 axis_label: WriteAxisLabel::Y,
                 equations: &["|0⟩ → (|0⟩ + i|1⟩)/√2", "|1⟩ → (|0⟩ + i|1⟩)/√2"],
             }),
+            GateKind::WriteMinusI => Some(Self {
+                gate,
+                target_amps: [
+                    Amp {
+                        re: FRAC_1_SQRT_2,
+                        im: 0.0,
+                    },
+                    Amp {
+                        re: 0.0,
+                        im: -FRAC_1_SQRT_2,
+                    },
+                ],
+                axis_label: WriteAxisLabel::Y,
+                equations: &["|0⟩ → (|0⟩ − i|1⟩)/√2", "|1⟩ → (|0⟩ − i|1⟩)/√2"],
+            }),
             _ => None,
         }
     }
@@ -326,21 +341,6 @@ fn paint_reset_bloch_sphere(
     let target = spec.target_bloch();
     let target_tip = bloch_project_clamped(target, center, radius);
 
-    if t > 0.01 {
-        let steps = ((t * 28.0).ceil() as usize).clamp(4, 28);
-        let trail_alpha = if in_flight { 0.58 } else { 0.24 };
-        let trail_color = colors.drag_fill.linear_multiply(trail_alpha);
-        for &(theta_deg, phi_deg) in &SCATTERED_SPHERICAL_DEG {
-            let mut pts = Vec::with_capacity(steps + 1);
-            for i in 0..=steps {
-                let u = t * (i as f32 / steps as f32);
-                let v = converged_bloch_vec(target, theta_deg, phi_deg, u);
-                pts.push(bloch_project_clamped(v, center, radius));
-            }
-            painter.add(egui::Shape::line(pts, egui::Stroke::new(1.35, trail_color)));
-        }
-    }
-
     if t >= 0.999 {
         paint_bloch_arrow(painter, center, target_tip, colors.bloch_vector_line);
         painter.circle_filled(center, 2.2, colors.bloch_vector_line);
@@ -496,6 +496,25 @@ mod tests {
         for &(theta_deg, phi_deg) in &SCATTERED_SPHERICAL_DEG {
             let end = converged_bloch_vec(target, theta_deg, phi_deg, 1.0);
             assert!(end[0].abs() < 1e-5 && (end[1] - 1.0).abs() < 1e-5 && end[2].abs() < 1e-5);
+        }
+    }
+
+    #[test]
+    fn write_minus_i_collapses_both_basis_states_to_ket_minus_i_and_converges_to_minus_y() {
+        let spec = WriteStageSpec::for_gate(GateKind::WriteMinusI).unwrap();
+        assert!(spec.row_changes(KET0));
+        assert!(spec.row_changes(KET1));
+        let (r0_end, r1_end) = spec.rows_at(1.0);
+        assert!((r0_end[0].re - FRAC_1_SQRT_2).abs() < 1e-5 && r0_end[0].im.abs() < 1e-5);
+        assert!(r0_end[1].re.abs() < 1e-5 && (r0_end[1].im + FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((r1_end[0].re - FRAC_1_SQRT_2).abs() < 1e-5 && r1_end[0].im.abs() < 1e-5);
+        assert!(r1_end[1].re.abs() < 1e-5 && (r1_end[1].im + FRAC_1_SQRT_2).abs() < 1e-5);
+
+        let target = spec.target_bloch();
+        assert!(target[0].abs() < 1e-5 && (target[1] + 1.0).abs() < 1e-5 && target[2].abs() < 1e-5);
+        for &(theta_deg, phi_deg) in &SCATTERED_SPHERICAL_DEG {
+            let end = converged_bloch_vec(target, theta_deg, phi_deg, 1.0);
+            assert!(end[0].abs() < 1e-5 && (end[1] + 1.0).abs() < 1e-5 && end[2].abs() < 1e-5);
         }
     }
 }
