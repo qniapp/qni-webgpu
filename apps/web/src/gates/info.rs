@@ -1498,7 +1498,8 @@ impl GateKind {
             | GateKind::T
             | GateKind::TDagger
             | GateKind::Phase
-            | GateKind::Rx => Some(match locale {
+            | GateKind::Rx
+            | GateKind::Ry => Some(match locale {
                 Locale::En => "1q Gate",
                 Locale::Ja => "1q ゲート",
                 Locale::Zh => "单比特门",
