@@ -113,6 +113,13 @@ impl PostselectStageSpec {
                 axis_label: PostselectAxisLabel::Y,
                 equations: &["|i⟩ → |i⟩", "|−i⟩ → 0  (discarded)"],
             }),
+            GateKind::PostSelectY => Some(Self {
+                gate,
+                kept_amps: KET_MINUS_I,
+                rejected_amps: KET_I,
+                axis_label: PostselectAxisLabel::Y,
+                equations: &["|−i⟩ → |−i⟩", "|i⟩ → 0  (discarded)"],
+            }),
             _ => None,
         }
     }
@@ -478,6 +485,29 @@ mod tests {
         assert!(
             rejected[0].abs() < 1e-5
                 && (rejected[1] + 1.0).abs() < 1e-5
+                && rejected[2].abs() < 1e-5
+        );
+
+        let start = spec.rejected_output_at(0.0);
+        assert!((start[0].probability() - 0.5).abs() < 1e-5);
+        assert!((start[1].probability() - 0.5).abs() < 1e-5);
+
+        let end = spec.rejected_output_at(1.0);
+        assert!(end[0].probability() < 1e-6 && end[1].probability() < 1e-6);
+    }
+
+    #[test]
+    fn postselect_y_keeps_minus_i_and_discards_i() {
+        let spec = PostselectStageSpec::for_gate(GateKind::PostSelectY).expect("PostSelectY");
+        assert_eq!(spec.axis_label, PostselectAxisLabel::Y);
+
+        let kept = spec.kept_bloch();
+        assert!(kept[0].abs() < 1e-5 && (kept[1] + 1.0).abs() < 1e-5 && kept[2].abs() < 1e-5);
+
+        let rejected = spec.rejected_bloch();
+        assert!(
+            rejected[0].abs() < 1e-5
+                && (rejected[1] - 1.0).abs() < 1e-5
                 && rejected[2].abs() < 1e-5
         );
 
