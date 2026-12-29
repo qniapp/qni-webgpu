@@ -202,7 +202,10 @@ impl GateKind {
             },
             GateKind::SqrtYDagger => GateInfo {
                 name: "Adjoint Square Root of Y Gate",
-                paragraphs: &["Rotates around the Y-axis by -π/2."],
+                paragraphs: &[
+                    "Inverse of the √Y gate.",
+                    "Rotates −90° (−π/2) around the Y axis.",
+                ],
                 transitions: &[
                     GateTransition {
                         from: KET0,
@@ -807,7 +810,10 @@ impl GateKind {
                 ),
                 GateKind::SqrtYDagger => (
                     "√Y† ゲート (√Y の逆)",
-                    &["Y 軸まわりに -π/2 回転します。"],
+                    &[
+                        "√Y ゲートの逆操作を行います。",
+                        "Y 軸まわりに −90° (−π/2) 回転します。",
+                    ],
                 ),
                 GateKind::QuarterX => ("X^¼ ゲート", &["X 軸まわりに π/4 回転します。"]),
                 GateKind::QuarterXDagger => ("X^-¼ ゲート", &["X 軸まわりに -π/4 回転します。"]),
@@ -1154,7 +1160,10 @@ impl GateKind {
                     "√Y 门 (Y 门平方根)",
                     &["执行一半的泡利 Y 门操作。", "绕 Y 轴旋转 90° (π/2)。"],
                 ),
-                GateKind::SqrtYDagger => ("√Y† 门 (√Y 逆门)", &["绕 Y 轴旋转 -π/2。"]),
+                GateKind::SqrtYDagger => (
+                    "√Y† 门 (√Y 逆门)",
+                    &["√Y 门的逆操作。", "绕 Y 轴旋转 −90° (−π/2)。"],
+                ),
                 GateKind::QuarterX => ("X^¼ 门", &["绕 X 轴旋转 π/4。"]),
                 GateKind::QuarterXDagger => ("X^-¼ 门", &["绕 X 轴旋转 -π/4。"]),
                 GateKind::QuarterY => ("Y^¼ 门", &["绕 Y 轴旋转 π/4。"]),
@@ -1415,7 +1424,8 @@ impl GateKind {
             | GateKind::Z
             | GateKind::SqrtX
             | GateKind::SqrtXDagger
-            | GateKind::SqrtY => Some(match locale {
+            | GateKind::SqrtY
+            | GateKind::SqrtYDagger => Some(match locale {
                 Locale::En => "1q Gate",
                 Locale::Ja => "1q ゲート",
                 Locale::Zh => "单比特门",
