@@ -701,7 +701,10 @@ impl GateKind {
             },
             GateKind::PostSelectOff => GateInfo {
                 name: "Postselect |0⟩",
-                paragraphs: &["Keeps only the |0⟩ outcome and renormalizes the surviving state."],
+                paragraphs: &[
+                    "Keeps only |0⟩ and renormalizes.",
+                    "Non-unitary: rejects |1⟩ (0%).",
+                ],
                 transitions: &[],
             },
             GateKind::PostSelectOn => GateInfo {
@@ -1135,7 +1138,10 @@ impl GateKind {
                 ),
                 GateKind::PostSelectOff => (
                     "|0⟩ 事後選択",
-                    &["|0⟩ の結果だけを残し、生存状態を正規化します。"],
+                    &[
+                        "|0⟩ の結果だけを残して再正規化します。",
+                        "非ユニタリ操作で、|1⟩ は棄却されます。",
+                    ],
                 ),
                 GateKind::PostSelectOn => (
                     "|1⟩ 事後選択",
@@ -1463,7 +1469,7 @@ impl GateKind {
                 ),
                 GateKind::PostSelectOff => (
                     "|0⟩ 后选择",
-                    &["仅保留 |0⟩ 结果并对存活态重新归一化。"],
+                    &["仅保留 |0⟩ 结果并重新归一化。", "非幺正操作，会丢弃 |1⟩ 态。"],
                 ),
                 GateKind::PostSelectOn => (
                     "|1⟩ 后选择",
@@ -1568,6 +1574,11 @@ impl GateKind {
                 Locale::En => "Write",
                 Locale::Ja => "初期化",
                 Locale::Zh => "写入",
+            }),
+            GateKind::PostSelectOff => Some(match locale {
+                Locale::En => "Measure",
+                Locale::Ja => "測定",
+                Locale::Zh => "测量",
             }),
             _ => None,
         }
