@@ -99,6 +99,19 @@ impl ControlStageSpec {
                     "q0=|−⟩ :  q1  |0⟩ → |1⟩  (applies X)",
                 ],
             }),
+            GateKind::XAntiControl => Some(Self {
+                gate,
+                off_header: "q0 = |−⟩  (no-op)",
+                on_header: "q0 = |+⟩  (applies X)",
+                off_ket: "|−⟩",
+                on_ket: "|+⟩",
+                off_amps: KET_MINUS,
+                on_amps: KET_PLUS,
+                equations: &[
+                    "q0=|−⟩ :  q1  |0⟩ → |0⟩  (no-op)",
+                    "q0=|+⟩ :  q1  |0⟩ → |1⟩  (applies X)",
+                ],
+            }),
             _ => None,
         }
     }
@@ -520,5 +533,14 @@ mod tests {
         assert!((spec.off_amps[1].re - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((spec.on_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((spec.on_amps[1].re + FRAC_1_SQRT_2).abs() < 1e-5);
+    }
+
+    #[test]
+    fn x_anti_control_gate_spec_fires_on_plus_and_noops_on_minus() {
+        let spec = ControlStageSpec::for_gate(GateKind::XAntiControl).expect("XAntiControl");
+        assert!((spec.off_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((spec.off_amps[1].re + FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((spec.on_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((spec.on_amps[1].re - FRAC_1_SQRT_2).abs() < 1e-5);
     }
 }

@@ -522,8 +522,8 @@ impl GateKind {
             GateKind::XAntiControl => GateInfo {
                 name: "X Anti Control Gate",
                 paragraphs: &[
-                    "Conditions on a qubit being in state |+⟩.",
-                    "Gates in the same step only apply to states meeting the condition.",
+                    "Conditions on a qubit being |+⟩.",
+                    "Same-column gates apply only when |+⟩.",
                 ],
                 transitions: &[],
             },
@@ -1036,7 +1036,7 @@ impl GateKind {
                     "X 反制御ゲート",
                     &[
                         "量子ビットが |+⟩ のときを条件にします。",
-                        "同じ列のゲートは条件を満たす状態にだけ作用します。",
+                        "同じ列のゲートは |+⟩ の状態にだけ作用します。",
                     ],
                 ),
                 GateKind::YControl => (
@@ -1615,7 +1615,10 @@ impl GateKind {
                 Locale::Ja => "測定",
                 Locale::Zh => "测量",
             }),
-            GateKind::Control | GateKind::AntiControl | GateKind::XControl => Some(match locale {
+            GateKind::Control
+            | GateKind::AntiControl
+            | GateKind::XControl
+            | GateKind::XAntiControl => Some(match locale {
                 Locale::En => "Control",
                 Locale::Ja => "制御",
                 Locale::Zh => "控制",
