@@ -1,4 +1,5 @@
 use eframe::egui;
+use std::f32::consts::FRAC_1_SQRT_2;
 
 use super::amplitude_display::{draw_tooltip_amps_with_tone, CircleTone, CIRCLE, CIRCLE_GAP};
 use super::diagram::{draw_connector_and_gate, GATE_BODY, ROW_GAP, SECTION_GAP, WIRE};
@@ -16,6 +17,27 @@ use crate::gates::{Amp, GateInfo, GateKind};
 const TILTED_THETA_DEG: f32 = 68.0;
 const TILTED_PHI_DEG: f32 = 40.0;
 const CROSS_FADE_START: f32 = 0.80;
+
+const KET_PLUS: [Amp; 2] = [
+    Amp {
+        re: FRAC_1_SQRT_2,
+        im: 0.0,
+    },
+    Amp {
+        re: FRAC_1_SQRT_2,
+        im: 0.0,
+    },
+];
+const KET_MINUS: [Amp; 2] = [
+    Amp {
+        re: FRAC_1_SQRT_2,
+        im: 0.0,
+    },
+    Amp {
+        re: -FRAC_1_SQRT_2,
+        im: 0.0,
+    },
+];
 
 #[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,6 +72,13 @@ impl PostselectStageSpec {
                 rejected_amps: KET0,
                 axis_label: PostselectAxisLabel::None,
                 equations: &["|1⟩ → |1⟩", "|0⟩ → 0  (discarded)"],
+            }),
+            GateKind::PostSelectAntiX => Some(Self {
+                gate,
+                kept_amps: KET_PLUS,
+                rejected_amps: KET_MINUS,
+                axis_label: PostselectAxisLabel::X,
+                equations: &["|+⟩ → |+⟩", "|−⟩ → 0  (discarded)"],
             }),
             _ => None,
         }
@@ -351,6 +380,30 @@ mod tests {
         let start = spec.rejected_output_at(0.0);
         assert!((start[0].probability() - 1.0).abs() < 1e-5);
         assert!(start[1].probability() < 1e-6);
+
+        let end = spec.rejected_output_at(1.0);
+        assert!(end[0].probability() < 1e-6 && end[1].probability() < 1e-6);
+    }
+
+    #[test]
+    fn postselect_anti_x_keeps_plus_and_discards_minus() {
+        let spec =
+            PostselectStageSpec::for_gate(GateKind::PostSelectAntiX).expect("PostSelectAntiX");
+        assert_eq!(spec.axis_label, PostselectAxisLabel::X);
+
+        let kept = spec.kept_bloch();
+        assert!((kept[0] - 1.0).abs() < 1e-5 && kept[1].abs() < 1e-5 && kept[2].abs() < 1e-5);
+
+        let rejected = spec.rejected_bloch();
+        assert!(
+            (rejected[0] + 1.0).abs() < 1e-5
+                && rejected[1].abs() < 1e-5
+                && rejected[2].abs() < 1e-5
+        );
+
+        let start = spec.rejected_output_at(0.0);
+        assert!((start[0].probability() - 0.5).abs() < 1e-5);
+        assert!((start[1].probability() - 0.5).abs() < 1e-5);
 
         let end = spec.rejected_output_at(1.0);
         assert!(end[0].probability() < 1e-6 && end[1].probability() < 1e-6);
