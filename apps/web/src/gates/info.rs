@@ -168,7 +168,10 @@ impl GateKind {
             },
             GateKind::SqrtXDagger => GateInfo {
                 name: "Adjoint Square Root of NOT Gate",
-                paragraphs: &["Rotates around the X-axis by -π/2."],
+                paragraphs: &[
+                    "Inverse of the √X gate.",
+                    "Rotates −90° (−π/2) around the X axis.",
+                ],
                 transitions: &[
                     GateTransition {
                         from: KET0,
@@ -787,7 +790,10 @@ impl GateKind {
                 ),
                 GateKind::SqrtXDagger => (
                     "√X† ゲート (√X の逆)",
-                    &["X 軸まわりに -π/2 回転します。"],
+                    &[
+                        "√X ゲートの逆操作を行います。",
+                        "X 軸まわりに −90° (−π/2) 回転します。",
+                    ],
                 ),
                 GateKind::SqrtY => (
                     "√Y ゲート (Y の平方根)",
@@ -1134,7 +1140,10 @@ impl GateKind {
                     "√X 门 (非门平方根)",
                     &["执行一半的非门 (X) 操作。", "绕 X 轴旋转 90° (π/2)。"],
                 ),
-                GateKind::SqrtXDagger => ("√X† 门 (√X 逆门)", &["绕 X 轴旋转 -π/2。"]),
+                GateKind::SqrtXDagger => (
+                    "√X† 门 (√X 逆门)",
+                    &["√X 门的逆操作。", "绕 X 轴旋转 −90° (−π/2)。"],
+                ),
                 GateKind::SqrtY => ("√Y 门 (Y 门平方根)", &["绕 Y 轴旋转 π/2。"]),
                 GateKind::SqrtYDagger => ("√Y† 门 (√Y 逆门)", &["绕 Y 轴旋转 -π/2。"]),
                 GateKind::QuarterX => ("X^¼ 门", &["绕 X 轴旋转 π/4。"]),
@@ -1391,13 +1400,16 @@ impl GateKind {
 
     pub(crate) fn category_chip_label(self, locale: Locale) -> Option<&'static str> {
         match self {
-            GateKind::H | GateKind::X | GateKind::Y | GateKind::Z | GateKind::SqrtX => {
-                Some(match locale {
-                    Locale::En => "1q Gate",
-                    Locale::Ja => "1q ゲート",
-                    Locale::Zh => "单比特门",
-                })
-            }
+            GateKind::H
+            | GateKind::X
+            | GateKind::Y
+            | GateKind::Z
+            | GateKind::SqrtX
+            | GateKind::SqrtXDagger => Some(match locale {
+                Locale::En => "1q Gate",
+                Locale::Ja => "1q ゲート",
+                Locale::Zh => "单比特门",
+            }),
             _ => None,
         }
     }
