@@ -117,7 +117,10 @@ impl GateKind {
             },
             GateKind::Y => GateInfo {
                 name: "Pauli Y Gate",
-                paragraphs: &["A combination of the X and Z gates."],
+                paragraphs: &[
+                    "Flips |0⟩ and |1⟩ with a phase shift.",
+                    "Rotates 180° around the Y axis.",
+                ],
                 transitions: &[
                     GateTransition {
                         from: KET0,
@@ -131,7 +134,10 @@ impl GateKind {
             },
             GateKind::Z => GateInfo {
                 name: "Pauli Z Gate",
-                paragraphs: &["Negate phases when the qubit is ON."],
+                paragraphs: &[
+                    "Flips the phase of |1⟩.",
+                    "Rotates 180° around the Z axis.",
+                ],
                 transitions: &[
                     GateTransition {
                         from: KET0,
@@ -757,11 +763,17 @@ impl GateKind {
                 ),
                 GateKind::Y => (
                     "パウリ Y ゲート",
-                    &["X ゲートと Z ゲートを組み合わせた操作です。"],
+                    &[
+                        "|0⟩ と |1⟩ を入れ替え、位相も回転します。",
+                        "Y 軸まわりに 180° 回転します。",
+                    ],
                 ),
                 GateKind::Z => (
                     "パウリ Z ゲート",
-                    &["量子ビットが |1⟩ のとき位相を反転します。"],
+                    &[
+                        "|1⟩ の位相を反転します。",
+                        "Z 軸まわりに 180° 回転します。",
+                    ],
                 ),
                 GateKind::SqrtX => (
                     "√X ゲート (NOT の平方根)",
@@ -1104,8 +1116,14 @@ impl GateKind {
                     "非门 (泡利 X 门)",
                     &["交换量子比特的 |0⟩ 和 |1⟩ 分量。", "绕 X 轴旋转 180°。"],
                 ),
-                GateKind::Y => ("泡利 Y 门", &["X 门与 Z 门的组合。"]),
-                GateKind::Z => ("泡利 Z 门", &["当量子比特为 |1⟩ 时翻转相位。"]),
+                GateKind::Y => (
+                    "泡利 Y 门",
+                    &["交换 |0⟩ 和 |1⟩ 并旋转相位。", "绕 Y 轴旋转 180°。"],
+                ),
+                GateKind::Z => (
+                    "泡利 Z 门",
+                    &["翻转 |1⟩ 的相位。", "绕 Z 轴旋转 180°。"],
+                ),
                 GateKind::SqrtX => ("√X 门 (非门平方根)", &["绕 X 轴旋转 π/2。"]),
                 GateKind::SqrtXDagger => ("√X† 门 (√X 逆门)", &["绕 X 轴旋转 -π/2。"]),
                 GateKind::SqrtY => ("√Y 门 (Y 门平方根)", &["绕 Y 轴旋转 π/2。"]),
@@ -1364,7 +1382,7 @@ impl GateKind {
 
     pub(crate) fn category_chip_label(self, locale: Locale) -> Option<&'static str> {
         match self {
-            GateKind::H | GateKind::X => Some(match locale {
+            GateKind::H | GateKind::X | GateKind::Y | GateKind::Z => Some(match locale {
                 Locale::En => "1q Gate",
                 Locale::Ja => "1q ゲート",
                 Locale::Zh => "单比特门",
