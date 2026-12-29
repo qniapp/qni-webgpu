@@ -193,6 +193,15 @@ impl UnitaryStageSpec {
                     "|1⟩ → e^(−iπ/8)(sin(π/8)|0⟩ + cos(π/8)|1⟩)",
                 ],
             }),
+            GateKind::S => Some(Self {
+                gate,
+                axis: [0.0, 0.0, 1.0],
+                angle: PI * 0.5,
+                global_phase: PI * 0.25,
+                axis_label: BlochAxisLabel::ZOnly,
+                witness: BlochWitness::EquatorialPlus,
+                equations: &["|0⟩ → |0⟩", "|1⟩ → i|1⟩"],
+            }),
             _ => None,
         }
     }
@@ -950,6 +959,22 @@ mod tests {
         assert!((b0_end[2] - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((b1_end[0] - FRAC_1_SQRT_2).abs() < 1e-5 && b1_end[1].abs() < 1e-5);
         assert!((b1_end[2] + FRAC_1_SQRT_2).abs() < 1e-5);
+    }
+
+    #[test]
+    fn s_gate_power_and_equatorial_witness_follow_right_hand_rule() {
+        let spec = UnitaryStageSpec::for_gate(GateKind::S).unwrap();
+        let (r0_end, r1_end) = spec.rows_at(1.0);
+        assert!((r0_end[0].re - 1.0).abs() < 1e-5 && r0_end[1].probability() < 1e-6);
+        assert!(r1_end[0].probability() < 1e-6 && (r1_end[1].im - 1.0).abs() < 1e-5);
+
+        let b_mid = amps_to_bloch(spec.apply_at(KET_PLUS, 0.5));
+        assert!((b_mid[0] - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((b_mid[1] - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!(b_mid[2].abs() < 1e-5);
+
+        let b_end = amps_to_bloch(spec.apply_at(KET_PLUS, 1.0));
+        assert!(b_end[0].abs() < 1e-5 && (b_end[1] - 1.0).abs() < 1e-5 && b_end[2].abs() < 1e-5);
     }
 
     #[test]
