@@ -574,7 +574,7 @@ impl GateKind {
                 name: "|0⟩ Operation",
                 paragraphs: &[
                     "(Re)sets a qubit to state |0⟩.",
-                    "Resets any input state to +Z.",
+                    "Non-unitary: discards the prior state.",
                 ],
                 transitions: &[
                     GateTransition {
@@ -1056,7 +1056,7 @@ impl GateKind {
                     "|0⟩ 初期化操作",
                     &[
                         "量子ビットを |0⟩ 状態に初期化します。",
-                        "任意の入力状態を +Z へリセットします。",
+                        "非ユニタリ操作で、元の状態を破棄します。",
                     ],
                 ),
                 GateKind::Write1 => (
@@ -1385,7 +1385,7 @@ impl GateKind {
                 ),
                 GateKind::Write0 => (
                     "|0⟩ 初始化操作",
-                    &["将量子比特(重新)置为 |0⟩ 态。", "将任意输入态重置到 +Z。"],
+                    &["将量子比特(重新)置为 |0⟩ 态。", "非幺正操作，会丢弃原有状态。"],
                 ),
                 GateKind::Write1 => ("|1⟩ 初始化操作", &["将量子比特(重新)置为 |1⟩ 态。"]),
                 GateKind::WritePlus => ("|+⟩ 初始化操作", &["将量子比特(重新)置为 |+⟩ 态。"]),
