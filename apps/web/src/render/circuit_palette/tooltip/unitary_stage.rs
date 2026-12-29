@@ -23,8 +23,7 @@ pub(super) const EQUATION_FONT_SIZE: f32 = 11.0;
 const HOLD_START_SECS: f64 = 0.35;
 const FORWARD_SECS: f64 = 0.70;
 const HOLD_END_SECS: f64 = 2.20;
-const RETURN_SECS: f64 = 0.30;
-const CYCLE_SECS: f64 = HOLD_START_SECS + FORWARD_SECS + HOLD_END_SECS + RETURN_SECS;
+const CYCLE_SECS: f64 = HOLD_START_SECS + FORWARD_SECS + HOLD_END_SECS;
 
 pub(super) const KET0: [Amp; 2] = [Amp { re: 1.0, im: 0.0 }, Amp { re: 0.0, im: 0.0 }];
 pub(super) const KET1: [Amp; 2] = [Amp { re: 0.0, im: 0.0 }, Amp { re: 1.0, im: 0.0 }];
@@ -396,11 +395,8 @@ pub(super) fn animation_state(elapsed_secs: f64, reduced_motion: bool) -> (f32, 
     } else if phase < HOLD_START_SECS + FORWARD_SECS {
         let u = ((phase - HOLD_START_SECS) / FORWARD_SECS) as f32;
         (smoothstep(u), true)
-    } else if phase < HOLD_START_SECS + FORWARD_SECS + HOLD_END_SECS {
-        (1.0, false)
     } else {
-        let u = ((phase - (HOLD_START_SECS + FORWARD_SECS + HOLD_END_SECS)) / RETURN_SECS) as f32;
-        (1.0 - smoothstep(u), true)
+        (1.0, false)
     }
 }
 
@@ -1195,5 +1191,22 @@ mod tests {
     fn reduced_motion_returns_settled_end_state() {
         assert_eq!(animation_state(0.0, true), (1.0, false));
         assert_eq!(animation_state(0.6, true), (1.0, false));
+    }
+
+    #[test]
+    fn animation_state_holds_end_then_snaps_to_start_without_rewinding() {
+        let mut prev_t = 0.0_f32;
+        for step in 0..325 {
+            let elapsed = step as f64 * 0.01;
+            let (t, _) = animation_state(elapsed, false);
+            assert!(
+                t + 1e-6 >= prev_t,
+                "expected monotonic non-decreasing progress within a cycle at {elapsed:.2}s"
+            );
+            prev_t = t;
+        }
+        assert_eq!(animation_state(CYCLE_SECS - 0.01, false), (1.0, false));
+        assert_eq!(animation_state(CYCLE_SECS, false), (0.0, false));
+        assert_eq!(animation_state(CYCLE_SECS + 0.1, false), (0.0, false));
     }
 }
