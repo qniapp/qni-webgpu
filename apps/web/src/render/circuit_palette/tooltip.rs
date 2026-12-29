@@ -50,13 +50,15 @@ impl QniApp {
             PaletteItem::CircuitBlock => (self.locale.comment_block_info(), None),
         };
         let chip_label = gate.and_then(|kind| kind.category_chip_label(self.locale));
-        let text = text::layout_tooltip_text(painter, &info, chip_label, colors);
-        if let Some(spec) = gate.and_then(unitary_stage::UnitaryStageSpec::for_gate) {
+        let unitary_spec = gate.and_then(unitary_stage::UnitaryStageSpec::for_gate);
+        let header_icon = unitary_spec.map(|spec| spec.gate);
+        let text = text::layout_tooltip_text(painter, &info, header_icon, chip_label, colors);
+        if let Some(spec) = unitary_spec {
             let reduced_motion = crate::app::entrance::prefers_reduced_motion();
             let elapsed = self
                 .hovered_palette_started_at
                 .map_or(0.0, |start| (crate::shared::now_seconds() - start).max(0.0));
-            let stage_metrics = unitary_stage::UnitaryStageMetrics::new();
+            let stage_metrics = unitary_stage::UnitaryStageMetrics::new(spec.equations.len());
             let card = layout::place_tooltip_card(
                 rect,
                 gate_rect,

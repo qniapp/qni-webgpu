@@ -16,6 +16,9 @@ const STAGE_DIVIDER_TO_BLOCH: f32 = 10.0;
 const BLOCH_PANE_W: f32 = 114.0;
 const BLOCH_PANE_H: f32 = 104.0;
 const BLOCH_RADIUS: f32 = 34.0;
+const EQUATION_GAP: f32 = 10.0;
+const EQUATION_LINE_H: f32 = 15.0;
+const EQUATION_FONT_SIZE: f32 = 11.0;
 
 const HOLD_START_SECS: f64 = 0.35;
 const FORWARD_SECS: f64 = 0.70;
@@ -33,6 +36,7 @@ pub(super) struct UnitaryStageSpec {
     pub(super) angle: f32,
     pub(super) global_phase: f32,
     pub(super) show_y_label: bool,
+    pub(super) equations: &'static [&'static str],
 }
 
 impl UnitaryStageSpec {
@@ -44,6 +48,7 @@ impl UnitaryStageSpec {
                 angle: PI,
                 global_phase: PI * 0.5,
                 show_y_label: false,
+                equations: &["|0⟩ → (|0⟩ + |1⟩)/√2", "|1⟩ → (|0⟩ − |1⟩)/√2"],
             }),
             GateKind::X => Some(Self {
                 gate,
@@ -51,6 +56,7 @@ impl UnitaryStageSpec {
                 angle: PI,
                 global_phase: PI * 0.5,
                 show_y_label: false,
+                equations: &["|0⟩ → |1⟩", "|1⟩ → |0⟩"],
             }),
             _ => None,
         }
@@ -96,11 +102,12 @@ pub(super) struct UnitaryStageMetrics {
     row_height: f32,
     rows_height: f32,
     width: f32,
-    height: f32,
+    stage_height: f32,
+    total_height: f32,
 }
 
 impl UnitaryStageMetrics {
-    pub(super) fn new() -> Self {
+    pub(super) fn new(equation_count: usize) -> Self {
         let amps_width = CIRCLE * 2.0 + CIRCLE_GAP;
         let conn_w = WIRE + GATE_BODY + WIRE;
         let left_width = amps_width + SECTION_GAP + conn_w + SECTION_GAP + amps_width;
@@ -113,19 +120,25 @@ impl UnitaryStageMetrics {
             + 1.0
             + STAGE_DIVIDER_TO_BLOCH
             + BLOCH_PANE_W;
-        let height = STAGE_PAD_Y * 2.0 + inner_h;
+        let stage_height = STAGE_PAD_Y * 2.0 + inner_h;
+        let eq_height = if equation_count == 0 {
+            0.0
+        } else {
+            EQUATION_GAP + equation_count as f32 * EQUATION_LINE_H
+        };
         Self {
             amps_width,
             left_width,
             row_height,
             rows_height,
             width,
-            height,
+            stage_height,
+            total_height: stage_height + eq_height,
         }
     }
 
     pub(super) fn size(self) -> egui::Vec2 {
-        egui::vec2(self.width, self.height)
+        egui::vec2(self.width, self.total_height)
     }
 }
 
@@ -210,7 +223,7 @@ pub(super) fn paint_unitary_stage(
     let stage_left = card_rect.center().x - metrics.width * 0.5;
     let stage_rect = egui::Rect::from_min_size(
         egui::pos2(stage_left, stage_top),
-        egui::vec2(metrics.width, metrics.height),
+        egui::vec2(metrics.width, metrics.stage_height),
     );
 
     let rounding = egui::CornerRadius::same(8);
@@ -231,7 +244,7 @@ pub(super) fn paint_unitary_stage(
     };
 
     let left_x = stage_rect.min.x + STAGE_PAD_X;
-    let inner_h = metrics.height - STAGE_PAD_Y * 2.0;
+    let inner_h = metrics.stage_height - STAGE_PAD_Y * 2.0;
     let rows_top = stage_rect.min.y + STAGE_PAD_Y + (inner_h - metrics.rows_height) * 0.5;
     let rows = [(KET0, row0_out), (KET1, row1_out)];
     for (row_idx, (from_amps, to_amps)) in rows.iter().enumerate() {
@@ -271,6 +284,20 @@ pub(super) fn paint_unitary_stage(
         in_flight,
         colors,
     );
+
+    if !spec.equations.is_empty() {
+        let eq_top = stage_rect.max.y + EQUATION_GAP;
+        let eq_font = egui::FontId::monospace(EQUATION_FONT_SIZE);
+        for (idx, line) in spec.equations.iter().enumerate() {
+            painter.text(
+                egui::pos2(stage_rect.min.x, eq_top + idx as f32 * EQUATION_LINE_H),
+                egui::Align2::LEFT_TOP,
+                *line,
+                eq_font.clone(),
+                colors.text,
+            );
+        }
+    }
 }
 
 fn paint_dual_bloch_sphere(
@@ -348,17 +375,23 @@ fn paint_dual_bloch_sphere(
         label_font.clone(),
         colors.text,
     );
-    let x_label_pos = if spec.axis[0].abs() > 0.9 {
-        egui::pos2(center.x - x_diag - 14.0, center.y + x_diag + 2.0)
+    let (x_label_pos, x_label_color) = if spec.axis[0].abs() > 0.9 {
+        (
+            egui::pos2(center.x - x_diag - 14.0, center.y + x_diag + 2.0),
+            colors.span_resize_handle_bg_hover,
+        )
     } else {
-        egui::pos2(center.x - x_diag - 9.0, center.y + x_diag + 7.0)
+        (
+            egui::pos2(center.x - x_diag - 9.0, center.y + x_diag + 7.0),
+            colors.text,
+        )
     };
     painter.text(
         x_label_pos,
         egui::Align2::CENTER_CENTER,
         "X",
         label_font.clone(),
-        colors.text,
+        x_label_color,
     );
     if spec.show_y_label {
         painter.text(
