@@ -100,7 +100,10 @@ impl GateKind {
             },
             GateKind::X => GateInfo {
                 name: "NOT Gate (Pauli X Gate)",
-                paragraphs: &["Swaps the qubit pair of |0⟩ and |1⟩."],
+                paragraphs: &[
+                    "Flips |0⟩ and |1⟩.",
+                    "Rotates 180° around the X axis.",
+                ],
                 transitions: &[
                     GateTransition {
                         from: KET0,
@@ -747,7 +750,10 @@ impl GateKind {
                 ),
                 GateKind::X => (
                     "NOT ゲート (パウリ X ゲート)",
-                    &["量子ビットの |0⟩ と |1⟩ を入れ替えます。"],
+                    &[
+                        "量子ビットの |0⟩ と |1⟩ を入れ替えます。",
+                        "X 軸まわりに 180° 回転します。",
+                    ],
                 ),
                 GateKind::Y => (
                     "パウリ Y ゲート",
@@ -1096,7 +1102,7 @@ impl GateKind {
                 ),
                 GateKind::X => (
                     "非门 (泡利 X 门)",
-                    &["交换量子比特的 |0⟩ 和 |1⟩ 分量。"],
+                    &["交换量子比特的 |0⟩ 和 |1⟩ 分量。", "绕 X 轴旋转 180°。"],
                 ),
                 GateKind::Y => ("泡利 Y 门", &["X 门与 Z 门的组合。"]),
                 GateKind::Z => ("泡利 Z 门", &["当量子比特为 |1⟩ 时翻转相位。"]),
@@ -1358,7 +1364,7 @@ impl GateKind {
 
     pub(crate) fn category_chip_label(self, locale: Locale) -> Option<&'static str> {
         match self {
-            GateKind::H => Some(match locale {
+            GateKind::H | GateKind::X => Some(match locale {
                 Locale::En => "1q Gate",
                 Locale::Ja => "1q ゲート",
                 Locale::Zh => "单比特门",

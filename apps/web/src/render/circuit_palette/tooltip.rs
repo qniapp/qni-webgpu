@@ -3,14 +3,13 @@ use std::time::Duration;
 
 mod amplitude_display;
 mod diagram;
-mod hadamard;
 mod layout;
 mod text;
+mod unitary_stage;
 
 use crate::app::QniApp;
 use crate::colors::Colors;
 use crate::constants::{PALETTE_ROW_Y, PALETTE_SIZE};
-use crate::gates::GateKind;
 use crate::layout::{palette_start_x, PaletteItem};
 
 impl QniApp {
@@ -51,13 +50,15 @@ impl QniApp {
             PaletteItem::CircuitBlock => (self.locale.comment_block_info(), None),
         };
         let chip_label = gate.and_then(|kind| kind.category_chip_label(self.locale));
-        let text = text::layout_tooltip_text(painter, &info, chip_label, colors);
-        if gate == Some(GateKind::H) {
+        let unitary_spec = gate.and_then(unitary_stage::UnitaryStageSpec::for_gate);
+        let header_icon = unitary_spec.map(|spec| spec.gate);
+        let text = text::layout_tooltip_text(painter, &info, header_icon, chip_label, colors);
+        if let Some(spec) = unitary_spec {
             let reduced_motion = crate::app::entrance::prefers_reduced_motion();
             let elapsed = self
                 .hovered_palette_started_at
                 .map_or(0.0, |start| (crate::shared::now_seconds() - start).max(0.0));
-            let stage_metrics = hadamard::HadamardStageMetrics::new();
+            let stage_metrics = unitary_stage::UnitaryStageMetrics::new(spec.equations.len());
             let card = layout::place_tooltip_card(
                 rect,
                 gate_rect,
@@ -67,11 +68,12 @@ impl QniApp {
             layout::paint_tooltip_card(painter, card, colors);
             let card_rect = card.placement.rect;
             let text_end_y = text::paint_tooltip_text(painter, card_rect, &text, colors);
-            hadamard::paint_hadamard_stage(
+            unitary_stage::paint_unitary_stage(
                 painter,
                 card_rect,
                 text_end_y,
                 &info,
+                spec,
                 colors,
                 stage_metrics,
                 elapsed,

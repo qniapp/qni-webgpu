@@ -3,7 +3,8 @@ use std::sync::Arc;
 
 use super::layout::{PAD_X, PAD_Y};
 use crate::colors::Colors;
-use crate::gates::GateInfo;
+use crate::gates::{GateInfo, GateKind};
+use crate::icons::draw_gate_body;
 
 pub(super) const TITLE_GAP: f32 = crate::tailwind::SPACING_1;
 pub(super) const PARA_GAP: f32 = crate::tailwind::SPACING_0_5;
@@ -118,12 +119,15 @@ fn layout_tooltip_line(
     painter.layout_job(job)
 }
 
+const HEADER_ICON_SIZE: f32 = 24.0;
+const HEADER_ICON_GAP: f32 = 8.0;
 const CHIP_PAD_X: f32 = 7.0;
 const CHIP_PAD_Y: f32 = 2.0;
 const CHIP_TITLE_GAP: f32 = 12.0;
 const CHIP_FONT_SIZE: f32 = 10.5;
 
 pub(super) struct TooltipText {
+    icon: Option<GateKind>,
     title: Arc<egui::Galley>,
     chip: Option<Arc<egui::Galley>>,
     paragraphs: Vec<Arc<egui::Galley>>,
@@ -140,12 +144,22 @@ impl TooltipText {
         let desc_block_h = self.description_height();
         let desc_w = self.description_width();
         let chip_size = self.chip_size();
-        let header_w = if self.chip.is_some() {
-            self.title.size().x + CHIP_TITLE_GAP + chip_size.x
+        let icon_w = if self.icon.is_some() {
+            HEADER_ICON_SIZE + HEADER_ICON_GAP
         } else {
-            self.title.size().x
+            0.0
         };
-        let header_h = self.title.size().y.max(chip_size.y);
+        let icon_h = if self.icon.is_some() {
+            HEADER_ICON_SIZE
+        } else {
+            0.0
+        };
+        let header_w = if self.chip.is_some() {
+            icon_w + self.title.size().x + CHIP_TITLE_GAP + chip_size.x
+        } else {
+            icon_w + self.title.size().x
+        };
+        let header_h = self.title.size().y.max(chip_size.y).max(icon_h);
         let content_w = header_w.max(desc_w).max(diagram_size.x);
         let mut content_h = header_h;
         if desc_block_h > 0.0 {
@@ -177,6 +191,7 @@ impl TooltipText {
 pub(super) fn layout_tooltip_text(
     painter: &egui::Painter,
     info: &GateInfo,
+    icon: Option<GateKind>,
     chip_label: Option<&str>,
     colors: &Colors,
 ) -> TooltipText {
@@ -200,6 +215,7 @@ pub(super) fn layout_tooltip_text(
         .collect();
 
     TooltipText {
+        icon,
         title,
         chip,
         paragraphs,
@@ -214,10 +230,27 @@ pub(super) fn paint_tooltip_text(
 ) -> f32 {
     let title_pos = card_rect.min + egui::vec2(PAD_X, PAD_Y);
     let chip_size = text.chip_size();
-    let header_h = text.title.size().y.max(chip_size.y);
+    let icon_h = if text.icon.is_some() {
+        HEADER_ICON_SIZE
+    } else {
+        0.0
+    };
+    let header_h = text.title.size().y.max(chip_size.y).max(icon_h);
+    let mut title_x = title_pos.x;
+    if let Some(gate) = text.icon {
+        let icon_rect = egui::Rect::from_min_size(
+            egui::pos2(
+                title_pos.x,
+                title_pos.y + (header_h - HEADER_ICON_SIZE) * 0.5,
+            ),
+            egui::vec2(HEADER_ICON_SIZE, HEADER_ICON_SIZE),
+        );
+        draw_gate_body(painter, icon_rect, gate, colors);
+        title_x += HEADER_ICON_SIZE + HEADER_ICON_GAP;
+    }
     let title_y = title_pos.y + (header_h - text.title.size().y) * 0.5;
     painter.galley(
-        egui::pos2(title_pos.x, title_y),
+        egui::pos2(title_x, title_y),
         text.title.clone(),
         colors.text_strong,
     );

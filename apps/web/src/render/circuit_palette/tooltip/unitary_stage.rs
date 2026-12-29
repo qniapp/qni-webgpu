@@ -16,6 +16,9 @@ const STAGE_DIVIDER_TO_BLOCH: f32 = 10.0;
 const BLOCH_PANE_W: f32 = 114.0;
 const BLOCH_PANE_H: f32 = 104.0;
 const BLOCH_RADIUS: f32 = 34.0;
+const EQUATION_GAP: f32 = 10.0;
+const EQUATION_LINE_H: f32 = 15.0;
+const EQUATION_FONT_SIZE: f32 = 11.0;
 
 const HOLD_START_SECS: f64 = 0.35;
 const FORWARD_SECS: f64 = 0.70;
@@ -26,18 +29,85 @@ const CYCLE_SECS: f64 = HOLD_START_SECS + FORWARD_SECS + HOLD_END_SECS + RETURN_
 const KET0: [Amp; 2] = [Amp { re: 1.0, im: 0.0 }, Amp { re: 0.0, im: 0.0 }];
 const KET1: [Amp; 2] = [Amp { re: 0.0, im: 0.0 }, Amp { re: 1.0, im: 0.0 }];
 
+#[derive(Clone, Copy, Debug)]
+pub(super) struct UnitaryStageSpec {
+    pub(super) gate: GateKind,
+    pub(super) axis: [f32; 3],
+    pub(super) angle: f32,
+    pub(super) global_phase: f32,
+    pub(super) show_y_label: bool,
+    pub(super) equations: &'static [&'static str],
+}
+
+impl UnitaryStageSpec {
+    pub(super) fn for_gate(gate: GateKind) -> Option<Self> {
+        match gate {
+            GateKind::H => Some(Self {
+                gate,
+                axis: [FRAC_1_SQRT_2, 0.0, FRAC_1_SQRT_2],
+                angle: PI,
+                global_phase: PI * 0.5,
+                show_y_label: false,
+                equations: &["|0⟩ → (|0⟩ + |1⟩)/√2", "|1⟩ → (|0⟩ − |1⟩)/√2"],
+            }),
+            GateKind::X => Some(Self {
+                gate,
+                axis: [1.0, 0.0, 0.0],
+                angle: PI,
+                global_phase: PI * 0.5,
+                show_y_label: false,
+                equations: &["|0⟩ → |1⟩", "|1⟩ → |0⟩"],
+            }),
+            _ => None,
+        }
+    }
+
+    pub(super) fn rows_at(self, t: f32) -> ([Amp; 2], [Amp; 2]) {
+        let t = t.clamp(0.0, 1.0);
+        let half = self.angle * 0.5 * t;
+        let c = half.cos();
+        let s = half.sin();
+        let g_angle = self.global_phase * t;
+        let global = Amp {
+            re: g_angle.cos(),
+            im: g_angle.sin(),
+        };
+        let [nx, ny, nz] = self.axis;
+
+        let u00 = cmul(global, Amp { re: c, im: -s * nz });
+        let u01 = cmul(
+            global,
+            Amp {
+                re: -s * ny,
+                im: -s * nx,
+            },
+        );
+        let u10 = cmul(
+            global,
+            Amp {
+                re: s * ny,
+                im: -s * nx,
+            },
+        );
+        let u11 = cmul(global, Amp { re: c, im: s * nz });
+
+        ([u00, u10], [u01, u11])
+    }
+}
+
 #[derive(Clone, Copy)]
-pub(super) struct HadamardStageMetrics {
+pub(super) struct UnitaryStageMetrics {
     amps_width: f32,
     left_width: f32,
     row_height: f32,
     rows_height: f32,
     width: f32,
-    height: f32,
+    stage_height: f32,
+    total_height: f32,
 }
 
-impl HadamardStageMetrics {
-    pub(super) fn new() -> Self {
+impl UnitaryStageMetrics {
+    pub(super) fn new(equation_count: usize) -> Self {
         let amps_width = CIRCLE * 2.0 + CIRCLE_GAP;
         let conn_w = WIRE + GATE_BODY + WIRE;
         let left_width = amps_width + SECTION_GAP + conn_w + SECTION_GAP + amps_width;
@@ -50,23 +120,29 @@ impl HadamardStageMetrics {
             + 1.0
             + STAGE_DIVIDER_TO_BLOCH
             + BLOCH_PANE_W;
-        let height = STAGE_PAD_Y * 2.0 + inner_h;
+        let stage_height = STAGE_PAD_Y * 2.0 + inner_h;
+        let eq_height = if equation_count == 0 {
+            0.0
+        } else {
+            EQUATION_GAP + equation_count as f32 * EQUATION_LINE_H
+        };
         Self {
             amps_width,
             left_width,
             row_height,
             rows_height,
             width,
-            height,
+            stage_height,
+            total_height: stage_height + eq_height,
         }
     }
 
     pub(super) fn size(self) -> egui::Vec2 {
-        egui::vec2(self.width, self.height)
+        egui::vec2(self.width, self.total_height)
     }
 }
 
-pub(super) fn hadamard_animation_state(elapsed_secs: f64, reduced_motion: bool) -> (f32, bool) {
+pub(super) fn animation_state(elapsed_secs: f64, reduced_motion: bool) -> (f32, bool) {
     if reduced_motion {
         return (1.0, false);
     }
@@ -94,38 +170,6 @@ fn cmul(a: Amp, b: Amp) -> Amp {
         re: a.re * b.re - a.im * b.im,
         im: a.re * b.im + a.im * b.re,
     }
-}
-
-pub(super) fn hadamard_power_rows(t: f32) -> ([Amp; 2], [Amp; 2]) {
-    let half_angle = PI * 0.5 * t.clamp(0.0, 1.0);
-    let c = half_angle.cos();
-    let s = half_angle.sin();
-    let global = Amp { re: c, im: s };
-    let s_inv_sqrt2 = s * FRAC_1_SQRT_2;
-
-    let h00 = cmul(
-        global,
-        Amp {
-            re: c,
-            im: -s_inv_sqrt2,
-        },
-    );
-    let h01 = cmul(
-        global,
-        Amp {
-            re: 0.0,
-            im: -s_inv_sqrt2,
-        },
-    );
-    let h11 = cmul(
-        global,
-        Amp {
-            re: c,
-            im: s_inv_sqrt2,
-        },
-    );
-
-    ([h00, h01], [h01, h11])
 }
 
 pub(super) fn amps_to_bloch(amps: [Amp; 2]) -> [f32; 3] {
@@ -158,13 +202,14 @@ pub(super) fn bloch_project_clamped(b: [f32; 3], center: egui::Pos2, radius: f32
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(super) fn paint_hadamard_stage(
+pub(super) fn paint_unitary_stage(
     painter: &egui::Painter,
     card_rect: egui::Rect,
     text_end_y: f32,
     info: &GateInfo,
+    spec: UnitaryStageSpec,
     colors: &Colors,
-    metrics: HadamardStageMetrics,
+    metrics: UnitaryStageMetrics,
     elapsed_secs: f64,
     reduced_motion: bool,
 ) {
@@ -178,7 +223,7 @@ pub(super) fn paint_hadamard_stage(
     let stage_left = card_rect.center().x - metrics.width * 0.5;
     let stage_rect = egui::Rect::from_min_size(
         egui::pos2(stage_left, stage_top),
-        egui::vec2(metrics.width, metrics.height),
+        egui::vec2(metrics.width, metrics.stage_height),
     );
 
     let rounding = egui::CornerRadius::same(8);
@@ -190,8 +235,8 @@ pub(super) fn paint_hadamard_stage(
         egui::StrokeKind::Inside,
     );
 
-    let (t, in_flight) = hadamard_animation_state(elapsed_secs, reduced_motion);
-    let (row0_out, row1_out) = hadamard_power_rows(t);
+    let (t, in_flight) = animation_state(elapsed_secs, reduced_motion);
+    let (row0_out, row1_out) = spec.rows_at(t);
     let output_tone = if in_flight {
         CircleTone::InFlight
     } else {
@@ -199,7 +244,7 @@ pub(super) fn paint_hadamard_stage(
     };
 
     let left_x = stage_rect.min.x + STAGE_PAD_X;
-    let inner_h = metrics.height - STAGE_PAD_Y * 2.0;
+    let inner_h = metrics.stage_height - STAGE_PAD_Y * 2.0;
     let rows_top = stage_rect.min.y + STAGE_PAD_Y + (inner_h - metrics.rows_height) * 0.5;
     let rows = [(KET0, row0_out), (KET1, row1_out)];
     for (row_idx, (from_amps, to_amps)) in rows.iter().enumerate() {
@@ -214,7 +259,7 @@ pub(super) fn paint_hadamard_stage(
             CircleTone::Settled,
         );
         let conn_x = left_x + metrics.amps_width + SECTION_GAP;
-        draw_connector_and_gate(painter, conn_x, row_center_y, GateKind::H, colors);
+        draw_connector_and_gate(painter, conn_x, row_center_y, spec.gate, colors);
         let out_x = conn_x + WIRE + GATE_BODY + WIRE + SECTION_GAP;
         draw_tooltip_amps_with_tone(painter, out_x, row_top, to_amps, colors, output_tone);
     }
@@ -230,13 +275,36 @@ pub(super) fn paint_hadamard_stage(
 
     let bloch_left = divider_x + 1.0 + STAGE_DIVIDER_TO_BLOCH;
     let bloch_center = egui::pos2(bloch_left + BLOCH_PANE_W * 0.5, stage_rect.center().y);
-    paint_dual_bloch_sphere(painter, bloch_center, BLOCH_RADIUS, t, in_flight, colors);
+    paint_dual_bloch_sphere(
+        painter,
+        bloch_center,
+        BLOCH_RADIUS,
+        spec,
+        t,
+        in_flight,
+        colors,
+    );
+
+    if !spec.equations.is_empty() {
+        let eq_top = stage_rect.max.y + EQUATION_GAP;
+        let eq_font = egui::FontId::monospace(EQUATION_FONT_SIZE);
+        for (idx, line) in spec.equations.iter().enumerate() {
+            painter.text(
+                egui::pos2(stage_rect.min.x, eq_top + idx as f32 * EQUATION_LINE_H),
+                egui::Align2::LEFT_TOP,
+                *line,
+                eq_font.clone(),
+                colors.text,
+            );
+        }
+    }
 }
 
 fn paint_dual_bloch_sphere(
     painter: &egui::Painter,
     center: egui::Pos2,
     radius: f32,
+    spec: UnitaryStageSpec,
     t: f32,
     in_flight: bool,
     colors: &Colors,
@@ -280,13 +348,13 @@ fn paint_dual_bloch_sphere(
         line_stroke,
     );
 
-    let h_pos = bloch_project_clamped([FRAC_1_SQRT_2, 0.0, FRAC_1_SQRT_2], center, radius);
-    let h_dir = (h_pos - center).normalized();
+    let axis_pos = bloch_project_clamped(spec.axis, center, radius);
+    let axis_dir = (axis_pos - center).normalized();
     let axis_half_len = radius * 1.24;
     paint_dashed_line(
         painter,
-        center - h_dir * axis_half_len,
-        center + h_dir * axis_half_len,
+        center - axis_dir * axis_half_len,
+        center + axis_dir * axis_half_len,
         4.0,
         3.0,
         egui::Stroke::new(1.25, colors.span_resize_handle_bg_hover),
@@ -307,13 +375,33 @@ fn paint_dual_bloch_sphere(
         label_font.clone(),
         colors.text,
     );
+    let (x_label_pos, x_label_color) = if spec.axis[0].abs() > 0.9 {
+        (
+            egui::pos2(center.x - x_diag - 14.0, center.y + x_diag + 2.0),
+            colors.span_resize_handle_bg_hover,
+        )
+    } else {
+        (
+            egui::pos2(center.x - x_diag - 9.0, center.y + x_diag + 7.0),
+            colors.text,
+        )
+    };
     painter.text(
-        egui::pos2(center.x - x_diag - 9.0, center.y + x_diag + 7.0),
+        x_label_pos,
         egui::Align2::CENTER_CENTER,
         "X",
-        label_font,
-        colors.text,
+        label_font.clone(),
+        x_label_color,
     );
+    if spec.show_y_label {
+        painter.text(
+            egui::pos2(center.x + radius + 9.0, center.y),
+            egui::Align2::CENTER_CENTER,
+            "Y",
+            label_font,
+            colors.text,
+        );
+    }
 
     if t > 0.01 {
         let steps = ((t * 36.0).ceil() as usize).clamp(4, 36);
@@ -321,7 +409,7 @@ fn paint_dual_bloch_sphere(
         let mut trail_b = Vec::with_capacity(steps + 1);
         for i in 0..=steps {
             let u = t * (i as f32 / steps as f32);
-            let (r0, r1) = hadamard_power_rows(u);
+            let (r0, r1) = spec.rows_at(u);
             trail_a.push(bloch_project_clamped(amps_to_bloch(r0), center, radius));
             trail_b.push(bloch_project_clamped(amps_to_bloch(r1), center, radius));
         }
@@ -337,7 +425,7 @@ fn paint_dual_bloch_sphere(
         ));
     }
 
-    let (row0, row1) = hadamard_power_rows(t);
+    let (row0, row1) = spec.rows_at(t);
     let tip_a = bloch_project_clamped(amps_to_bloch(row0), center, radius);
     let tip_b = bloch_project_clamped(amps_to_bloch(row1), center, radius);
     let base_vec_color = if in_flight {
@@ -400,14 +488,16 @@ fn paint_dashed_line(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::f32::consts::FRAC_PI_4;
 
     #[test]
     fn hadamard_power_boundaries_match_identity_and_hadamard() {
-        let (r0_start, r1_start) = hadamard_power_rows(0.0);
+        let spec = UnitaryStageSpec::for_gate(GateKind::H).unwrap();
+        let (r0_start, r1_start) = spec.rows_at(0.0);
         assert!((r0_start[0].re - 1.0).abs() < 1e-5 && r0_start[1].probability() < 1e-6);
         assert!(r1_start[0].probability() < 1e-6 && (r1_start[1].re - 1.0).abs() < 1e-5);
 
-        let (r0_end, r1_end) = hadamard_power_rows(1.0);
+        let (r0_end, r1_end) = spec.rows_at(1.0);
         assert!((r0_end[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((r0_end[1].re - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((r1_end[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
@@ -416,7 +506,8 @@ mod tests {
 
     #[test]
     fn hadamard_midpoint_row1_ket1_phase_is_positive_counter_clockwise() {
-        let (_r0, r1) = hadamard_power_rows(0.5);
+        let spec = UnitaryStageSpec::for_gate(GateKind::H).unwrap();
+        let (_r0, r1) = spec.rows_at(0.5);
         let phase = r1[1].phase();
         assert!(
             phase > 1.3 && phase < 1.5,
@@ -427,7 +518,8 @@ mod tests {
 
     #[test]
     fn hadamard_midpoint_bloch_vectors_follow_right_hand_rule() {
-        let (r0, r1) = hadamard_power_rows(0.5);
+        let spec = UnitaryStageSpec::for_gate(GateKind::H).unwrap();
+        let (r0, r1) = spec.rows_at(0.5);
         let b0 = amps_to_bloch(r0);
         let b1 = amps_to_bloch(r1);
         assert!((b0[0] - 0.5).abs() < 1e-5);
@@ -436,6 +528,31 @@ mod tests {
         assert!((b1[0] + 0.5).abs() < 1e-5);
         assert!((b1[1] - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((b1[2] + 0.5).abs() < 1e-5);
+    }
+
+    #[test]
+    fn pauli_x_power_boundaries_and_midpoint_follow_right_hand_rule() {
+        let spec = UnitaryStageSpec::for_gate(GateKind::X).unwrap();
+        let (r0_start, r1_start) = spec.rows_at(0.0);
+        assert!((r0_start[0].re - 1.0).abs() < 1e-5 && r0_start[1].probability() < 1e-6);
+        assert!(r1_start[0].probability() < 1e-6 && (r1_start[1].re - 1.0).abs() < 1e-5);
+
+        let (r0_mid, r1_mid) = spec.rows_at(0.5);
+        assert!((r0_mid[0].probability() - 0.5).abs() < 1e-5);
+        assert!((r0_mid[1].probability() - 0.5).abs() < 1e-5);
+        assert!((r0_mid[0].phase() - FRAC_PI_4).abs() < 1e-5);
+        assert!((r0_mid[1].phase() + FRAC_PI_4).abs() < 1e-5);
+        assert!((r1_mid[0].phase() + FRAC_PI_4).abs() < 1e-5);
+        assert!((r1_mid[1].phase() - FRAC_PI_4).abs() < 1e-5);
+
+        let b0 = amps_to_bloch(r0_mid);
+        let b1 = amps_to_bloch(r1_mid);
+        assert!(b0[0].abs() < 1e-5 && (b0[1] + 1.0).abs() < 1e-5 && b0[2].abs() < 1e-5);
+        assert!(b1[0].abs() < 1e-5 && (b1[1] - 1.0).abs() < 1e-5 && b1[2].abs() < 1e-5);
+
+        let (r0_end, r1_end) = spec.rows_at(1.0);
+        assert!(r0_end[0].probability() < 1e-6 && (r0_end[1].re - 1.0).abs() < 1e-5);
+        assert!((r1_end[0].re - 1.0).abs() < 1e-5 && r1_end[1].probability() < 1e-6);
     }
 
     #[test]
@@ -448,7 +565,7 @@ mod tests {
 
     #[test]
     fn reduced_motion_returns_settled_end_state() {
-        assert_eq!(hadamard_animation_state(0.0, true), (1.0, false));
-        assert_eq!(hadamard_animation_state(0.6, true), (1.0, false));
+        assert_eq!(animation_state(0.0, true), (1.0, false));
+        assert_eq!(animation_state(0.6, true), (1.0, false));
     }
 }
