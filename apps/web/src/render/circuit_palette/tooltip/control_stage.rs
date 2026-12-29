@@ -1,5 +1,5 @@
 use eframe::egui;
-use std::f32::consts::FRAC_PI_2;
+use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2};
 
 use super::amplitude_display::CircleTone;
 use super::text::{layout_tooltip_monospace_line, DIAGRAM_GAP, PARA_GAP};
@@ -23,6 +23,27 @@ const MINI_CIRCLE: f32 = 26.0;
 const MINI_CIRCLE_GAP: f32 = 6.0;
 const WIRE_ROW_GAP: f32 = 12.0;
 const BOTTOM_LABEL_ROOM: f32 = 8.0;
+
+const KET_PLUS: [Amp; 2] = [
+    Amp {
+        re: FRAC_1_SQRT_2,
+        im: 0.0,
+    },
+    Amp {
+        re: FRAC_1_SQRT_2,
+        im: 0.0,
+    },
+];
+const KET_MINUS: [Amp; 2] = [
+    Amp {
+        re: FRAC_1_SQRT_2,
+        im: 0.0,
+    },
+    Amp {
+        re: -FRAC_1_SQRT_2,
+        im: 0.0,
+    },
+];
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct ControlStageSpec {
@@ -63,6 +84,19 @@ impl ControlStageSpec {
                 equations: &[
                     "q0=|1⟩ :  q1  |0⟩ → |0⟩  (no-op)",
                     "q0=|0⟩ :  q1  |0⟩ → |1⟩  (applies X)",
+                ],
+            }),
+            GateKind::XControl => Some(Self {
+                gate,
+                off_header: "q0 = |+⟩  (no-op)",
+                on_header: "q0 = |−⟩  (applies X)",
+                off_ket: "|+⟩",
+                on_ket: "|−⟩",
+                off_amps: KET_PLUS,
+                on_amps: KET_MINUS,
+                equations: &[
+                    "q0=|+⟩ :  q1  |0⟩ → |0⟩  (no-op)",
+                    "q0=|−⟩ :  q1  |0⟩ → |1⟩  (applies X)",
                 ],
             }),
             _ => None,
@@ -281,10 +315,22 @@ fn draw_case(
         egui::pos2(gate_center_x, q0_y),
         egui::vec2(MINI_GATE, MINI_GATE),
     );
-    if matches!(gate, GateKind::AntiControl) {
+    if matches!(
+        gate,
+        GateKind::AntiControl
+            | GateKind::XControl
+            | GateKind::XAntiControl
+            | GateKind::YControl
+            | GateKind::YAntiControl
+    ) {
+        let backing_r = if matches!(gate, GateKind::AntiControl) {
+            MINI_GATE * 0.22
+        } else {
+            MINI_GATE * 0.30
+        };
         painter.circle_filled(
             egui::pos2(gate_center_x, q0_y),
-            MINI_GATE * 0.22,
+            backing_r,
             colors.bloch_sphere_bg,
         );
     }
@@ -465,5 +511,14 @@ mod tests {
         assert!((spec.off_amps[1].probability() - 1.0).abs() < 1e-5);
         assert!((spec.on_amps[0].probability() - 1.0).abs() < 1e-5);
         assert!(spec.on_amps[1].probability() < 1e-6);
+    }
+
+    #[test]
+    fn x_control_gate_spec_fires_on_minus_and_noops_on_plus() {
+        let spec = ControlStageSpec::for_gate(GateKind::XControl).expect("XControl");
+        assert!((spec.off_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((spec.off_amps[1].re - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((spec.on_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((spec.on_amps[1].re + FRAC_1_SQRT_2).abs() < 1e-5);
     }
 }
