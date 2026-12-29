@@ -64,6 +64,21 @@ impl WriteStageSpec {
                 axis_label: WriteAxisLabel::X,
                 equations: &["|0⟩ → (|0⟩ + |1⟩)/√2", "|1⟩ → (|0⟩ + |1⟩)/√2"],
             }),
+            GateKind::WriteMinus => Some(Self {
+                gate,
+                target_amps: [
+                    Amp {
+                        re: FRAC_1_SQRT_2,
+                        im: 0.0,
+                    },
+                    Amp {
+                        re: -FRAC_1_SQRT_2,
+                        im: 0.0,
+                    },
+                ],
+                axis_label: WriteAxisLabel::X,
+                equations: &["|0⟩ → (|0⟩ − |1⟩)/√2", "|1⟩ → (|0⟩ − |1⟩)/√2"],
+            }),
             _ => None,
         }
     }
@@ -418,6 +433,25 @@ mod tests {
         for &(theta_deg, phi_deg) in &SCATTERED_SPHERICAL_DEG {
             let end = converged_bloch_vec(target, theta_deg, phi_deg, 1.0);
             assert!((end[0] - 1.0).abs() < 1e-5 && end[1].abs() < 1e-5 && end[2].abs() < 1e-5);
+        }
+    }
+
+    #[test]
+    fn write_minus_collapses_both_basis_states_to_ket_minus_and_converges_to_minus_x() {
+        let spec = WriteStageSpec::for_gate(GateKind::WriteMinus).unwrap();
+        assert!(spec.row_changes(KET0));
+        assert!(spec.row_changes(KET1));
+        let (r0_end, r1_end) = spec.rows_at(1.0);
+        assert!((r0_end[0].re - FRAC_1_SQRT_2).abs() < 1e-5 && r0_end[0].im.abs() < 1e-5);
+        assert!((r0_end[1].re + FRAC_1_SQRT_2).abs() < 1e-5 && r0_end[1].im.abs() < 1e-5);
+        assert!((r1_end[0].re - FRAC_1_SQRT_2).abs() < 1e-5 && r1_end[0].im.abs() < 1e-5);
+        assert!((r1_end[1].re + FRAC_1_SQRT_2).abs() < 1e-5 && r1_end[1].im.abs() < 1e-5);
+
+        let target = spec.target_bloch();
+        assert!((target[0] + 1.0).abs() < 1e-5 && target[1].abs() < 1e-5 && target[2].abs() < 1e-5);
+        for &(theta_deg, phi_deg) in &SCATTERED_SPHERICAL_DEG {
+            let end = converged_bloch_vec(target, theta_deg, phi_deg, 1.0);
+            assert!((end[0] + 1.0).abs() < 1e-5 && end[1].abs() < 1e-5 && end[2].abs() < 1e-5);
         }
     }
 }
