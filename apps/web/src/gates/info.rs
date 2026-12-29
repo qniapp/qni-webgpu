@@ -356,8 +356,8 @@ impl GateKind {
             GateKind::Phase => GateInfo {
                 name: "Phase Gate",
                 paragraphs: &[
-                    "Applies a phase of e^(iφ) to the |1⟩ state.",
-                    "The default φ = π/2.",
+                    "Applies a phase of e^(iφ) to |1⟩ (default φ = π/2).",
+                    "Rotates φ around the Z axis.",
                 ],
                 transitions: &[
                     GateTransition {
@@ -886,8 +886,8 @@ impl GateKind {
                 GateKind::Phase => (
                     "位相ゲート",
                     &[
-                        "|1⟩ 状態に e^(iφ) の位相を掛けます。",
-                        "初期値は φ = π/2 です。",
+                        "|1⟩ に e^(iφ) の位相を掛けます (初期値 φ = π/2)。",
+                        "Z 軸まわりに φ 回転します。",
                     ],
                 ),
                 GateKind::Rx => (
@@ -1246,7 +1246,10 @@ impl GateKind {
                 ),
                 GateKind::Phase => (
                     "相位门",
-                    &["对 |1⟩ 态施加 e^(iφ) 的相位。", "默认 φ = π/2。"],
+                    &[
+                        "对 |1⟩ 态施加 e^(iφ) 的相位 (默认 φ = π/2)。",
+                        "绕 Z 轴旋转 φ。",
+                    ],
                 ),
                 GateKind::Rx => ("Rx 门", &["绕 X 轴旋转角度 θ。", "默认 θ = π/2。"]),
                 GateKind::Ry => ("Ry 门", &["绕 Y 轴旋转角度 θ。", "默认 θ = π/2。"]),
@@ -1493,7 +1496,8 @@ impl GateKind {
             | GateKind::S
             | GateKind::SDagger
             | GateKind::T
-            | GateKind::TDagger => Some(match locale {
+            | GateKind::TDagger
+            | GateKind::Phase => Some(match locale {
                 Locale::En => "1q Gate",
                 Locale::Ja => "1q ゲート",
                 Locale::Zh => "单比特门",
