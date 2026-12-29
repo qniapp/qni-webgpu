@@ -5,7 +5,7 @@ use super::amplitude_display::{draw_tooltip_amps_with_tone, CircleTone, CIRCLE, 
 use super::diagram::{
     draw_connector_and_gate, GATE_BODY, ROW_GAP, ROW_LABEL_ROOM, SECTION_GAP, WIRE,
 };
-use super::text::{DIAGRAM_GAP, PARA_GAP};
+use super::text::{layout_tooltip_monospace_line, DIAGRAM_GAP, PARA_GAP};
 use crate::colors::Colors;
 use crate::gates::{Amp, GateInfo, GateKind};
 
@@ -167,6 +167,18 @@ impl UnitaryStageSpec {
                 equations: &[
                     "|0⟩ → e^(−iπ/8)(cos(π/8)|0⟩ + i sin(π/8)|1⟩)",
                     "|1⟩ → e^(−iπ/8)(i sin(π/8)|0⟩ + cos(π/8)|1⟩)",
+                ],
+            }),
+            GateKind::QuarterY => Some(Self {
+                gate,
+                axis: [0.0, 1.0, 0.0],
+                angle: PI * 0.25,
+                global_phase: PI * 0.125,
+                axis_label: BlochAxisLabel::YOnly,
+                witness: BlochWitness::DualZ,
+                equations: &[
+                    "|0⟩ → e^(iπ/8)(cos(π/8)|0⟩ + sin(π/8)|1⟩)",
+                    "|1⟩ → e^(iπ/8)(−sin(π/8)|0⟩ + cos(π/8)|1⟩)",
                 ],
             }),
             _ => None,
@@ -412,13 +424,12 @@ pub(super) fn paint_unitary_stage(
 
     if !spec.equations.is_empty() {
         let eq_top = stage_rect.max.y + EQUATION_GAP;
-        let eq_font = egui::FontId::monospace(EQUATION_FONT_SIZE);
         for (idx, line) in spec.equations.iter().enumerate() {
-            painter.text(
+            let galley =
+                layout_tooltip_monospace_line(painter, line, EQUATION_FONT_SIZE, colors.text);
+            painter.galley(
                 egui::pos2(stage_rect.min.x, eq_top + idx as f32 * EQUATION_LINE_H),
-                egui::Align2::LEFT_TOP,
-                *line,
-                eq_font.clone(),
+                galley,
                 colors.text,
             );
         }
@@ -886,6 +897,26 @@ mod tests {
         assert!((b0_end[2] - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!(b1_end[0].abs() < 1e-5);
         assert!((b1_end[1] + FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((b1_end[2] + FRAC_1_SQRT_2).abs() < 1e-5);
+    }
+
+    #[test]
+    fn quarter_y_power_matches_params_matrix_and_right_hand_bloch_rotation() {
+        let spec = UnitaryStageSpec::for_gate(GateKind::QuarterY).unwrap();
+        let (r0_end, r1_end) = spec.rows_at(1.0);
+        let c = 0.5 + 0.5 * FRAC_1_SQRT_2;
+        let d = 0.5 - 0.5 * FRAC_1_SQRT_2;
+        let s = 0.5 * FRAC_1_SQRT_2;
+        assert!((r0_end[0].re - c).abs() < 1e-5 && (r0_end[0].im - s).abs() < 1e-5);
+        assert!((r0_end[1].re - s).abs() < 1e-5 && (r0_end[1].im - d).abs() < 1e-5);
+        assert!((r1_end[0].re + s).abs() < 1e-5 && (r1_end[0].im + d).abs() < 1e-5);
+        assert!((r1_end[1].re - c).abs() < 1e-5 && (r1_end[1].im - s).abs() < 1e-5);
+
+        let b0_end = amps_to_bloch(r0_end);
+        let b1_end = amps_to_bloch(r1_end);
+        assert!((b0_end[0] - FRAC_1_SQRT_2).abs() < 1e-5 && b0_end[1].abs() < 1e-5);
+        assert!((b0_end[2] - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((b1_end[0] + FRAC_1_SQRT_2).abs() < 1e-5 && b1_end[1].abs() < 1e-5);
         assert!((b1_end[2] + FRAC_1_SQRT_2).abs() < 1e-5);
     }
 
