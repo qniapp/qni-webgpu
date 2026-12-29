@@ -384,17 +384,22 @@ fn paint_dual_bloch_sphere(
     painter.circle_filled(center, radius, colors.surface);
     painter.circle_stroke(center, radius, line_stroke);
 
-    let thin = radius * 0.36;
-    let ellipse = |rx: f32, ry: f32| -> Vec<egui::Pos2> {
-        (0..=48)
+    let projected_ring = |point_at: fn(f32) -> [f32; 3]| -> Vec<egui::Pos2> {
+        (0..=64)
             .map(|i| {
-                let a = i as f32 / 48.0 * TAU;
-                egui::pos2(center.x + rx * a.cos(), center.y + ry * a.sin())
+                let a = i as f32 / 64.0 * TAU;
+                bloch_project_clamped(point_at(a), center, radius)
             })
             .collect()
     };
-    painter.add(egui::Shape::line(ellipse(radius, thin), line_stroke));
-    painter.add(egui::Shape::line(ellipse(thin, radius), line_stroke));
+    painter.add(egui::Shape::line(
+        projected_ring(|a| [a.cos(), a.sin(), 0.0]),
+        line_stroke,
+    ));
+    painter.add(egui::Shape::line(
+        projected_ring(|a| [a.cos(), 0.0, a.sin()]),
+        line_stroke,
+    ));
 
     painter.line_segment(
         [
@@ -410,14 +415,10 @@ fn paint_dual_bloch_sphere(
         ],
         line_stroke,
     );
+    let x_pos = bloch_project_clamped([1.0, 0.0, 0.0], center, radius);
+    let x_neg = bloch_project_clamped([-1.0, 0.0, 0.0], center, radius);
+    painter.line_segment([x_pos, x_neg], line_stroke);
     let x_diag = radius * 0.339;
-    painter.line_segment(
-        [
-            egui::pos2(center.x - x_diag, center.y + x_diag),
-            egui::pos2(center.x + x_diag, center.y - x_diag),
-        ],
-        line_stroke,
-    );
 
     let axis_pos = bloch_project_clamped(spec.axis, center, radius);
     let axis_dir = (axis_pos - center).normalized();
