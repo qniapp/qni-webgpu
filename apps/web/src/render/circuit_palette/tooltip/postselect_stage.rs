@@ -38,8 +38,27 @@ const KET_MINUS: [Amp; 2] = [
         im: 0.0,
     },
 ];
+const KET_I: [Amp; 2] = [
+    Amp {
+        re: FRAC_1_SQRT_2,
+        im: 0.0,
+    },
+    Amp {
+        re: 0.0,
+        im: FRAC_1_SQRT_2,
+    },
+];
+const KET_MINUS_I: [Amp; 2] = [
+    Amp {
+        re: FRAC_1_SQRT_2,
+        im: 0.0,
+    },
+    Amp {
+        re: 0.0,
+        im: -FRAC_1_SQRT_2,
+    },
+];
 
-#[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum PostselectAxisLabel {
     None,
@@ -86,6 +105,13 @@ impl PostselectStageSpec {
                 rejected_amps: KET_PLUS,
                 axis_label: PostselectAxisLabel::X,
                 equations: &["|−⟩ → |−⟩", "|+⟩ → 0  (discarded)"],
+            }),
+            GateKind::PostSelectAntiY => Some(Self {
+                gate,
+                kept_amps: KET_I,
+                rejected_amps: KET_MINUS_I,
+                axis_label: PostselectAxisLabel::Y,
+                equations: &["|i⟩ → |i⟩", "|−i⟩ → 0  (discarded)"],
             }),
             _ => None,
         }
@@ -428,6 +454,30 @@ mod tests {
         assert!(
             (rejected[0] - 1.0).abs() < 1e-5
                 && rejected[1].abs() < 1e-5
+                && rejected[2].abs() < 1e-5
+        );
+
+        let start = spec.rejected_output_at(0.0);
+        assert!((start[0].probability() - 0.5).abs() < 1e-5);
+        assert!((start[1].probability() - 0.5).abs() < 1e-5);
+
+        let end = spec.rejected_output_at(1.0);
+        assert!(end[0].probability() < 1e-6 && end[1].probability() < 1e-6);
+    }
+
+    #[test]
+    fn postselect_anti_y_keeps_i_and_discards_minus_i() {
+        let spec =
+            PostselectStageSpec::for_gate(GateKind::PostSelectAntiY).expect("PostSelectAntiY");
+        assert_eq!(spec.axis_label, PostselectAxisLabel::Y);
+
+        let kept = spec.kept_bloch();
+        assert!(kept[0].abs() < 1e-5 && (kept[1] - 1.0).abs() < 1e-5 && kept[2].abs() < 1e-5);
+
+        let rejected = spec.rejected_bloch();
+        assert!(
+            rejected[0].abs() < 1e-5
+                && (rejected[1] + 1.0).abs() < 1e-5
                 && rejected[2].abs() < 1e-5
         );
 
