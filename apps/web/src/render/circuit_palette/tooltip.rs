@@ -2,6 +2,7 @@ use eframe::egui;
 use std::time::Duration;
 
 mod amplitude_display;
+mod control_stage;
 mod diagram;
 mod layout;
 mod postselect_stage;
@@ -55,10 +56,12 @@ impl QniApp {
         let unitary_spec = gate.and_then(unitary_stage::UnitaryStageSpec::for_gate);
         let write_spec = gate.and_then(write_stage::WriteStageSpec::for_gate);
         let postselect_spec = gate.and_then(postselect_stage::PostselectStageSpec::for_gate);
+        let control_spec = gate.and_then(control_stage::ControlStageSpec::for_gate);
         let header_icon = unitary_spec
             .map(|spec| spec.gate)
             .or_else(|| write_spec.map(|spec| spec.gate))
-            .or_else(|| postselect_spec.map(|spec| spec.gate));
+            .or_else(|| postselect_spec.map(|spec| spec.gate))
+            .or_else(|| control_spec.map(|spec| spec.gate));
         let text = text::layout_tooltip_text(painter, &info, header_icon, chip_label, colors);
         if let Some(spec) = unitary_spec {
             let reduced_motion = crate::app::entrance::prefers_reduced_motion();
@@ -142,6 +145,39 @@ impl QniApp {
             let card_rect = card.placement.rect;
             let text_end_y = text::paint_tooltip_text(painter, card_rect, &text, colors);
             postselect_stage::paint_postselect_stage(
+                painter,
+                card_rect,
+                text_end_y,
+                &info,
+                spec,
+                colors,
+                stage_metrics,
+                elapsed,
+                reduced_motion,
+            );
+            if !reduced_motion {
+                painter
+                    .ctx()
+                    .request_repaint_after(Duration::from_millis(16));
+            }
+            return;
+        }
+        if let Some(spec) = control_spec {
+            let reduced_motion = crate::app::entrance::prefers_reduced_motion();
+            let elapsed = self
+                .hovered_palette_started_at
+                .map_or(0.0, |start| (crate::shared::now_seconds() - start).max(0.0));
+            let stage_metrics = control_stage::ControlStageMetrics::new(spec.equations.len());
+            let card = layout::place_tooltip_card(
+                rect,
+                gate_rect,
+                text.content_size(stage_metrics.size()),
+            );
+
+            layout::paint_tooltip_card(painter, card, colors);
+            let card_rect = card.placement.rect;
+            let text_end_y = text::paint_tooltip_text(painter, card_rect, &text, colors);
+            control_stage::paint_control_stage(
                 painter,
                 card_rect,
                 text_end_y,
