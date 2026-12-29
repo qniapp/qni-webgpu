@@ -24,6 +24,7 @@ const SCATTERED_SPHERICAL_DEG: [(f32, f32); 4] = [
 pub(super) enum WriteAxisLabel {
     None,
     X,
+    Y,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -78,6 +79,21 @@ impl WriteStageSpec {
                 ],
                 axis_label: WriteAxisLabel::X,
                 equations: &["|0⟩ → (|0⟩ − |1⟩)/√2", "|1⟩ → (|0⟩ − |1⟩)/√2"],
+            }),
+            GateKind::WriteI => Some(Self {
+                gate,
+                target_amps: [
+                    Amp {
+                        re: FRAC_1_SQRT_2,
+                        im: 0.0,
+                    },
+                    Amp {
+                        re: 0.0,
+                        im: FRAC_1_SQRT_2,
+                    },
+                ],
+                axis_label: WriteAxisLabel::Y,
+                equations: &["|0⟩ → (|0⟩ + i|1⟩)/√2", "|1⟩ → (|0⟩ + i|1⟩)/√2"],
             }),
             _ => None,
         }
@@ -297,6 +313,15 @@ fn paint_reset_bloch_sphere(
                 colors.text,
             );
         }
+        WriteAxisLabel::Y => {
+            painter.text(
+                egui::pos2(center.x + radius + 12.0, center.y - 8.0),
+                egui::Align2::CENTER_CENTER,
+                "Y",
+                label_font,
+                colors.text,
+            );
+        }
     }
     let target = spec.target_bloch();
     let target_tip = bloch_project_clamped(target, center, radius);
@@ -452,6 +477,25 @@ mod tests {
         for &(theta_deg, phi_deg) in &SCATTERED_SPHERICAL_DEG {
             let end = converged_bloch_vec(target, theta_deg, phi_deg, 1.0);
             assert!((end[0] + 1.0).abs() < 1e-5 && end[1].abs() < 1e-5 && end[2].abs() < 1e-5);
+        }
+    }
+
+    #[test]
+    fn write_i_collapses_both_basis_states_to_ket_i_and_converges_to_plus_y() {
+        let spec = WriteStageSpec::for_gate(GateKind::WriteI).unwrap();
+        assert!(spec.row_changes(KET0));
+        assert!(spec.row_changes(KET1));
+        let (r0_end, r1_end) = spec.rows_at(1.0);
+        assert!((r0_end[0].re - FRAC_1_SQRT_2).abs() < 1e-5 && r0_end[0].im.abs() < 1e-5);
+        assert!(r0_end[1].re.abs() < 1e-5 && (r0_end[1].im - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((r1_end[0].re - FRAC_1_SQRT_2).abs() < 1e-5 && r1_end[0].im.abs() < 1e-5);
+        assert!(r1_end[1].re.abs() < 1e-5 && (r1_end[1].im - FRAC_1_SQRT_2).abs() < 1e-5);
+
+        let target = spec.target_bloch();
+        assert!(target[0].abs() < 1e-5 && (target[1] - 1.0).abs() < 1e-5 && target[2].abs() < 1e-5);
+        for &(theta_deg, phi_deg) in &SCATTERED_SPHERICAL_DEG {
+            let end = converged_bloch_vec(target, theta_deg, phi_deg, 1.0);
+            assert!(end[0].abs() < 1e-5 && (end[1] - 1.0).abs() < 1e-5 && end[2].abs() < 1e-5);
         }
     }
 }
