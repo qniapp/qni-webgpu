@@ -44,6 +44,26 @@ const KET_MINUS: [Amp; 2] = [
         im: 0.0,
     },
 ];
+const KET_I: [Amp; 2] = [
+    Amp {
+        re: FRAC_1_SQRT_2,
+        im: 0.0,
+    },
+    Amp {
+        re: 0.0,
+        im: FRAC_1_SQRT_2,
+    },
+];
+const KET_MINUS_I: [Amp; 2] = [
+    Amp {
+        re: FRAC_1_SQRT_2,
+        im: 0.0,
+    },
+    Amp {
+        re: 0.0,
+        im: -FRAC_1_SQRT_2,
+    },
+];
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct ControlStageSpec {
@@ -110,6 +130,19 @@ impl ControlStageSpec {
                 equations: &[
                     "q0=|−⟩ :  q1  |0⟩ → |0⟩  (no-op)",
                     "q0=|+⟩ :  q1  |0⟩ → |1⟩  (applies X)",
+                ],
+            }),
+            GateKind::YControl => Some(Self {
+                gate,
+                off_header: "q0 = |i⟩  (no-op)",
+                on_header: "q0 = |−i⟩  (applies X)",
+                off_ket: "|i⟩",
+                on_ket: "|−i⟩",
+                off_amps: KET_I,
+                on_amps: KET_MINUS_I,
+                equations: &[
+                    "q0=|i⟩  :  q1  |0⟩ → |0⟩  (no-op)",
+                    "q0=|−i⟩ :  q1  |0⟩ → |1⟩  (applies X)",
                 ],
             }),
             _ => None,
@@ -542,5 +575,14 @@ mod tests {
         assert!((spec.off_amps[1].re + FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((spec.on_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((spec.on_amps[1].re - FRAC_1_SQRT_2).abs() < 1e-5);
+    }
+
+    #[test]
+    fn y_control_gate_spec_fires_on_minus_i_and_noops_on_i() {
+        let spec = ControlStageSpec::for_gate(GateKind::YControl).expect("YControl");
+        assert!((spec.off_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((spec.off_amps[1].im - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((spec.on_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((spec.on_amps[1].im + FRAC_1_SQRT_2).abs() < 1e-5);
     }
 }
