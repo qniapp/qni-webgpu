@@ -219,7 +219,10 @@ impl GateKind {
             },
             GateKind::QuarterX => GateInfo {
                 name: "X^¼ Gate",
-                paragraphs: &["Rotates around the X-axis by π/4."],
+                paragraphs: &[
+                    "Applies a quarter of a NOT (X) gate.",
+                    "Rotates 45° (π/4) around the X axis.",
+                ],
                 transitions: &[
                     GateTransition {
                         from: KET0,
@@ -815,7 +818,13 @@ impl GateKind {
                         "Y 軸まわりに −90° (−π/2) 回転します。",
                     ],
                 ),
-                GateKind::QuarterX => ("X^¼ ゲート", &["X 軸まわりに π/4 回転します。"]),
+                GateKind::QuarterX => (
+                    "X^¼ ゲート",
+                    &[
+                        "NOT (X) ゲートの 1/4 の操作を行います。",
+                        "X 軸まわりに 45° (π/4) 回転します。",
+                    ],
+                ),
                 GateKind::QuarterXDagger => ("X^-¼ ゲート", &["X 軸まわりに -π/4 回転します。"]),
                 GateKind::QuarterY => ("Y^¼ ゲート", &["Y 軸まわりに π/4 回転します。"]),
                 GateKind::QuarterYDagger => ("Y^-¼ ゲート", &["Y 軸まわりに -π/4 回転します。"]),
@@ -1164,7 +1173,10 @@ impl GateKind {
                     "√Y† 门 (√Y 逆门)",
                     &["√Y 门的逆操作。", "绕 Y 轴旋转 −90° (−π/2)。"],
                 ),
-                GateKind::QuarterX => ("X^¼ 门", &["绕 X 轴旋转 π/4。"]),
+                GateKind::QuarterX => (
+                    "X^¼ 门",
+                    &["执行 1/4 的非门 (X) 操作。", "绕 X 轴旋转 45° (π/4)。"],
+                ),
                 GateKind::QuarterXDagger => ("X^-¼ 门", &["绕 X 轴旋转 -π/4。"]),
                 GateKind::QuarterY => ("Y^¼ 门", &["绕 Y 轴旋转 π/4。"]),
                 GateKind::QuarterYDagger => ("Y^-¼ 门", &["绕 Y 轴旋转 -π/4。"]),
@@ -1425,7 +1437,8 @@ impl GateKind {
             | GateKind::SqrtX
             | GateKind::SqrtXDagger
             | GateKind::SqrtY
-            | GateKind::SqrtYDagger => Some(match locale {
+            | GateKind::SqrtYDagger
+            | GateKind::QuarterX => Some(match locale {
                 Locale::En => "1q Gate",
                 Locale::Ja => "1q ゲート",
                 Locale::Zh => "单比特门",
