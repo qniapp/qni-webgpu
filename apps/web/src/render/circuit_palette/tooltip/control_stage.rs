@@ -145,6 +145,19 @@ impl ControlStageSpec {
                     "q0=|−i⟩ :  q1  |0⟩ → |1⟩  (applies X)",
                 ],
             }),
+            GateKind::YAntiControl => Some(Self {
+                gate,
+                off_header: "q0 = |−i⟩  (no-op)",
+                on_header: "q0 = |i⟩  (applies X)",
+                off_ket: "|−i⟩",
+                on_ket: "|i⟩",
+                off_amps: KET_MINUS_I,
+                on_amps: KET_I,
+                equations: &[
+                    "q0=|−i⟩ :  q1  |0⟩ → |0⟩  (no-op)",
+                    "q0=|i⟩  :  q1  |0⟩ → |1⟩  (applies X)",
+                ],
+            }),
             _ => None,
         }
     }
@@ -584,5 +597,14 @@ mod tests {
         assert!((spec.off_amps[1].im - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((spec.on_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((spec.on_amps[1].im + FRAC_1_SQRT_2).abs() < 1e-5);
+    }
+
+    #[test]
+    fn y_anti_control_gate_spec_fires_on_i_and_noops_on_minus_i() {
+        let spec = ControlStageSpec::for_gate(GateKind::YAntiControl).expect("YAntiControl");
+        assert!((spec.off_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((spec.off_amps[1].im + FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((spec.on_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((spec.on_amps[1].im - FRAC_1_SQRT_2).abs() < 1e-5);
     }
 }
