@@ -181,6 +181,18 @@ impl UnitaryStageSpec {
                     "|1⟩ → e^(iπ/8)(−sin(π/8)|0⟩ + cos(π/8)|1⟩)",
                 ],
             }),
+            GateKind::QuarterYDagger => Some(Self {
+                gate,
+                axis: [0.0, 1.0, 0.0],
+                angle: -PI * 0.25,
+                global_phase: -PI * 0.125,
+                axis_label: BlochAxisLabel::YOnly,
+                witness: BlochWitness::DualZ,
+                equations: &[
+                    "|0⟩ → e^(−iπ/8)(cos(π/8)|0⟩ − sin(π/8)|1⟩)",
+                    "|1⟩ → e^(−iπ/8)(sin(π/8)|0⟩ + cos(π/8)|1⟩)",
+                ],
+            }),
             _ => None,
         }
     }
@@ -917,6 +929,26 @@ mod tests {
         assert!((b0_end[0] - FRAC_1_SQRT_2).abs() < 1e-5 && b0_end[1].abs() < 1e-5);
         assert!((b0_end[2] - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((b1_end[0] + FRAC_1_SQRT_2).abs() < 1e-5 && b1_end[1].abs() < 1e-5);
+        assert!((b1_end[2] + FRAC_1_SQRT_2).abs() < 1e-5);
+    }
+
+    #[test]
+    fn quarter_y_dagger_power_matches_params_matrix_and_right_hand_bloch_rotation() {
+        let spec = UnitaryStageSpec::for_gate(GateKind::QuarterYDagger).unwrap();
+        let (r0_end, r1_end) = spec.rows_at(1.0);
+        let c = 0.5 + 0.5 * FRAC_1_SQRT_2;
+        let d = 0.5 - 0.5 * FRAC_1_SQRT_2;
+        let s = 0.5 * FRAC_1_SQRT_2;
+        assert!((r0_end[0].re - c).abs() < 1e-5 && (r0_end[0].im + s).abs() < 1e-5);
+        assert!((r0_end[1].re + s).abs() < 1e-5 && (r0_end[1].im - d).abs() < 1e-5);
+        assert!((r1_end[0].re - s).abs() < 1e-5 && (r1_end[0].im + d).abs() < 1e-5);
+        assert!((r1_end[1].re - c).abs() < 1e-5 && (r1_end[1].im + s).abs() < 1e-5);
+
+        let b0_end = amps_to_bloch(r0_end);
+        let b1_end = amps_to_bloch(r1_end);
+        assert!((b0_end[0] + FRAC_1_SQRT_2).abs() < 1e-5 && b0_end[1].abs() < 1e-5);
+        assert!((b0_end[2] - FRAC_1_SQRT_2).abs() < 1e-5);
+        assert!((b1_end[0] - FRAC_1_SQRT_2).abs() < 1e-5 && b1_end[1].abs() < 1e-5);
         assert!((b1_end[2] + FRAC_1_SQRT_2).abs() < 1e-5);
     }
 
