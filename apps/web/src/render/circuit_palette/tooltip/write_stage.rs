@@ -41,6 +41,12 @@ impl WriteStageSpec {
                 axis_label: WriteAxisLabel::None,
                 equations: &["|0⟩ → |0⟩", "|1⟩ → |0⟩"],
             }),
+            GateKind::Write1 => Some(Self {
+                gate,
+                target_amps: KET1,
+                axis_label: WriteAxisLabel::None,
+                equations: &["|0⟩ → |1⟩", "|1⟩ → |1⟩"],
+            }),
             _ => None,
         }
     }
@@ -346,5 +352,23 @@ mod tests {
             assert!(end[0].abs() < 1e-5 && end[1].abs() < 1e-5 && (end[2] - 1.0).abs() < 1e-5);
         }
         assert!(has_north && has_south);
+    }
+
+    #[test]
+    fn write1_collapses_both_basis_states_to_ket1_and_converges_to_minus_z() {
+        let spec = WriteStageSpec::for_gate(GateKind::Write1).unwrap();
+        assert!(spec.row_changes(KET0));
+        assert!(!spec.row_changes(KET1));
+        let (r0_mid, r1_mid) = spec.rows_at(0.5);
+        assert!((r0_mid[0].probability() - 0.5).abs() < 1e-5);
+        assert!((r0_mid[1].probability() - 0.5).abs() < 1e-5);
+        assert!(r1_mid[0].probability() < 1e-6 && (r1_mid[1].probability() - 1.0).abs() < 1e-5);
+
+        let target = spec.target_bloch();
+        assert!(target[0].abs() < 1e-5 && target[1].abs() < 1e-5 && (target[2] + 1.0).abs() < 1e-5);
+        for &(theta_deg, phi_deg) in &SCATTERED_SPHERICAL_DEG {
+            let end = converged_bloch_vec(target, theta_deg, phi_deg, 1.0);
+            assert!(end[0].abs() < 1e-5 && end[1].abs() < 1e-5 && (end[2] + 1.0).abs() < 1e-5);
+        }
     }
 }

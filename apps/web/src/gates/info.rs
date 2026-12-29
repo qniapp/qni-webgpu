@@ -589,7 +589,10 @@ impl GateKind {
             },
             GateKind::Write1 => GateInfo {
                 name: "|1⟩ Operation",
-                paragraphs: &["(Re)sets a qubit to state |1⟩."],
+                paragraphs: &[
+                    "(Re)sets a qubit to state |1⟩.",
+                    "Non-unitary: discards the prior state.",
+                ],
                 transitions: &[
                     GateTransition {
                         from: KET0,
@@ -1061,7 +1064,10 @@ impl GateKind {
                 ),
                 GateKind::Write1 => (
                     "|1⟩ 初期化操作",
-                    &["量子ビットを |1⟩ 状態に初期化します。"],
+                    &[
+                        "量子ビットを |1⟩ 状態に初期化します。",
+                        "非ユニタリ操作で、元の状態を破棄します。",
+                    ],
                 ),
                 GateKind::WritePlus => (
                     "|+⟩ 初期化操作",
@@ -1387,7 +1393,10 @@ impl GateKind {
                     "|0⟩ 初始化操作",
                     &["将量子比特(重新)置为 |0⟩ 态。", "非幺正操作，会丢弃原有状态。"],
                 ),
-                GateKind::Write1 => ("|1⟩ 初始化操作", &["将量子比特(重新)置为 |1⟩ 态。"]),
+                GateKind::Write1 => (
+                    "|1⟩ 初始化操作",
+                    &["将量子比特(重新)置为 |1⟩ 态。", "非幺正操作，会丢弃原有状态。"],
+                ),
                 GateKind::WritePlus => ("|+⟩ 初始化操作", &["将量子比特(重新)置为 |+⟩ 态。"]),
                 GateKind::WriteMinus => ("|−⟩ 初始化操作", &["将量子比特(重新)置为 |−⟩ 态。"]),
                 GateKind::WriteI => ("|i⟩ 初始化操作", &["将量子比特(重新)置为 |i⟩ 态。"]),
@@ -1514,7 +1523,7 @@ impl GateKind {
                 Locale::Ja => "1q ゲート",
                 Locale::Zh => "单比特门",
             }),
-            GateKind::Write0 => Some(match locale {
+            GateKind::Write0 | GateKind::Write1 => Some(match locale {
                 Locale::En => "Write",
                 Locale::Ja => "初期化",
                 Locale::Zh => "写入",
