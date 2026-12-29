@@ -87,23 +87,48 @@ fn layout_tooltip_line(
     font_size: f32,
     color: egui::Color32,
 ) -> Arc<egui::Galley> {
+    layout_tooltip_line_with_family(
+        painter,
+        text,
+        font_size,
+        egui::FontFamily::Proportional,
+        color,
+    )
+}
+
+pub(super) fn layout_tooltip_monospace_line(
+    painter: &egui::Painter,
+    text: &str,
+    font_size: f32,
+    color: egui::Color32,
+) -> Arc<egui::Galley> {
+    layout_tooltip_line_with_family(painter, text, font_size, egui::FontFamily::Monospace, color)
+}
+
+fn layout_tooltip_line_with_family(
+    painter: &egui::Painter,
+    text: &str,
+    font_size: f32,
+    family: egui::FontFamily,
+    color: egui::Color32,
+) -> Arc<egui::Galley> {
     if !text.contains('^') {
         return painter.layout_no_wrap(
             text.to_owned(),
-            egui::FontId::proportional(font_size),
+            egui::FontId::new(font_size, family),
             color,
         );
     }
     let mut job = egui::text::LayoutJob::default();
     job.wrap.max_width = f32::INFINITY;
     let normal_format = egui::TextFormat {
-        font_id: egui::FontId::proportional(font_size),
+        font_id: egui::FontId::new(font_size, family.clone()),
         color,
         valign: egui::Align::Max,
         ..Default::default()
     };
     let superscript_format = egui::TextFormat {
-        font_id: egui::FontId::proportional((font_size * SUPERSCRIPT_FONT_SCALE).round()),
+        font_id: egui::FontId::new((font_size * SUPERSCRIPT_FONT_SCALE).round(), family),
         color,
         valign: egui::Align::Min,
         ..Default::default()
