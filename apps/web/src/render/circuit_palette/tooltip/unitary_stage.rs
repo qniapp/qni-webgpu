@@ -9,16 +9,16 @@ use super::text::{layout_tooltip_monospace_line, DIAGRAM_GAP, PARA_GAP};
 use crate::colors::Colors;
 use crate::gates::{Amp, GateInfo, GateKind};
 
-const STAGE_PAD_X: f32 = 10.0;
-const STAGE_PAD_Y: f32 = 10.0;
-const STAGE_LEFT_TO_DIVIDER: f32 = 14.0;
-const STAGE_DIVIDER_TO_BLOCH: f32 = 10.0;
-const BLOCH_PANE_W: f32 = 114.0;
+pub(super) const STAGE_PAD_X: f32 = 10.0;
+pub(super) const STAGE_PAD_Y: f32 = 10.0;
+pub(super) const STAGE_LEFT_TO_DIVIDER: f32 = 14.0;
+pub(super) const STAGE_DIVIDER_TO_BLOCH: f32 = 10.0;
+pub(super) const BLOCH_PANE_W: f32 = 114.0;
 const BLOCH_PANE_H: f32 = 104.0;
-const BLOCH_RADIUS: f32 = 34.0;
-const EQUATION_GAP: f32 = 10.0;
-const EQUATION_LINE_H: f32 = 15.0;
-const EQUATION_FONT_SIZE: f32 = 11.0;
+pub(super) const BLOCH_RADIUS: f32 = 34.0;
+pub(super) const EQUATION_GAP: f32 = 10.0;
+pub(super) const EQUATION_LINE_H: f32 = 15.0;
+pub(super) const EQUATION_FONT_SIZE: f32 = 11.0;
 
 const HOLD_START_SECS: f64 = 0.35;
 const FORWARD_SECS: f64 = 0.70;
@@ -26,8 +26,8 @@ const HOLD_END_SECS: f64 = 2.20;
 const RETURN_SECS: f64 = 0.30;
 const CYCLE_SECS: f64 = HOLD_START_SECS + FORWARD_SECS + HOLD_END_SECS + RETURN_SECS;
 
-const KET0: [Amp; 2] = [Amp { re: 1.0, im: 0.0 }, Amp { re: 0.0, im: 0.0 }];
-const KET1: [Amp; 2] = [Amp { re: 0.0, im: 0.0 }, Amp { re: 1.0, im: 0.0 }];
+pub(super) const KET0: [Amp; 2] = [Amp { re: 1.0, im: 0.0 }, Amp { re: 0.0, im: 0.0 }];
+pub(super) const KET1: [Amp; 2] = [Amp { re: 0.0, im: 0.0 }, Amp { re: 1.0, im: 0.0 }];
 const KET_PLUS: [Amp; 2] = [
     Amp {
         re: FRAC_1_SQRT_2,
@@ -360,6 +360,30 @@ impl UnitaryStageMetrics {
     pub(super) fn size(self) -> egui::Vec2 {
         egui::vec2(self.width, self.total_height)
     }
+
+    pub(super) fn width(self) -> f32 {
+        self.width
+    }
+
+    pub(super) fn stage_height(self) -> f32 {
+        self.stage_height
+    }
+
+    pub(super) fn rows_height(self) -> f32 {
+        self.rows_height
+    }
+
+    pub(super) fn row_height(self) -> f32 {
+        self.row_height
+    }
+
+    pub(super) fn amps_width(self) -> f32 {
+        self.amps_width
+    }
+
+    pub(super) fn left_width(self) -> f32 {
+        self.left_width
+    }
 }
 
 pub(super) fn animation_state(elapsed_secs: f64, reduced_motion: bool) -> (f32, bool) {
@@ -526,13 +550,10 @@ pub(super) fn paint_unitary_stage(
     }
 }
 
-fn paint_dual_bloch_sphere(
+pub(super) fn paint_bloch_wireframe(
     painter: &egui::Painter,
     center: egui::Pos2,
     radius: f32,
-    spec: UnitaryStageSpec,
-    t: f32,
-    in_flight: bool,
     colors: &Colors,
 ) {
     let line_stroke = egui::Stroke::new(1.0, colors.bloch_sphere_lines);
@@ -573,6 +594,34 @@ fn paint_dual_bloch_sphere(
     let x_pos = bloch_project_clamped([1.0, 0.0, 0.0], center, radius);
     let x_neg = bloch_project_clamped([-1.0, 0.0, 0.0], center, radius);
     painter.line_segment([x_pos, x_neg], line_stroke);
+
+    let label_font = egui::FontId::monospace(10.0);
+    painter.text(
+        egui::pos2(center.x, center.y - radius - 9.0),
+        egui::Align2::CENTER_CENTER,
+        "|0⟩",
+        label_font.clone(),
+        colors.text,
+    );
+    painter.text(
+        egui::pos2(center.x, center.y + radius + 9.0),
+        egui::Align2::CENTER_CENTER,
+        "|1⟩",
+        label_font,
+        colors.text,
+    );
+}
+
+fn paint_dual_bloch_sphere(
+    painter: &egui::Painter,
+    center: egui::Pos2,
+    radius: f32,
+    spec: UnitaryStageSpec,
+    t: f32,
+    in_flight: bool,
+    colors: &Colors,
+) {
+    paint_bloch_wireframe(painter, center, radius, colors);
     let x_diag = radius * 0.339;
 
     let axis_pos = bloch_project_clamped(spec.axis, center, radius);
@@ -592,20 +641,6 @@ fn paint_dual_bloch_sphere(
     );
 
     let label_font = egui::FontId::monospace(10.0);
-    painter.text(
-        egui::pos2(center.x, center.y - radius - 9.0),
-        egui::Align2::CENTER_CENTER,
-        "|0⟩",
-        label_font.clone(),
-        colors.text,
-    );
-    painter.text(
-        egui::pos2(center.x, center.y + radius + 9.0),
-        egui::Align2::CENTER_CENTER,
-        "|1⟩",
-        label_font.clone(),
-        colors.text,
-    );
     match spec.axis_label {
         BlochAxisLabel::Hadamard => {
             painter.text(
@@ -705,7 +740,7 @@ fn paint_dual_bloch_sphere(
     painter.circle_filled(center, 2.2, base_vec_color);
 }
 
-fn paint_bloch_arrow(
+pub(super) fn paint_bloch_arrow(
     painter: &egui::Painter,
     origin: egui::Pos2,
     tip: egui::Pos2,
