@@ -236,7 +236,10 @@ impl GateKind {
             },
             GateKind::QuarterXDagger => GateInfo {
                 name: "X^-¼ Gate",
-                paragraphs: &["Rotates around the X-axis by -π/4."],
+                paragraphs: &[
+                    "Inverse of the X^¼ gate.",
+                    "Rotates −45° (−π/4) around the X axis.",
+                ],
                 transitions: &[
                     GateTransition {
                         from: KET0,
@@ -825,7 +828,13 @@ impl GateKind {
                         "X 軸まわりに 45° (π/4) 回転します。",
                     ],
                 ),
-                GateKind::QuarterXDagger => ("X^-¼ ゲート", &["X 軸まわりに -π/4 回転します。"]),
+                GateKind::QuarterXDagger => (
+                    "X^-¼ ゲート",
+                    &[
+                        "X^¼ ゲートの逆操作を行います。",
+                        "X 軸まわりに −45° (−π/4) 回転します。",
+                    ],
+                ),
                 GateKind::QuarterY => ("Y^¼ ゲート", &["Y 軸まわりに π/4 回転します。"]),
                 GateKind::QuarterYDagger => ("Y^-¼ ゲート", &["Y 軸まわりに -π/4 回転します。"]),
                 GateKind::S => (
@@ -1177,7 +1186,10 @@ impl GateKind {
                     "X^¼ 门",
                     &["执行 1/4 的非门 (X) 操作。", "绕 X 轴旋转 45° (π/4)。"],
                 ),
-                GateKind::QuarterXDagger => ("X^-¼ 门", &["绕 X 轴旋转 -π/4。"]),
+                GateKind::QuarterXDagger => (
+                    "X^-¼ 门",
+                    &["X^¼ 门的逆操作。", "绕 X 轴旋转 −45° (−π/4)。"],
+                ),
                 GateKind::QuarterY => ("Y^¼ 门", &["绕 Y 轴旋转 π/4。"]),
                 GateKind::QuarterYDagger => ("Y^-¼ 门", &["绕 Y 轴旋转 -π/4。"]),
                 GateKind::S => (
@@ -1438,7 +1450,8 @@ impl GateKind {
             | GateKind::SqrtXDagger
             | GateKind::SqrtY
             | GateKind::SqrtYDagger
-            | GateKind::QuarterX => Some(match locale {
+            | GateKind::QuarterX
+            | GateKind::QuarterXDagger => Some(match locale {
                 Locale::En => "1q Gate",
                 Locale::Ja => "1q ゲート",
                 Locale::Zh => "单比特门",
