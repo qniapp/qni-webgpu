@@ -50,7 +50,7 @@ impl UnitaryStageSpec {
                 axis: [1.0, 0.0, 0.0],
                 angle: PI,
                 global_phase: PI * 0.5,
-                show_y_label: true,
+                show_y_label: false,
             }),
             _ => None,
         }
