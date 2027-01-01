@@ -7,24 +7,14 @@ use std::fs;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 
-const ICONS: [(&str, &str); 30] = [
+const ICONS: [(&str, &str); 19] = [
     ("H", "h.png"),
     ("X", "x.png"),
     ("Y", "y.png"),
     ("Z", "z.png"),
     ("PLUS", "plus.png"),
-    ("SQRTX", "sqrtx.png"),
-    ("SQRTXDAGGER", "sqrtxdagger.png"),
-    ("SQRTY", "sqrty.png"),
-    ("SQRTYDAGGER", "sqrtydagger.png"),
-    ("QUARTERX", "quarterx.png"),
-    ("QUARTERXDAGGER", "quarterxdagger.png"),
-    ("QUARTERY", "quartery.png"),
-    ("QUARTERYDAGGER", "quarterydagger.png"),
     ("S", "s.png"),
-    ("SDAGGER", "sdagger.png"),
     ("T", "t.png"),
-    ("TDAGGER", "tdagger.png"),
     ("P", "p.png"),
     ("RX", "rx.png"),
     ("RY", "ry.png"),
@@ -33,7 +23,6 @@ const ICONS: [(&str, &str); 30] = [
     ("RYY", "ryy.png"),
     ("RZZ", "rzz.png"),
     ("QFT", "qft.png"),
-    ("QFTDAGGER", "qftdagger.png"),
     ("REVERSE", "reverse.png"),
     ("PHASEGRADIENT", "phasegradient.png"),
     ("DIGIT0", "digit0.png"),
