@@ -15,6 +15,12 @@ use crate::colors::Colors;
 use crate::constants::{PALETTE_ROW_Y, PALETTE_SIZE};
 use crate::layout::{palette_start_x, PaletteItem};
 
+const FALLBACK_MIN_CONTENT_WIDTH: f32 = 216.0;
+
+fn fallback_content_size(text: &text::TooltipText) -> egui::Vec2 {
+    text.content_size(egui::vec2(FALLBACK_MIN_CONTENT_WIDTH, 0.0))
+}
+
 impl QniApp {
     pub(crate) fn draw_palette_tooltip(
         &self,
@@ -196,23 +202,31 @@ impl QniApp {
             return;
         }
 
-        let diagram_metrics = diagram::DiagramMetrics::for_transition_count(info.transitions.len());
-        let card =
-            layout::place_tooltip_card(rect, gate_rect, text.content_size(diagram_metrics.size()));
-
+        let card = layout::place_tooltip_card(rect, gate_rect, fallback_content_size(&text));
         layout::paint_tooltip_card(painter, card, colors);
-        let rect = card.placement.rect;
-        let text_end_y = text::paint_tooltip_text(painter, rect, &text, colors);
-        if let Some(gate) = gate {
-            diagram::paint_tooltip_diagram(
-                painter,
-                rect,
-                text_end_y,
-                &info,
-                gate,
-                colors,
-                diagram_metrics,
-            );
-        }
+        text::paint_tooltip_text(painter, card.placement.rect, &text, colors);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gates::GateInfo;
+
+    #[test]
+    fn short_fallback_tooltip_keeps_248px_card_width() {
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(640.0, 480.0));
+        let gate_rect =
+            egui::Rect::from_center_size(rect.center(), egui::Vec2::splat(PALETTE_SIZE));
+        let ctx = egui::Context::default();
+        ctx.begin_pass(egui::RawInput::default());
+        let painter = ctx.layer_painter(egui::LayerId::background());
+        let info = GateInfo {
+            name: "Swap",
+            paragraphs: &[],
+        };
+        let text = text::layout_tooltip_text(&painter, &info, None, None, &Colors::new());
+        let card = layout::place_tooltip_card(rect, gate_rect, fallback_content_size(&text));
+        assert_eq!(card.placement.rect.width(), 248.0);
     }
 }

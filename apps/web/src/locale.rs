@@ -103,7 +103,6 @@ impl Locale {
                     "Wraps circuit steps and labels them with a comment.",
                     "Does not change the state.",
                 ],
-                transitions: &[],
             },
             Self::Ja => GateInfo {
                 name: "コメントブロック",
@@ -111,12 +110,10 @@ impl Locale {
                     "回路の連続した列を囲み、コメントを付けます。",
                     "量子状態は変化しません。",
                 ],
-                transitions: &[],
             },
             Self::Zh => GateInfo {
                 name: "注释块",
                 paragraphs: &["框选连续的电路步骤并添加注释。", "不会改变量子态。"],
-                transitions: &[],
             },
         }
     }

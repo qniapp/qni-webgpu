@@ -5,7 +5,7 @@ const path = require('node:path')
 
 const probabilityInfoBlock = (): string => {
   const source = fs.readFileSync(path.resolve(__dirname, '../src/gates/info.rs'), 'utf8')
-  const block = source.match(/GateKind::ProbabilityDisplay => GateInfo \{([\s\S]*?transitions: &\[\],\n\s*)\},/)?.[1]
+  const block = source.match(/GateKind::ProbabilityDisplay => GateInfo \{([^}]*)\},/)?.[1]
   if (!block) {
     throw new Error('ProbabilityDisplay GateInfo block not found')
   }

@@ -1,9 +1,8 @@
 use eframe::egui;
 
-use super::amplitude_display::{draw_tooltip_amps, CIRCLE, CIRCLE_GAP};
-use super::text::{DIAGRAM_GAP, PARA_GAP};
+use super::amplitude_display::CIRCLE;
 use crate::colors::Colors;
-use crate::gates::{GateInfo, GateKind};
+use crate::gates::GateKind;
 use crate::icons::draw_gate_body;
 
 pub(super) const SECTION_GAP: f32 = crate::tailwind::SPACING_2;
@@ -12,75 +11,6 @@ const ARROWHEAD: f32 = 6.0;
 pub(super) const GATE_BODY: f32 = CIRCLE;
 pub(super) const ROW_GAP: f32 = 8.0;
 pub(super) const ROW_LABEL_ROOM: f32 = 4.0;
-
-#[derive(Clone, Copy)]
-pub(super) struct DiagramMetrics {
-    amps_width: f32,
-    width: f32,
-    row_height: f32,
-    height: f32,
-}
-
-impl DiagramMetrics {
-    pub(super) fn for_transition_count(transition_count: usize) -> Self {
-        let amps_width = CIRCLE * 2.0 + CIRCLE_GAP;
-        let conn_w = WIRE + GATE_BODY + WIRE;
-        let width = amps_width + SECTION_GAP + conn_w + SECTION_GAP + amps_width;
-        let row_height = CIRCLE + ROW_LABEL_ROOM;
-        let height = if transition_count == 0 {
-            0.0
-        } else {
-            let n = transition_count as f32;
-            n * row_height + (n - 1.0).max(0.0) * ROW_GAP
-        };
-
-        Self {
-            amps_width,
-            width,
-            row_height,
-            height,
-        }
-    }
-
-    pub(super) fn size(self) -> egui::Vec2 {
-        egui::vec2(self.width, self.height)
-    }
-}
-
-pub(super) fn paint_tooltip_diagram(
-    painter: &egui::Painter,
-    card_rect: egui::Rect,
-    text_end_y: f32,
-    info: &GateInfo,
-    gate: GateKind,
-    colors: &Colors,
-    metrics: DiagramMetrics,
-) {
-    if info.transitions.is_empty() {
-        return;
-    }
-
-    let diagram_top = text_end_y
-        - if info.paragraphs.is_empty() {
-            0.0
-        } else {
-            PARA_GAP
-        }
-        + DIAGRAM_GAP;
-    let diagram_left = card_rect.center().x - metrics.width / 2.0;
-    for (row_idx, trans) in info.transitions.iter().enumerate() {
-        let row_top = diagram_top + row_idx as f32 * (metrics.row_height + ROW_GAP);
-        let row_center_y = row_top + CIRCLE / 2.0;
-
-        draw_tooltip_amps(painter, diagram_left, row_top, &trans.from, colors);
-        let mut x = diagram_left + metrics.amps_width + SECTION_GAP;
-
-        draw_connector_and_gate(painter, x, row_center_y, gate, colors);
-        x += WIRE + GATE_BODY + WIRE + SECTION_GAP;
-
-        draw_tooltip_amps(painter, x, row_top, &trans.to, colors);
-    }
-}
 
 pub(super) fn draw_connector_and_gate(
     painter: &egui::Painter,
@@ -143,10 +73,5 @@ mod tests {
     #[test]
     fn tooltip_gate_body_matches_amplitude_circle_diameter() {
         assert_eq!(GATE_BODY, CIRCLE);
-    }
-
-    #[test]
-    fn diagram_width_reflects_32px_mini_gate() {
-        assert_eq!(DiagramMetrics::for_transition_count(2).size().x, 216.0);
     }
 }

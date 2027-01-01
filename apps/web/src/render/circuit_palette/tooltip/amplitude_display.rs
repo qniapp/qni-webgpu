@@ -19,16 +19,6 @@ fn needle_tip(center: egui::Pos2, phase: f32, radius: f32) -> egui::Pos2 {
     )
 }
 
-pub(super) fn draw_tooltip_amps(
-    painter: &egui::Painter,
-    left_x: f32,
-    top_y: f32,
-    amps: &[Amp; 2],
-    colors: &Colors,
-) {
-    draw_tooltip_amps_with_tone(painter, left_x, top_y, amps, colors, CircleTone::Settled);
-}
-
 pub(super) fn draw_tooltip_amps_with_tone(
     painter: &egui::Painter,
     left_x: f32,

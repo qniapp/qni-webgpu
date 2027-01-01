@@ -5,7 +5,6 @@ use crate::locale::Locale;
 pub(crate) struct GateInfo {
     pub(crate) name: &'static str,
     pub(crate) paragraphs: &'static [&'static str],
-    pub(crate) transitions: &'static [GateTransition],
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -24,78 +23,14 @@ impl Amp {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct GateTransition {
-    pub(crate) from: [Amp; 2],
-    pub(crate) to: [Amp; 2],
-}
-
 impl GateKind {
     pub(crate) fn info(self) -> GateInfo {
-        const INV_SQRT2: f32 = std::f32::consts::FRAC_1_SQRT_2;
-        const Z: Amp = Amp { re: 0.0, im: 0.0 };
-        const ONE: Amp = Amp { re: 1.0, im: 0.0 };
-        const NEG_ONE: Amp = Amp { re: -1.0, im: 0.0 };
-        const PI: Amp = Amp { re: 0.0, im: 1.0 };
-        const NEG_I: Amp = Amp { re: 0.0, im: -1.0 };
-        const ISQ: Amp = Amp {
-            re: INV_SQRT2,
-            im: 0.0,
-        };
-        const NEG_ISQ: Amp = Amp {
-            re: -INV_SQRT2,
-            im: 0.0,
-        };
-        const I_ISQ: Amp = Amp {
-            re: 0.0,
-            im: INV_SQRT2,
-        };
-        const NEG_I_ISQ: Amp = Amp {
-            re: 0.0,
-            im: -INV_SQRT2,
-        };
-        const HALF_PLUS_HALF_I: Amp = Amp { re: 0.5, im: 0.5 };
-        const HALF_MINUS_HALF_I: Amp = Amp { re: 0.5, im: -0.5 };
-        const NEG_HALF_MINUS_HALF_I: Amp = Amp { re: -0.5, im: -0.5 };
-        const NEG_HALF_PLUS_HALF_I: Amp = Amp { re: -0.5, im: 0.5 };
-        const ISQ_PLUS_I_ISQ: Amp = Amp {
-            re: INV_SQRT2,
-            im: INV_SQRT2,
-        };
-        const ISQ_MINUS_I_ISQ: Amp = Amp {
-            re: INV_SQRT2,
-            im: -INV_SQRT2,
-        };
-        const Q_C: f32 = 0.5 + 0.5 * INV_SQRT2;
-        const Q_D: f32 = 0.5 - 0.5 * INV_SQRT2;
-        const Q_S: f32 = 0.5 * INV_SQRT2;
-        const Q_CP_S: Amp = Amp { re: Q_C, im: Q_S };
-        const Q_CM_S: Amp = Amp { re: Q_C, im: -Q_S };
-        const Q_DP_S: Amp = Amp { re: Q_D, im: Q_S };
-        const Q_DM_S: Amp = Amp { re: Q_D, im: -Q_S };
-        const Q_SP_D: Amp = Amp { re: Q_S, im: Q_D };
-        const Q_SM_D: Amp = Amp { re: Q_S, im: -Q_D };
-        const Q_NSP_D: Amp = Amp { re: -Q_S, im: Q_D };
-        const Q_NSM_D: Amp = Amp { re: -Q_S, im: -Q_D };
-        const KET0: [Amp; 2] = [ONE, Z];
-        const KET1: [Amp; 2] = [Z, ONE];
-
         match self {
             GateKind::H => GateInfo {
                 name: "Hadamard Gate",
                 paragraphs: &[
                     "Creates an equal superposition.",
                     "Rotates 180° around the (X+Z)/√2 axis.",
-                ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [ISQ, ISQ],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [ISQ, NEG_ISQ],
-                    },
                 ],
             },
             GateKind::X => GateInfo {
@@ -104,32 +39,12 @@ impl GateKind {
                     "Flips |0⟩ and |1⟩.",
                     "Rotates 180° around the X axis.",
                 ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: KET1,
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: KET0,
-                    },
-                ],
             },
             GateKind::Y => GateInfo {
                 name: "Pauli Y Gate",
                 paragraphs: &[
                     "Flips |0⟩ and |1⟩ with a phase shift.",
                     "Rotates 180° around the Y axis.",
-                ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [Z, PI],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [NEG_I, Z],
-                    },
                 ],
             },
             GateKind::Z => GateInfo {
@@ -138,32 +53,12 @@ impl GateKind {
                     "Flips the phase of |1⟩.",
                     "Rotates 180° around the Z axis.",
                 ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: KET0,
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [Z, NEG_ONE],
-                    },
-                ],
             },
             GateKind::SqrtX => GateInfo {
                 name: "X^½ Gate (Square Root of NOT)",
                 paragraphs: &[
                     "Applies half of a NOT (X) gate.",
                     "Rotates 90° (π/2) around the X axis.",
-                ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [HALF_PLUS_HALF_I, HALF_MINUS_HALF_I],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [HALF_MINUS_HALF_I, HALF_PLUS_HALF_I],
-                    },
                 ],
             },
             GateKind::SqrtXDagger => GateInfo {
@@ -172,32 +67,12 @@ impl GateKind {
                     "Inverse of the X^½ gate.",
                     "Rotates −90° (−π/2) around the X axis.",
                 ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [HALF_MINUS_HALF_I, HALF_PLUS_HALF_I],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [HALF_PLUS_HALF_I, HALF_MINUS_HALF_I],
-                    },
-                ],
             },
             GateKind::SqrtY => GateInfo {
                 name: "Y^½ Gate (Square Root of Y)",
                 paragraphs: &[
                     "Applies half of a Pauli Y gate.",
                     "Rotates 90° (π/2) around the Y axis.",
-                ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [HALF_PLUS_HALF_I, HALF_PLUS_HALF_I],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [NEG_HALF_MINUS_HALF_I, HALF_PLUS_HALF_I],
-                    },
                 ],
             },
             GateKind::SqrtYDagger => GateInfo {
@@ -206,32 +81,12 @@ impl GateKind {
                     "Inverse of the Y^½ gate.",
                     "Rotates −90° (−π/2) around the Y axis.",
                 ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [HALF_MINUS_HALF_I, NEG_HALF_PLUS_HALF_I],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [HALF_MINUS_HALF_I, HALF_MINUS_HALF_I],
-                    },
-                ],
             },
             GateKind::QuarterX => GateInfo {
                 name: "X^¼ Gate",
                 paragraphs: &[
                     "Applies a quarter of a NOT (X) gate.",
                     "Rotates 45° (π/4) around the X axis.",
-                ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [Q_CP_S, Q_DM_S],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [Q_DM_S, Q_CP_S],
-                    },
                 ],
             },
             GateKind::QuarterXDagger => GateInfo {
@@ -240,32 +95,12 @@ impl GateKind {
                     "Inverse of the X^¼ gate.",
                     "Rotates −45° (−π/4) around the X axis.",
                 ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [Q_CM_S, Q_DP_S],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [Q_DP_S, Q_CM_S],
-                    },
-                ],
             },
             GateKind::QuarterY => GateInfo {
                 name: "Y^¼ Gate",
                 paragraphs: &[
                     "Applies a quarter of a Pauli Y gate.",
                     "Rotates 45° (π/4) around the Y axis.",
-                ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [Q_CP_S, Q_SP_D],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [Q_NSM_D, Q_CP_S],
-                    },
                 ],
             },
             GateKind::QuarterYDagger => GateInfo {
@@ -274,32 +109,12 @@ impl GateKind {
                     "Inverse of the Y^¼ gate.",
                     "Rotates −45° (−π/4) around the Y axis.",
                 ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [Q_CM_S, Q_NSP_D],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [Q_SM_D, Q_CM_S],
-                    },
-                ],
             },
             GateKind::S => GateInfo {
                 name: "S Gate",
                 paragraphs: &[
                     "Applies a phase of e^(iπ/2) = i to |1⟩.",
                     "Rotates 90° (π/2) around the Z axis.",
-                ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: KET0,
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [Z, PI],
-                    },
                 ],
             },
             GateKind::SDagger => GateInfo {
@@ -308,32 +123,12 @@ impl GateKind {
                     "Applies a phase of e^(-iπ/2) = −i to |1⟩.",
                     "Rotates −90° (−π/2) around the Z axis.",
                 ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: KET0,
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [Z, NEG_I],
-                    },
-                ],
             },
             GateKind::T => GateInfo {
                 name: "T Gate",
                 paragraphs: &[
                     "Applies a phase of e^(iπ/4) to |1⟩.",
                     "Rotates 45° (π/4) around the Z axis.",
-                ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: KET0,
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [Z, ISQ_PLUS_I_ISQ],
-                    },
                 ],
             },
             GateKind::TDagger => GateInfo {
@@ -342,32 +137,12 @@ impl GateKind {
                     "Applies a phase of e^(-iπ/4) to |1⟩.",
                     "Rotates −45° (−π/4) around the Z axis.",
                 ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: KET0,
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [Z, ISQ_MINUS_I_ISQ],
-                    },
-                ],
             },
             GateKind::Phase => GateInfo {
                 name: "Phase Gate",
                 paragraphs: &[
                     "Applies a phase of e^(iφ) to |1⟩ (default φ = π/2).",
                     "Rotates φ around the Z axis.",
-                ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: KET0,
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [Z, PI],
-                    },
                 ],
             },
             GateKind::Rx => GateInfo {
@@ -376,32 +151,12 @@ impl GateKind {
                     "Rotates around the X-axis by the angle θ.",
                     "The default θ = π/2.",
                 ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [ISQ, NEG_I_ISQ],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [NEG_I_ISQ, ISQ],
-                    },
-                ],
             },
             GateKind::Ry => GateInfo {
                 name: "Ry Gate",
                 paragraphs: &[
                     "Rotates around the Y-axis by the angle θ.",
                     "The default θ = π/2.",
-                ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [ISQ, ISQ],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [NEG_ISQ, ISQ],
-                    },
                 ],
             },
             GateKind::Rz => GateInfo {
@@ -410,16 +165,6 @@ impl GateKind {
                     "Rotates around the Z-axis by the angle θ.",
                     "The default θ = π/2.",
                 ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [ISQ_MINUS_I_ISQ, Z],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [Z, ISQ_PLUS_I_ISQ],
-                    },
-                ],
             },
             GateKind::Rxx => GateInfo {
                 name: "Rxx Gate",
@@ -427,7 +172,6 @@ impl GateKind {
                     "Rotates the XX parity of paired qubits by angle θ (exp(-iθ/2 X⊗X)).",
                     "Place two Rxx gates in the same column (default θ = π/2).",
                 ],
-                transitions: &[],
             },
             GateKind::Ryy => GateInfo {
                 name: "Ryy Gate",
@@ -435,7 +179,6 @@ impl GateKind {
                     "Rotates the YY parity of paired qubits by angle θ (exp(-iθ/2 Y⊗Y)).",
                     "Place two Ryy gates in the same column (default θ = π/2).",
                 ],
-                transitions: &[],
             },
             GateKind::Rzz => GateInfo {
                 name: "Rzz Gate",
@@ -443,17 +186,14 @@ impl GateKind {
                     "Rotates the ZZ parity of paired qubits by angle θ (exp(-iθ/2 Z⊗Z)).",
                     "Place two Rzz gates in the same column (default θ = π/2).",
                 ],
-                transitions: &[],
             },
             GateKind::QftGate => GateInfo {
                 name: "Quantum Fourier Transform Gate",
                 paragraphs: &["Transforms to/from phase frequency space."],
-                transitions: &[],
             },
             GateKind::QftDaggerGate => GateInfo {
                 name: "Inverse Quantum Fourier Transform Gate",
                 paragraphs: &["Transforms to/from phase frequency space."],
-                transitions: &[],
             },
             GateKind::ReverseBits => GateInfo {
                 name: "Reverse Bits Gate",
@@ -461,7 +201,6 @@ impl GateKind {
                     "Swaps qubits into the opposite order.",
                     "Resize to cover 1 to 16 wires.",
                 ],
-                transitions: &[],
             },
             GateKind::PhaseGradient => GateInfo {
                 name: "Phase Gradient Gate",
@@ -469,7 +208,6 @@ impl GateKind {
                     "Phases each basis state |k⟩ by π·k / 2ⁿ.",
                     "Resize to cover 1 to 16 wires.",
                 ],
-                transitions: &[],
             },
             GateKind::Increment => GateInfo {
                 name: "Increment Gate",
@@ -477,7 +215,6 @@ impl GateKind {
                     "Adds one modulo 2^n to the covered register.",
                     "The top wire is the least-significant bit. Resize to cover 1–16 wires.",
                 ],
-                transitions: &[],
             },
             GateKind::Decrement => GateInfo {
                 name: "Decrement Gate",
@@ -485,7 +222,6 @@ impl GateKind {
                     "Subtracts one modulo 2^n from the covered register.",
                     "The top wire is the least-significant bit. Resize to cover 1–16 wires.",
                 ],
-                transitions: &[],
             },
             GateKind::Swap => GateInfo {
                 name: "Swap Gate",
@@ -493,7 +229,6 @@ impl GateKind {
                     "Swap the values of two qubits.",
                     "(Place two in the same step.)",
                 ],
-                transitions: &[],
             },
             GateKind::Control => GateInfo {
                 name: "Control Gate",
@@ -501,7 +236,6 @@ impl GateKind {
                     "Conditions on a qubit being |1⟩.",
                     "Same-column gates apply only when |1⟩.",
                 ],
-                transitions: &[],
             },
             GateKind::AntiControl => GateInfo {
                 name: "Anti Control Gate",
@@ -509,7 +243,6 @@ impl GateKind {
                     "Conditions on a qubit being |0⟩.",
                     "Same-column gates apply only when |0⟩.",
                 ],
-                transitions: &[],
             },
             GateKind::XControl => GateInfo {
                 name: "X Control Gate",
@@ -517,7 +250,6 @@ impl GateKind {
                     "Conditions on a qubit being |−⟩.",
                     "Same-column gates apply only when |−⟩.",
                 ],
-                transitions: &[],
             },
             GateKind::XAntiControl => GateInfo {
                 name: "X Anti Control Gate",
@@ -525,7 +257,6 @@ impl GateKind {
                     "Conditions on a qubit being |+⟩.",
                     "Same-column gates apply only when |+⟩.",
                 ],
-                transitions: &[],
             },
             GateKind::YControl => GateInfo {
                 name: "Y Control Gate",
@@ -533,7 +264,6 @@ impl GateKind {
                     "Conditions on a qubit being |−i⟩.",
                     "Same-column gates apply only when |−i⟩.",
                 ],
-                transitions: &[],
             },
             GateKind::YAntiControl => GateInfo {
                 name: "Y Anti Control Gate",
@@ -541,7 +271,6 @@ impl GateKind {
                     "Conditions on a qubit being |i⟩.",
                     "Same-column gates apply only when |i⟩.",
                 ],
-                transitions: &[],
             },
             GateKind::ZParityControl | GateKind::XParityControl | GateKind::YParityControl => {
                 GateInfo {
@@ -554,7 +283,6 @@ impl GateKind {
                         "Applies the column when an odd number of parity controls are satisfied.",
                         "Zpar, Xpar, and Ypar use the Z, X, and Y bases. Ordinary controls are combined by AND.",
                     ],
-                    transitions: &[],
                 }
             }
             GateKind::SampleDisplay => GateInfo {
@@ -563,28 +291,16 @@ impl GateKind {
                     "Shows one sampled bit string without changing or collapsing the state.",
                     "Use controls to see conditional samples. Resize to cover one to eight wires.",
                 ],
-                transitions: &[],
             },
             GateKind::BlochDisplay => GateInfo {
                 name: "Bloch Sphere Display",
                 paragraphs: &["Shows a wire's local state as a point on the Bloch sphere."],
-                transitions: &[],
             },
             GateKind::Write0 => GateInfo {
                 name: "|0⟩ Operation",
                 paragraphs: &[
                     "(Re)sets a qubit to state |0⟩.",
                     "Non-unitary: discards the prior state.",
-                ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: KET0,
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: KET0,
-                    },
                 ],
             },
             GateKind::Write1 => GateInfo {
@@ -593,32 +309,12 @@ impl GateKind {
                     "(Re)sets a qubit to state |1⟩.",
                     "Non-unitary: discards the prior state.",
                 ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: KET1,
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: KET1,
-                    },
-                ],
             },
             GateKind::WritePlus => GateInfo {
                 name: "|+⟩ Operation",
                 paragraphs: &[
                     "(Re)sets a qubit to state |+⟩.",
                     "Non-unitary: discards the prior state.",
-                ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [ISQ, ISQ],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [ISQ, ISQ],
-                    },
                 ],
             },
             GateKind::WriteMinus => GateInfo {
@@ -627,16 +323,6 @@ impl GateKind {
                     "(Re)sets a qubit to state |−⟩.",
                     "Non-unitary: discards the prior state.",
                 ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [ISQ, NEG_ISQ],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [ISQ, NEG_ISQ],
-                    },
-                ],
             },
             GateKind::WriteI => GateInfo {
                 name: "|i⟩ Operation",
@@ -644,32 +330,12 @@ impl GateKind {
                     "(Re)sets a qubit to state |i⟩.",
                     "Non-unitary: discards the prior state.",
                 ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [ISQ, I_ISQ],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [ISQ, I_ISQ],
-                    },
-                ],
             },
             GateKind::WriteMinusI => GateInfo {
                 name: "|−i⟩ Operation",
                 paragraphs: &[
                     "(Re)sets a qubit to state |−i⟩.",
                     "Non-unitary: discards the prior state.",
-                ],
-                transitions: &[
-                    GateTransition {
-                        from: KET0,
-                        to: [ISQ, NEG_I_ISQ],
-                    },
-                    GateTransition {
-                        from: KET1,
-                        to: [ISQ, NEG_I_ISQ],
-                    },
                 ],
             },
             GateKind::ZDetectControlReset => GateInfo {
@@ -679,7 +345,6 @@ impl GateKind {
                     "Controls operations in this column when the result is 1, then resets to |0⟩ at the end.",
                     "Measurement gates ignore controls. Display blocks show conditional results.",
                 ],
-                transitions: &[],
             },
             GateKind::XDetectControlReset => GateInfo {
                 name: "X Detect-Control-Reset",
@@ -688,7 +353,6 @@ impl GateKind {
                     "Controls operations in this column when the result is |-⟩, then resets to |+⟩ at the end.",
                     "Measurement gates ignore controls. Display blocks show conditional results.",
                 ],
-                transitions: &[],
             },
             GateKind::YDetectControlReset => GateInfo {
                 name: "Y Detect-Control-Reset",
@@ -697,7 +361,6 @@ impl GateKind {
                     "Controls operations in this column when the result is |-i⟩, then resets to |i⟩ at the end.",
                     "Measurement gates ignore controls. Display blocks show conditional results.",
                 ],
-                transitions: &[],
             },
             GateKind::PostSelectOff => GateInfo {
                 name: "Postselect |0⟩",
@@ -705,7 +368,6 @@ impl GateKind {
                     "Keeps only |0⟩ and renormalizes.",
                     "Non-unitary: rejects |1⟩ (0%).",
                 ],
-                transitions: &[],
             },
             GateKind::PostSelectOn => GateInfo {
                 name: "Postselect |1⟩",
@@ -713,7 +375,6 @@ impl GateKind {
                     "Keeps only |1⟩ and renormalizes.",
                     "Non-unitary: rejects |0⟩ (0%).",
                 ],
-                transitions: &[],
             },
             GateKind::PostSelectAntiX => GateInfo {
                 name: "Postselect |+⟩",
@@ -721,7 +382,6 @@ impl GateKind {
                     "Keeps only |+⟩ and renormalizes.",
                     "Non-unitary: rejects |−⟩ (0%).",
                 ],
-                transitions: &[],
             },
             GateKind::PostSelectX => GateInfo {
                 name: "Postselect |−⟩",
@@ -729,7 +389,6 @@ impl GateKind {
                     "Keeps only |−⟩ and renormalizes.",
                     "Non-unitary: rejects |+⟩ (0%).",
                 ],
-                transitions: &[],
             },
             GateKind::PostSelectAntiY => GateInfo {
                 name: "Postselect |i⟩",
@@ -737,7 +396,6 @@ impl GateKind {
                     "Keeps only |i⟩ and renormalizes.",
                     "Non-unitary: rejects |−i⟩ (0%).",
                 ],
-                transitions: &[],
             },
             GateKind::PostSelectY => GateInfo {
                 name: "Postselect |−i⟩",
@@ -745,7 +403,6 @@ impl GateKind {
                     "Keeps only |−i⟩ and renormalizes.",
                     "Non-unitary: rejects |i⟩ (0%).",
                 ],
-                transitions: &[],
             },
             GateKind::XDetector => GateInfo {
                 name: "X Detector",
@@ -754,7 +411,6 @@ impl GateKind {
                     "0 = no click; 1 = click. Without controls these mean +1 and -1 eigenvalues.",
                     "Without controls, equivalent to H → Measurement → H.",
                 ],
-                transitions: &[],
             },
             GateKind::YDetector => GateInfo {
                 name: "Y Detector",
@@ -763,12 +419,10 @@ impl GateKind {
                     "0 = no click; 1 = click. Without controls these mean +1 and -1 eigenvalues.",
                     "Without controls, equivalent to S† → H → Measurement → H → S.",
                 ],
-                transitions: &[],
             },
             GateKind::Measurement => GateInfo {
                 name: "Measurement Gate",
                 paragraphs: &["Measures whether a qubit is ON or OFF."],
-                transitions: &[],
             },
             GateKind::ProbabilityDisplay => GateInfo {
                 name: "Probability Display",
@@ -776,7 +430,6 @@ impl GateKind {
                     "Shows probabilities of outcomes if a measurement was performed.",
                     "Use controls to see conditional probabilities.",
                 ],
-                transitions: &[],
             },
             GateKind::AmplitudeDisplay => GateInfo {
                 name: "Amplitude Display",
@@ -784,7 +437,6 @@ impl GateKind {
                     "Shows complex amplitudes for a span of qubits.",
                     "Use controls to see conditional amplitudes.",
                 ],
-                transitions: &[],
             },
             GateKind::DensityMatrixDisplay => GateInfo {
                 name: "Density Matrix Display",
@@ -792,12 +444,10 @@ impl GateKind {
                     "Shows the reduced density matrix for a span of qubits.",
                     "Use controls to see conditional local mixed states.",
                 ],
-                transitions: &[],
             },
             GateKind::Spacer => GateInfo {
                 name: "Spacer Gate",
                 paragraphs: &["A gate with no effect."],
-                transitions: &[],
             },
         }
     }
@@ -1562,11 +1212,7 @@ impl GateKind {
                 GateKind::Spacer => ("占位门", &["不产生任何效果的空门。"]),
             },
         };
-        GateInfo {
-            name,
-            paragraphs,
-            transitions: base.transitions,
-        }
+        GateInfo { name, paragraphs }
     }
 
     pub(crate) fn category_chip_label(self, locale: Locale) -> Option<&'static str> {
@@ -1648,38 +1294,5 @@ mod tests {
             GateKind::H.localized_info(Locale::Zh).name,
             GateKind::H.localized_info(Locale::En).name
         );
-    }
-
-    #[test]
-    fn localized_info_preserves_transitions_across_locales() {
-        assert_eq!(
-            GateKind::H.localized_info(Locale::Ja).transitions.len(),
-            GateKind::H.info().transitions.len()
-        );
-    }
-
-    #[test]
-    fn quarter_turn_gate_transitions_match_gate_matrices() {
-        let mismatches: Vec<GateKind> = [
-            GateKind::QuarterX,
-            GateKind::QuarterXDagger,
-            GateKind::QuarterY,
-            GateKind::QuarterYDagger,
-        ]
-        .into_iter()
-        .filter(|&kind| {
-            let m = crate::gates::params::gate_matrix(kind);
-            let t = kind.info().transitions;
-            if t.len() != 2 {
-                return true;
-            }
-            let eq = |a: Amp, b: [f32; 2]| (a.re - b[0]).abs() < 1e-6 && (a.im - b[1]).abs() < 1e-6;
-            !(eq(t[0].to[0], m.m00)
-                && eq(t[0].to[1], m.m10)
-                && eq(t[1].to[0], m.m01)
-                && eq(t[1].to[1], m.m11))
-        })
-        .collect();
-        assert_eq!(mismatches, Vec::new());
     }
 }
