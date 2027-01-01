@@ -978,6 +978,30 @@ mod tests {
     }
 
     #[test]
+    fn quarter_turn_stage_endpoints_match_gate_matrices() {
+        use crate::gates::gate_params;
+        use crate::qubit_bit::QubitBit;
+
+        let mismatches: Vec<_> = [
+            GateKind::QuarterX,
+            GateKind::QuarterXDagger,
+            GateKind::QuarterY,
+            GateKind::QuarterYDagger,
+        ]
+        .into_iter()
+        .filter(|&gate| {
+            let (ket0, ket1) = UnitaryStageSpec::for_gate(gate).unwrap().rows_at(1.0);
+            let [m00, m01, m10, m11] = gate_params(gate, QubitBit::new(0), 2).matrix();
+            [ket0[0], ket0[1], ket1[0], ket1[1]]
+                .into_iter()
+                .zip([m00, m10, m01, m11])
+                .any(|(amp, [re, im])| !((amp.re - re).abs() < 1e-6 && (amp.im - im).abs() < 1e-6))
+        })
+        .collect();
+        assert_eq!(mismatches, []);
+    }
+
+    #[test]
     fn quarter_x_power_matches_params_matrix_and_right_hand_bloch_rotation() {
         let spec = UnitaryStageSpec::for_gate(GateKind::QuarterX).unwrap();
         let (r0_end, r1_end) = spec.rows_at(1.0);
