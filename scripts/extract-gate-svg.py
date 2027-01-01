@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """ゲートアイコンの SVG と PNG を `apps/web/assets/icons/` に書き出す。
-√X / S† / T† / QFT† は既存の SVG を変更せず、PNG だけを生成する。
 
 使い方:
     python3 scripts/extract-gate-svg.py H
-    python3 scripts/extract-gate-svg.py H Y Z + √X S S† T T† P RX RY RZ QFT QFT†
+    python3 scripts/extract-gate-svg.py H Y Z + S T P RX RY RZ QFT
     python3 scripts/extract-gate-svg.py 0 1
 
 設定:
@@ -70,18 +69,10 @@ FILENAME_FOR_TOKEN = {
     "+": "plus",
     "0": "digit0",
     "1": "digit1",
-    "√X": "sqrtx",
-    "S†": "sdagger",
-    "T†": "tdagger",
-    "QFT†": "qftdagger",
 }
 
-PNG_ONLY_TOKENS = {"+", "√X", "S†", "T†", "QFT†"}
+PNG_ONLY_TOKENS = {"+"}
 
-SQRTX_ALIASES = {"√X", "sqrtx", "SqrtX", "SQRTX", "X^½"}
-SDAGGER_ALIASES = {"S†", "sdagger", "SDagger", "SDAGGER"}
-TDAGGER_ALIASES = {"T†", "tdagger", "TDagger", "TDAGGER"}
-QFTDAGGER_ALIASES = {"QFT†", "qftdagger", "QftDagger", "QFTDAGGER"}
 ROTATION_ALIASES = {
     "RX": "RX",
     "Rx": "RX",
@@ -104,14 +95,6 @@ ROTATION_ALIASES = {
 }
 
 def normalize_token(token: str) -> str:
-    if token in SQRTX_ALIASES:
-        return "√X"
-    if token in SDAGGER_ALIASES:
-        return "S†"
-    if token in TDAGGER_ALIASES:
-        return "T†"
-    if token in QFTDAGGER_ALIASES:
-        return "QFT†"
     if token in ROTATION_ALIASES:
         return ROTATION_ALIASES[token]
     return token
