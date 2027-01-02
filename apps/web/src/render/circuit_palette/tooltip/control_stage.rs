@@ -68,6 +68,7 @@ const KET_MINUS_I: [Amp; 2] = [
 #[derive(Clone, Copy, Debug)]
 pub(super) struct ControlStageSpec {
     pub(super) gate: GateKind,
+    pub(super) active_on_left: bool,
     pub(super) off_header: &'static str,
     pub(super) on_header: &'static str,
     pub(super) off_ket: &'static str,
@@ -82,6 +83,7 @@ impl ControlStageSpec {
         match gate {
             GateKind::Control => Some(Self {
                 gate,
+                active_on_left: false,
                 off_header: "q0 = |0⟩  (no-op)",
                 on_header: "q0 = |1⟩  (applies X)",
                 off_ket: "|0⟩",
@@ -95,6 +97,7 @@ impl ControlStageSpec {
             }),
             GateKind::AntiControl => Some(Self {
                 gate,
+                active_on_left: true,
                 off_header: "q0 = |1⟩  (no-op)",
                 on_header: "q0 = |0⟩  (applies X)",
                 off_ket: "|1⟩",
@@ -102,12 +105,13 @@ impl ControlStageSpec {
                 off_amps: KET1,
                 on_amps: KET0,
                 equations: &[
-                    "q0=|1⟩ :  q1  |0⟩ → |0⟩  (no-op)",
                     "q0=|0⟩ :  q1  |0⟩ → |1⟩  (applies X)",
+                    "q0=|1⟩ :  q1  |0⟩ → |0⟩  (no-op)",
                 ],
             }),
             GateKind::XControl => Some(Self {
                 gate,
+                active_on_left: false,
                 off_header: "q0 = |+⟩  (no-op)",
                 on_header: "q0 = |−⟩  (applies X)",
                 off_ket: "|+⟩",
@@ -121,6 +125,7 @@ impl ControlStageSpec {
             }),
             GateKind::XAntiControl => Some(Self {
                 gate,
+                active_on_left: true,
                 off_header: "q0 = |−⟩  (no-op)",
                 on_header: "q0 = |+⟩  (applies X)",
                 off_ket: "|−⟩",
@@ -128,12 +133,13 @@ impl ControlStageSpec {
                 off_amps: KET_MINUS,
                 on_amps: KET_PLUS,
                 equations: &[
-                    "q0=|−⟩ :  q1  |0⟩ → |0⟩  (no-op)",
                     "q0=|+⟩ :  q1  |0⟩ → |1⟩  (applies X)",
+                    "q0=|−⟩ :  q1  |0⟩ → |0⟩  (no-op)",
                 ],
             }),
             GateKind::YControl => Some(Self {
                 gate,
+                active_on_left: false,
                 off_header: "q0 = |i⟩  (no-op)",
                 on_header: "q0 = |−i⟩  (applies X)",
                 off_ket: "|i⟩",
@@ -147,6 +153,7 @@ impl ControlStageSpec {
             }),
             GateKind::YAntiControl => Some(Self {
                 gate,
+                active_on_left: true,
                 off_header: "q0 = |−i⟩  (no-op)",
                 on_header: "q0 = |i⟩  (applies X)",
                 off_ket: "|−i⟩",
@@ -154,8 +161,8 @@ impl ControlStageSpec {
                 off_amps: KET_MINUS_I,
                 on_amps: KET_I,
                 equations: &[
-                    "q0=|−i⟩ :  q1  |0⟩ → |0⟩  (no-op)",
                     "q0=|i⟩  :  q1  |0⟩ → |1⟩  (applies X)",
+                    "q0=|−i⟩ :  q1  |0⟩ → |0⟩  (no-op)",
                 ],
             }),
             _ => None,
@@ -477,6 +484,45 @@ pub(super) fn paint_control_stage(
     let divider_x = left_case_x + metrics.case_width + DIVIDER_GAP;
     let right_case_x = divider_x + 1.0 + DIVIDER_GAP;
 
+    let (
+        left_header,
+        left_ket,
+        left_q0_amps,
+        left_q1_amps,
+        left_active,
+        right_header,
+        right_ket,
+        right_q0_amps,
+        right_q1_amps,
+        right_active,
+    ) = if spec.active_on_left {
+        (
+            spec.on_header,
+            spec.on_ket,
+            &spec.on_amps,
+            &on_target_out,
+            true,
+            spec.off_header,
+            spec.off_ket,
+            &spec.off_amps,
+            &KET0,
+            false,
+        )
+    } else {
+        (
+            spec.off_header,
+            spec.off_ket,
+            &spec.off_amps,
+            &KET0,
+            false,
+            spec.on_header,
+            spec.on_ket,
+            &spec.on_amps,
+            &on_target_out,
+            true,
+        )
+    };
+
     draw_case(
         painter,
         left_case_x,
@@ -484,12 +530,12 @@ pub(super) fn paint_control_stage(
         header_y,
         q0_y,
         q1_y,
-        spec.off_header,
-        spec.off_ket,
-        &spec.off_amps,
-        &KET0,
+        left_header,
+        left_ket,
+        left_q0_amps,
+        left_q1_amps,
         spec.gate,
-        false,
+        left_active,
         in_flight,
         t,
         colors,
@@ -510,12 +556,12 @@ pub(super) fn paint_control_stage(
         header_y,
         q0_y,
         q1_y,
-        spec.on_header,
-        spec.on_ket,
-        &spec.on_amps,
-        &on_target_out,
+        right_header,
+        right_ket,
+        right_q0_amps,
+        right_q1_amps,
         spec.gate,
-        true,
+        right_active,
         in_flight,
         t,
         colors,
@@ -542,6 +588,7 @@ mod tests {
     #[test]
     fn control_gate_spec_fires_on_ket1_and_noops_on_ket0() {
         let spec = ControlStageSpec::for_gate(GateKind::Control).expect("Control");
+        assert!(!spec.active_on_left);
         assert!((spec.off_amps[0].probability() - 1.0).abs() < 1e-5);
         assert!(spec.off_amps[1].probability() < 1e-6);
         assert!(spec.on_amps[0].probability() < 1e-6);
@@ -566,6 +613,7 @@ mod tests {
     #[test]
     fn anti_control_gate_spec_fires_on_ket0_and_noops_on_ket1() {
         let spec = ControlStageSpec::for_gate(GateKind::AntiControl).expect("AntiControl");
+        assert!(spec.active_on_left);
         assert!(spec.off_amps[0].probability() < 1e-6);
         assert!((spec.off_amps[1].probability() - 1.0).abs() < 1e-5);
         assert!((spec.on_amps[0].probability() - 1.0).abs() < 1e-5);
@@ -575,6 +623,7 @@ mod tests {
     #[test]
     fn x_control_gate_spec_fires_on_minus_and_noops_on_plus() {
         let spec = ControlStageSpec::for_gate(GateKind::XControl).expect("XControl");
+        assert!(!spec.active_on_left);
         assert!((spec.off_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((spec.off_amps[1].re - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((spec.on_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
@@ -584,6 +633,7 @@ mod tests {
     #[test]
     fn x_anti_control_gate_spec_fires_on_plus_and_noops_on_minus() {
         let spec = ControlStageSpec::for_gate(GateKind::XAntiControl).expect("XAntiControl");
+        assert!(spec.active_on_left);
         assert!((spec.off_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((spec.off_amps[1].re + FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((spec.on_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
@@ -593,6 +643,7 @@ mod tests {
     #[test]
     fn y_control_gate_spec_fires_on_minus_i_and_noops_on_i() {
         let spec = ControlStageSpec::for_gate(GateKind::YControl).expect("YControl");
+        assert!(!spec.active_on_left);
         assert!((spec.off_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((spec.off_amps[1].im - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((spec.on_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
@@ -602,6 +653,7 @@ mod tests {
     #[test]
     fn y_anti_control_gate_spec_fires_on_i_and_noops_on_minus_i() {
         let spec = ControlStageSpec::for_gate(GateKind::YAntiControl).expect("YAntiControl");
+        assert!(spec.active_on_left);
         assert!((spec.off_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((spec.off_amps[1].im + FRAC_1_SQRT_2).abs() < 1e-5);
         assert!((spec.on_amps[0].re - FRAC_1_SQRT_2).abs() < 1e-5);
